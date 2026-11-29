@@ -50,6 +50,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Detect package manager
         id: detect-package-manager
         run: |
@@ -96,6 +98,25 @@ jobs:
             exit 0
           fi
           git commit -m "chore: cache travel boundary geojson"
+          git push origin HEAD:${{ github.ref_name }}
+      - name: Stamp publish time for newly published blog posts
+        if: github.event_name == 'push'
+        env:
+          BASE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: npm run stamp:pubdate
+        working-directory: ${{ env.BUILD_PATH }}
+      - name: Commit stamped blog publish times
+        if: github.event_name == 'push'
+        working-directory: ${{ env.BUILD_PATH }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add src/content/blog
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git commit -m "chore: stamp blog publish time"
           git push origin HEAD:${{ github.ref_name }}
       - name: Build with Astro
         env:

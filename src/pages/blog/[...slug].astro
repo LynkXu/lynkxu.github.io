@@ -3,6 +3,7 @@ import { type CollectionEntry, getCollection, render } from 'astro:content';
 import BlogPost from '../../layouts/BlogPost.astro';
 import { filterDrafts } from '../../utils/drafts';
 import { toArticleExcerpt } from '../../utils/plain-text';
+import { hasExplicitPubDateTime } from '../../utils/post-date';
 
 export async function getStaticPaths() {
 	const posts = filterDrafts(await getCollection('blog'));
@@ -25,8 +26,9 @@ const content = post.body || '';
 const wordCount = content.length;
 const readingTime = Math.max(1, Math.ceil(wordCount / 300));
 const excerpt = toArticleExcerpt(post.body, 110);
+const showPubTime = hasExplicitPubDateTime(post.filePath);
 ---
 
-<BlogPost {...post.data} excerpt={excerpt} postId={post.id} headings={headings} showTOC={showTOC} tocMinLevel={tocMinLevel} tocMaxLevel={tocMaxLevel} readingTime={readingTime}>
+<BlogPost {...post.data} excerpt={excerpt} postId={post.id} headings={headings} showTOC={showTOC} tocMinLevel={tocMinLevel} tocMaxLevel={tocMaxLevel} readingTime={readingTime} showPubTime={showPubTime}>
 	<Content />
 </BlogPost>

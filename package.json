@@ -15,6 +15,7 @@
     "sync:home-cover": "node scripts/fetch-home-cover.mjs",
     "sync:link-cards": "node scripts/fetch-link-cards.mjs",
     "query:race-weather": "node scripts/race-weather.mjs",
+    "stamp:pubdate": "node scripts/stamp-pubdate.mjs",
     "copy-lightgallery": "node scripts/copy-lightgallery.js"
   },
   "dependencies": {

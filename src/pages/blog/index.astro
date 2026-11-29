@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import ReadingShell from '../../layouts/ReadingShell.astro';
 import { SITE_DESCRIPTION } from '../../consts';
 import { INCLUDE_DRAFTS, filterDrafts } from '../../utils/drafts';
+import { formatSiteMonthDay, getSiteYear } from '../../utils/date';
 
 const posts = filterDrafts(await getCollection('blog'))
 	.filter((post) => !post.id.startsWith('en/'))
@@ -10,7 +11,7 @@ const posts = filterDrafts(await getCollection('blog'))
 
 const postsByYear: Record<number, typeof posts> = {};
 posts.forEach((post) => {
-	const year = post.data.pubDate.getFullYear();
+	const year = getSiteYear(post.data.pubDate);
 	if (!postsByYear[year]) {
 		postsByYear[year] = [];
 	}
@@ -22,9 +23,7 @@ const years = Object.keys(postsByYear)
 	.sort((a, b) => b - a);
 
 function getArchiveDate(date: Date) {
-	const month = String(date.getMonth() + 1).padStart(2, '0');
-	const day = String(date.getDate()).padStart(2, '0');
-	return `${month}.${day}`;
+	return formatSiteMonthDay(date);
 }
 
 function getPostHref(post: (typeof posts)[number]) {

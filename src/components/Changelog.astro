@@ -1,4 +1,6 @@
 ---
+import { formatSiteDate } from '../utils/date';
+
 interface ChangelogEntry {
 	date: Date;
 	note: string;
@@ -15,11 +17,7 @@ const sorted = [...entries].sort(
 );
 
 function formatDate(date: Date): string {
-	const d = new Date(date);
-	const year = d.getFullYear();
-	const month = String(d.getMonth() + 1).padStart(2, '0');
-	const day = String(d.getDate()).padStart(2, '0');
-	return `${year}.${month}.${day}`;
+	return formatSiteDate(date);
 }
 
 const changelogClass = 'changelog history-fold m-0 [font-family:var(--serif-font)] [font-size:var(--text-sm)] leading-[1.6] text-[var(--gray-color)]';

@@ -6,6 +6,7 @@ import { travelPlaces, type TravelPlace } from '../data/travel-places';
 import { getTravelArticleHref, groupTravelArticlesByPlace } from '../lib/travel-articles';
 import { getPlaceMonth } from '../lib/travel-map-state';
 import { filterDrafts } from '../utils/drafts';
+import { formatSiteDate } from '../utils/date';
 
 const getDateValue = (date: string) => {
   const match = date.match(/\d{4}([-.]\d{2})?/);
@@ -30,11 +31,7 @@ const mapPlaces = travelPlaces.map((place) => ({
   articleCount: travelArticlesByPlace[place.id]?.length ?? 0,
 }));
 
-const getArticleDate = (date: Date) => {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}.${month}.${day}`;
-};
+const getArticleDate = (date: Date) => formatSiteDate(date);
 
 const title = '旅行足迹';
 const description = '旅行足迹';

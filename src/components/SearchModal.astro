@@ -188,13 +188,17 @@ const texts = {
 					return escapeHtml(text).replace(safeRegex, '<mark>$1</mark>');
 				}
 
+				const dateFormatter = new Intl.DateTimeFormat('en-CA', {
+					timeZone: 'Asia/Shanghai',
+					year: 'numeric',
+					month: '2-digit',
+					day: '2-digit',
+				});
+
 				const html = results
 					.map(function (post) {
 						const date = new Date(post.pubDate);
-						const formattedDate =
-							date.getFullYear() + '.' +
-							String(date.getMonth() + 1).padStart(2, '0') + '.' +
-							String(date.getDate()).padStart(2, '0');
+						const formattedDate = dateFormatter.format(date).replace(/-/g, '.');
 
 						var tagsHtml = '';
 						if (post.tags && post.tags.length > 0) {

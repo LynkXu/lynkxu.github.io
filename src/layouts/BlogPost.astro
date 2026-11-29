@@ -15,6 +15,7 @@ type Props = CollectionEntry<'blog'>['data'] & {
 	tocMinLevel?: number;
 	tocMaxLevel?: number;
 	readingTime?: number;
+	showPubTime?: boolean;
 };
 
 const {
@@ -35,6 +36,7 @@ const {
 	tocMinLevel = 2,
 	tocMaxLevel = 3,
 	readingTime,
+	showPubTime = false,
 } = Astro.props;
 
 const isDev = import.meta.env.DEV;
@@ -75,7 +77,7 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 				<h1 class="r-page-title r-article__title">{title}</h1>
 
 				<div class="r-meta">
-					<span><FormattedDate date={pubDate} /></span>
+					<span><FormattedDate date={pubDate} showTime={showPubTime} /></span>
 					{topicLabels.map((label) => (
 						topicLinksEnabled ? (
 							<a href={`/tags/${label}/`} class="r-meta__link">{label}</a>
@@ -135,6 +137,10 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 		font-family: var(--r-font-ui);
 		font-size: var(--r-text-xs);
 		color: var(--r-ink-faint);
+	}
+
+	.r-meta :global(time) {
+		font-variant-numeric: tabular-nums;
 	}
 
 	.r-meta__link {
