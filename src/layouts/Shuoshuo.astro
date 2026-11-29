@@ -584,12 +584,22 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 	}
 
 	.media-grid {
+		--memo-media-radius: calc(var(--r-card-radius, 6px) - 2px);
+		--memo-media-max-width: 320px;
 		display: grid;
 		gap: 4px;
-		margin-top: 0.65rem;
-		width: min(100%, 460px);
-		border-radius: 6px;
+		margin-top: 0.6rem;
+		width: min(100%, var(--memo-media-max-width));
+		border-radius: var(--memo-media-radius);
 		overflow: hidden;
+	}
+
+	.media-grid.grid-1 {
+		display: block;
+		width: fit-content;
+		max-width: min(100%, var(--memo-media-max-width));
+		border-radius: 0;
+		overflow: visible;
 	}
 
 	.r-memo-entry__badges {
