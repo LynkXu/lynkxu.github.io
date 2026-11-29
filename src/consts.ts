@@ -6,4 +6,4 @@ export const SITE_DESCRIPTION = 'Stay hungry, stay foolish';
 export const SITE_AUTHOR = 'LynkXu';
 
 /** 是否在 header 导航中显示「项目」入口。页面 `/works` 仍可直接访问。 */
-export const SHOW_WORKS_NAV = true;
+export const SHOW_WORKS_NAV = false;
