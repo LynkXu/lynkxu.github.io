@@ -1,14 +1,12 @@
 {
-  "date": "2026-11-29",
-  "isFallback": false,
-  "image": "/home-cover/daily.webp",
-  "width": 1400,
-  "height": 933,
-  "position": "center 48%",
-  "filename": "Poplar Sunset Douar Chiker Morocco Nov25 A7CR 09360.jpg",
-  "description": "Sunset in the Daya Chiker valley near Bab Doudir. Autumn foliage of Black poplar (Populus nigra) glows as light of the setting sun floods the valley. Sheep are following their shepherd home. Daya Chiker is a polje caused by leaching of the limestone strata. Douar Chiker, Bab Boudir, Taza Province, Fez-Meknes, Morocco",
-  "author": "Timothy A. Gonsalves",
-  "license": "CC BY-SA 4.0",
-  "sourceName": "Wikimedia POTD",
-  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Poplar_Sunset_Douar_Chiker_Morocco_Nov25_A7CR_09360.jpg"
+  "date": "2026-11-30",
+  "isFallback": true,
+  "fallbackReason": "Non-landscape or low-res image (2502x4146, aspect=0.60)",
+  "image": "/home-cover/fallback.webp",
+  "position": "center 45%",
+  "description": "晨雾笼罩的层叠青山",
+  "author": "Inggrid Koe",
+  "license": "Unsplash License",
+  "sourceName": "Unsplash",
+  "sourceUrl": "https://unsplash.com/photos/misty-mountains-inggrid-koe"
 }
