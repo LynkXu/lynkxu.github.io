@@ -2,8 +2,8 @@ name: Sync daily home cover
 
 on:
   schedule:
-    # Once a day at 00:15 UTC (08:15 Beijing Time, UTC+8)
-    - cron: "15 0 * * *"
+    # Once a day at 16:37 UTC (00:37 Beijing Time, UTC+8)
+    - cron: "37 16 * * *"
   workflow_dispatch: {}
 
 permissions:

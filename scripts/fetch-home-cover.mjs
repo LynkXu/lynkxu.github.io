@@ -56,6 +56,38 @@ function stripHtml(html) {
 		.trim();
 }
 
+function truncateText(text, maxLength) {
+	if (!text || text.length <= maxLength) return text;
+	const sliced = text.slice(0, maxLength - 1).replace(/[\s,.;:!?，。；：！？\-–—]+$/, '');
+	return `${sliced}…`;
+}
+
+function cleanAuthor(rawHtml) {
+	let text = stripHtml(rawHtml);
+	if (!text) return '';
+
+	// Many Wikimedia photographers embed multi-sentence credit/licensing templates in Artist.
+	// Split on real sentence boundaries (avoiding initials like "A. " or "J. R. ").
+	const sentences = text.split(/(?<=[a-z\u4e00-\u9fff]{2}[.!?。！？])\s+(?=[A-Z\u4e00-\u9fff])/);
+	if (sentences.length > 1 && sentences[0].length >= 4) {
+		text = sentences[0];
+	}
+
+	// Strip common prose prefixes like "This Photo was taken by ..." or "Photo by: ..."
+	text = text
+		.replace(
+			/^(?:this\s+)?(?:photo(?:graph)?|image|picture|work)\s+(?:was\s+)?(?:taken|created|made|captured|uploaded)\s+by\s+/i,
+			''
+		)
+		.replace(/^(?:(?:photo(?:graph)?|image|picture)\s+by|credit|author|by)\s*[:：]?\s+/i, '')
+		.trim();
+
+	// Trim trailing sentence period when it follows a full word (keep initials like "A.").
+	text = text.replace(/([A-Za-z\u4e00-\u9fff]{2,})\.$/, '$1').trim();
+
+	return truncateText(text, 48);
+}
+
 async function fetchJson(url) {
 	const res = await fetch(url, {
 		headers: {
@@ -206,7 +238,7 @@ async function main() {
 		const metaDesc = stripHtml(extmetadata?.ImageDescription?.value || '');
 		const description =
 			zhCaption || zhHansCaption || enCaption || metaDesc || filename.replace(/\.[^.]+$/, '').replace(/_/g, ' ');
-		const author = stripHtml(extmetadata?.Artist?.value || '') || 'Wikimedia Commons';
+		const author = cleanAuthor(extmetadata?.Artist?.value || '') || 'Wikimedia Commons';
 		const license = stripHtml(extmetadata?.LicenseShortName?.value || '') || 'Wikimedia Commons';
 		const sourceUrl =
 			descriptionurl || `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(info.filename)}`;

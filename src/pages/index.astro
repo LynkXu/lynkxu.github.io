@@ -13,6 +13,11 @@ const posts = filterDrafts(await getCollection('blog'))
 const latestPosts = posts.slice(0, 8);
 const sectionTitleClass = 'r-section__title !m-0 ![font-family:var(--r-font-ui)] ![font-size:var(--r-text-sm)] !font-semibold !tracking-[0.03em] !text-[var(--r-ink)]';
 
+const coverVersion = homeCover.isFallback ? 'fallback' : homeCover.date;
+const coverImageSrc = coverVersion
+	? `${homeCover.image}?v=${encodeURIComponent(coverVersion)}`
+	: homeCover.image;
+
 const coverSourceLine = homeCover.isFallback
 	? [homeCover.sourceName, homeCover.author].filter(Boolean).join(' · ')
 	: [homeCover.sourceName, homeCover.date, homeCover.author, homeCover.license].filter(Boolean).join(' · ');
@@ -27,7 +32,7 @@ function getPostHref(post: (typeof posts)[number]) {
 		<figure class="r-home-cover" id="home-cover-figure">
 			<img
 				id="home-cover-image"
-				src={homeCover.image}
+				src={coverImageSrc}
 				alt={homeCover.description}
 				width={homeCover.width ?? 1400}
 				height={homeCover.height ?? 560}
@@ -60,11 +65,12 @@ function getPostHref(post: (typeof posts)[number]) {
 					<a
 						href={homeCover.sourceUrl}
 						class="r-home-cover__source-link"
+						title={coverSourceLine}
 						target="_blank"
 						rel="noopener noreferrer"
 					>
-						<span>{coverSourceLine}</span>
-						<span aria-hidden="true"> ↗</span>
+						<span class="r-home-cover__source-text">{coverSourceLine}</span>
+						<span class="r-home-cover__source-arrow" aria-hidden="true">↗</span>
 					</a>
 				</p>
 			</figcaption>
@@ -240,7 +246,7 @@ function getPostHref(post: (typeof posts)[number]) {
 	}
 
 	.r-home-cover__source {
-		margin: 0.16rem 0 0;
+		margin: 0.2rem 0 0;
 		font-family: var(--r-font-ui);
 		font-size: 0.71rem;
 		line-height: 1.4;
@@ -249,6 +255,10 @@ function getPostHref(post: (typeof posts)[number]) {
 	}
 
 	.r-home-cover__source-link {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.24rem;
+		max-width: 100%;
 		color: rgba(255, 255, 255, 0.82) !important;
 		border-bottom: 0 !important;
 		text-decoration: underline;
@@ -256,6 +266,17 @@ function getPostHref(post: (typeof posts)[number]) {
 		text-decoration-thickness: 1px;
 		text-underline-offset: var(--r-link-underline-offset);
 		transition: color 0.2s ease, text-decoration-color 0.2s ease;
+	}
+
+	.r-home-cover__source-text {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.r-home-cover__source-arrow {
+		flex-shrink: 0;
 	}
 
 	.r-home-cover__source-link:hover {
