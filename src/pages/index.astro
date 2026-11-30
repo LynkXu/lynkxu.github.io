@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import ReadingShell from '../layouts/ReadingShell.astro';
 import FormattedDate from '../components/FormattedDate.astro';
+import HomeConnectLinks from '../components/HomeConnectLinks.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 import { filterDrafts } from '../utils/drafts';
 import homeCover from '../data/home-cover.json';
@@ -82,8 +83,9 @@ function getPostHref(post: (typeof posts)[number]) {
 
 				<p class="r-home-intro__welcome">
 					很高兴你发现了这里。希望你喜欢我写的内容，也祝你今天过得开心。
-					<a href="/about" class="r-home-intro__about">关于我 →</a>
 				</p>
+
+				<HomeConnectLinks />
 			</section>
 
 			<section class="r-section r-home-writing" aria-labelledby="home-writing-title">
@@ -320,25 +322,6 @@ function getPostHref(post: (typeof posts)[number]) {
 		text-wrap: pretty;
 	}
 
-	.r-home-intro__about {
-		display: inline-block;
-		margin-inline-start: 0.45rem;
-		font-family: var(--r-font-ui);
-		font-size: var(--r-text-xs);
-		color: var(--r-link) !important;
-		border-bottom: 0 !important;
-		text-decoration: underline;
-		text-decoration-color: transparent;
-		text-decoration-thickness: 1px;
-		text-underline-offset: var(--r-link-underline-offset);
-		transition: color 0.2s ease, text-decoration-color 0.2s ease;
-	}
-
-	.r-home-intro__about:hover {
-		color: var(--r-link) !important;
-		text-decoration-color: var(--r-link-underline-color);
-	}
-
 	.r-home-writing {
 		margin-top: clamp(1.7rem, 3.8vw, 2.25rem);
 		margin-bottom: 0;
@@ -392,7 +375,6 @@ function getPostHref(post: (typeof posts)[number]) {
 		.r-home-cover__trigger,
 		.r-home-cover__caption,
 		.r-home-cover__source-link,
-		.r-home-intro__about,
 		.home-section-more {
 			transition: none;
 		}
