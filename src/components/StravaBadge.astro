@@ -1,16 +1,30 @@
 ---
 interface Props {
   url?: string;
+  variant?: 'pill' | 'inline';
+  label?: string;
 }
 
-const { url = '#' } = Astro.props;
+const {
+  url = '#',
+  variant = 'pill',
+  label = variant === 'inline' ? 'Strava' : 'Follow on Strava',
+} = Astro.props;
 ---
 
-<a href={url} target="_blank" rel="noopener noreferrer" class="strava-link" aria-label="Follow on Strava">
-  <svg class="strava-icon" viewBox="0 0 24 24" fill="#fc4c02" xmlns="http://www.w3.org/2000/svg">
+<a
+  href={url}
+  target="_blank"
+  rel="noopener noreferrer"
+  class:list={['strava-link', `strava-link--${variant}`]}
+  aria-label="Follow on Strava"
+  title="Follow on Strava"
+>
+  <svg class="strava-icon" viewBox="0 0 24 24" fill="#fc4c02" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.875 0 3.972 13.643h4.172"/>
   </svg>
-  <span class="strava-text">Follow on Strava</span>
+  <span class="strava-text">{label}</span>
+  {variant === 'inline' && <span class="strava-arrow" aria-hidden="true">↗</span>}
 </a>
 
 <style>
@@ -23,30 +37,77 @@ const { url = '#' } = Astro.props;
     font-size: 0.78rem;
     font-weight: 500;
     font-family: var(--ui-font, inherit);
-    padding: 0.35rem 0.7rem;
-    border-radius: 6px;
-    border: 1px solid rgba(0, 0, 0, 0.07);
-    background: transparent;
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
     line-height: 1;
     white-space: nowrap;
   }
 
-  :global([data-theme="dark"]) .strava-link {
-    border-color: rgba(255, 255, 255, 0.09);
-    color: var(--gray-color);
+  .strava-link--pill {
+    padding: 0.35rem 0.7rem;
+    border-radius: 6px;
+    border: 1px solid rgba(0, 0, 0, 0.07);
+    background: transparent;
   }
 
-  .strava-link:hover {
+  :global([data-theme="dark"]) .strava-link--pill {
+    border-color: rgba(255, 255, 255, 0.09);
+  }
+
+  .strava-link--pill:hover {
     color: #fc4c02;
     border-color: rgba(252, 76, 2, 0.25);
     background: rgba(252, 76, 2, 0.04);
   }
 
-  :global([data-theme="dark"]) .strava-link:hover {
+  :global([data-theme="dark"]) .strava-link--pill:hover {
     color: #ff7a3d;
     border-color: rgba(255, 122, 61, 0.3);
     background: rgba(255, 122, 61, 0.05);
+  }
+
+  .strava-link--inline {
+    gap: 0.28rem;
+    padding: 0.2rem 0.15rem;
+    font-size: var(--text-xs, 0.76rem);
+    color: var(--r-ink-faint, var(--gray-color));
+    border: 0;
+    background: transparent;
+  }
+
+  .strava-link--inline .strava-icon {
+    width: 13px;
+    height: 13px;
+    opacity: 0.85;
+    transition: opacity 0.2s ease;
+  }
+
+  .strava-link--inline .strava-arrow {
+    font-size: 0.72em;
+    opacity: 0.6;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  .strava-link--inline:hover {
+    color: #fc4c02;
+  }
+
+  :global([data-theme="dark"]) .strava-link--inline:hover {
+    color: #ff7a3d;
+  }
+
+  .strava-link--inline:hover .strava-icon {
+    opacity: 1;
+  }
+
+  .strava-link--inline:hover .strava-arrow {
+    opacity: 0.9;
+    transform: translate(1px, -1px);
+  }
+
+  .strava-link:focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--accent-color) 72%, transparent);
+    outline-offset: 3px;
+    border-radius: 4px;
   }
 
   .strava-icon {
@@ -57,5 +118,17 @@ const { url = '#' } = Astro.props;
 
   .strava-text {
     line-height: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .strava-link,
+    .strava-link--inline .strava-icon,
+    .strava-link--inline .strava-arrow {
+      transition: none;
+    }
+
+    .strava-link--inline:hover .strava-arrow {
+      transform: none;
+    }
   }
 </style>

@@ -13,7 +13,7 @@ const { label, value, unit, subtext, id } = Astro.props;
 
 <style>
   .stat-card {
-    --sport-accent: oklch(0.44 0.045 155);
+    --sport-accent: var(--accent-color);
     background: var(--paper-card-bg);
     padding: var(--space-md) var(--space-lg);
     border-radius: 16px;
@@ -45,7 +45,6 @@ const { label, value, unit, subtext, id } = Astro.props;
   }
 
   :global([data-theme="dark"]) .stat-card {
-    --sport-accent: oklch(0.7 0.052 155);
     border-color: var(--paper-card-border-soft);
     background: var(--paper-card-bg);
   }

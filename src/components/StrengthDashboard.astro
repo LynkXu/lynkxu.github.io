@@ -1,0 +1,1126 @@
+---
+import StatGrid from './StatGrid.astro';
+import StatCard from './StatCard.astro';
+import SportsBarChart from './SportsBarChart.astro';
+import { buildStrengthStats } from '../lib/strength-stats.mjs';
+
+interface Props {
+	activities: any[];
+}
+
+const { activities } = Astro.props;
+const stats = buildStrengthStats(activities);
+
+const filterTabs = [
+	{ key: 'all', label: '全部' },
+	{ key: 'shoulder', label: '肩/臂' },
+	{ key: 'back', label: '背' },
+	{ key: 'chest', label: '胸' },
+	{ key: 'other', label: '恢复/综合' },
+];
+---
+
+{!stats ? (
+	<div class="empty-state">暂无力量训练记录。</div>
+) : (
+	<div class="strength-dashboard" data-strength-dashboard>
+		<!-- Top KPI cards: identical StatGrid + StatCard grammar as Running & Cycling -->
+		<StatGrid>
+			<StatCard
+				label={`总训练(${stats.summary.firstDate.slice(0, 7)}起)`}
+				value={String(stats.summary.totalCount)}
+				unit="次"
+				subtext={`~${stats.summary.avgPerWeek} 次/周 · 间隔 ${stats.summary.avgGapDays} 天`}
+			/>
+			<StatCard
+				label="总时长"
+				value={String(stats.summary.totalHours)}
+				unit="h"
+				subtext={`均长 ${stats.summary.avgMinutes}m · 中位 ${stats.summary.medianMinutes}m`}
+			/>
+			<StatCard
+				label="连续打卡"
+				value={String(stats.summary.maxConsecutiveWeeks)}
+				unit="周"
+				subtext={
+					stats.summary.maxConsecutiveWeeks === stats.summary.activeWeeks
+						? '今年零断周'
+						: `共活跃 ${stats.summary.activeWeeks} 周`
+				}
+			/>
+			<StatCard
+				label="最长单次"
+				value={String(stats.summary.longestSession.minutes)}
+				unit="min"
+				subtext={`${stats.summary.longestSession.name} @${stats.summary.longestSession.date}`}
+			/>
+		</StatGrid>
+
+		<!-- Unified modules stack matching YearlyStatGrid.astro -->
+		<div class="modules-stack">
+			<!-- Module 1: Annual Heatmap / Monthly Count / Monthly Hours -->
+			<div class="module-card monthly-card">
+				<div class="module-header tabbed">
+					<div class="viz-tabs" role="tablist" aria-label="切换力量训练趋势视图">
+						<button type="button" role="tab" class="viz-tab active" data-str-view="heatmap" aria-selected="true">
+							<svg aria-hidden="true" focusable="false" class="tab-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+								<rect x="2" y="3" width="12" height="11" rx="1.5"></rect>
+								<path d="M5 1.8v2.4M11 1.8v2.4M2 6.5h12"></path>
+							</svg>
+							全年热力图
+						</button>
+						<button type="button" role="tab" class="viz-tab" data-str-view="count" aria-selected="false">
+							<svg aria-hidden="true" focusable="false" class="tab-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+								<rect x="1.5" y="9" width="3" height="5.5" rx="0.8"></rect>
+								<rect x="6.5" y="5" width="3" height="9.5" rx="0.8"></rect>
+								<rect x="11.5" y="2" width="3" height="12.5" rx="0.8"></rect>
+							</svg>
+							月度次数
+						</button>
+						<button type="button" role="tab" class="viz-tab" data-str-view="hours" aria-selected="false">
+							<svg aria-hidden="true" focusable="false" class="tab-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+								<circle cx="8" cy="8" r="6"></circle>
+								<path d="M8 4.8V8l2.2 1.4"></path>
+							</svg>
+							月度时长
+						</button>
+					</div>
+
+					<div class="year-switcher-inline" role="group" aria-label="选择年份">
+						{stats.years.map((y) => (
+							<button
+								type="button"
+								class:list={['year-chip', { active: y === stats.initialYear }]}
+								data-str-year={y}
+								aria-pressed={y === stats.initialYear ? 'true' : 'false'}
+							>
+								{y}
+							</button>
+						))}
+					</div>
+				</div>
+
+				{stats.years.map((year) => {
+					const yd = stats.byYear[year];
+					const weekCount = yd.heatmapWeeks.length;
+					return (
+						<div class:list={['str-year-pane', { active: year === stats.initialYear }]} data-str-year-pane={year}>
+							<!-- Full-width edge-to-edge Heatmap -->
+							<div class="module-body str-heatmap-body str-view-pane active" data-str-view-pane="heatmap">
+								<div class="str-hm-bar">
+									<span class="str-hm-readout" data-str-hm-readout>
+										{year} 年共 {yd.count} 次 · {yd.hours} h（悬停有色方块查看当日训练）
+									</span>
+									<span class="str-hm-legend" aria-hidden="true">
+										<span>&lt;45m</span>
+										<span class="str-hm-swatch str-hm-cell--0"></span>
+										<span class="str-hm-swatch str-hm-cell--1"></span>
+										<span class="str-hm-swatch str-hm-cell--2"></span>
+										<span class="str-hm-swatch str-hm-cell--3"></span>
+										<span>70m+</span>
+									</span>
+								</div>
+
+								<div class="str-hm-scroll">
+									<div class="str-hm-inner" style={`--hm-weeks: ${weekCount};`}>
+										<div class="str-hm-months" aria-hidden="true">
+											{yd.heatmapMonthMarkers.map((mk) => (
+												<span class="str-hm-month" style={`grid-column: ${mk.col};`}>{mk.label}</span>
+											))}
+										</div>
+										<div class="str-hm-grid" role="img" aria-label={`${year} 年力量训练打卡热力图`}>
+											{yd.heatmapWeeks.map((week) => (
+												<div class="str-hm-col">
+													{week.map((cell) =>
+														cell ? (
+															<span
+																class={`str-hm-cell str-hm-cell--${cell.level}`}
+																data-hm-summary={cell.summary}
+																title={cell.summary}
+															></span>
+														) : (
+															<span class="str-hm-pad" aria-hidden="true"></span>
+														),
+													)}
+												</div>
+											))}
+										</div>
+									</div>
+								</div>
+							</div>
+
+							<!-- Monthly Count Bar Chart (reuses SportsBarChart) -->
+							<div class="module-body chart-dense monthly-chart-body str-view-pane" data-str-view-pane="count">
+								<SportsBarChart
+									data={yd.monthlyCount}
+									unit="次"
+									id={`str-monthly-count-${year}`}
+								/>
+							</div>
+
+							<!-- Monthly Hours Bar Chart (reuses SportsBarChart) -->
+							<div class="module-body chart-dense monthly-chart-body str-view-pane" data-str-view-pane="hours">
+								<SportsBarChart
+									data={yd.monthlyHours}
+									unit="h"
+									id={`str-monthly-hours-${year}`}
+								/>
+							</div>
+						</div>
+					);
+				})}
+			</div>
+
+			<div class="section-divider"></div>
+
+			<!-- Module 2: 3-Column Habit Profile -->
+			<div class="module-card">
+				<div class="module-header">
+					<h4>
+						<svg class="mod-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M2.5 5.5 8 2.8l5.5 2.7L8 8.2 2.5 5.5Z"></path>
+							<path d="M2.5 8.5 8 11.2l5.5-2.7M2.5 11.2 8 13.9l5.5-2.7"></path>
+						</svg>
+						训练习惯
+					</h4>
+					<span class="str-header-meta">{stats.summary.firstDate} – {stats.summary.latestDate}</span>
+				</div>
+
+				<div class="module-body str-habits-body">
+					<!-- Col 1: Weekday -->
+					<div class="str-habit-col">
+						<div class="str-habit__head">
+							<span class="str-habit__title">周内分布</span>
+							{stats.topDaysText && <span class="str-habit__note">{stats.topDaysText}</span>}
+						</div>
+
+						<div class="str-vbars--week">
+							{stats.weekdays.map((w) => (
+								<div class="str-vbar-item" title={`周${w.label}：${w.count} 次`}>
+									<span class="str-vbar-val">{w.count}</span>
+									<div class="str-vbar-track">
+										<span
+											class:list={['str-vbar-fill', { 'is-peak': w.isPeak }]}
+											style={`height: ${w.barPct}%`}
+										></span>
+									</div>
+									<span class="str-vbar-label">{w.label}</span>
+								</div>
+							))}
+						</div>
+					</div>
+
+					<!-- Col 2: Time of Day -->
+					<div class="str-habit-col">
+						<div class="str-habit__head">
+							<span class="str-habit__title">开练时段</span>
+							<span class="str-habit__note str-num" data-str-hour-readout>
+								高峰 {stats.peakHourLabel} ({stats.peakHourCount}次)
+							</span>
+						</div>
+
+						<div class="str-hours-wrap">
+							<div class="str-hours-bars">
+								{stats.timeSlots.map((slot) => (
+									<div
+										class="str-hour-bar-item"
+										data-hour-tip={`${slot.label} · ${slot.count} 次`}
+										title={`${slot.label} · ${slot.count} 次`}
+									>
+										<span
+											class:list={['str-vbar-fill', { 'is-peak': slot.isPeak, 'is-zero': slot.count === 0 }]}
+											style={`height: ${slot.barPct}%`}
+										></span>
+									</div>
+								))}
+							</div>
+							<div class="str-hours-axis str-num" aria-hidden="true">
+								<span>07:00</span>
+								<span>12:00</span>
+								<span>18:00</span>
+								<span>22:00</span>
+							</div>
+						</div>
+					</div>
+
+					<!-- Col 3: Muscle Split Breakdown -->
+					<div class="str-habit-col">
+						<div class="str-habit__head">
+							<span class="str-habit__title">部位分化</span>
+							<span class="str-habit__note">按标题归类</span>
+						</div>
+
+						<div class="str-splits">
+							{stats.splits.map((sp) => (
+								<div class="str-split-row">
+									<div class="str-split-head">
+										<span class="str-split-name">{sp.label}</span>
+										<span class="str-split-val str-num">{sp.count} 次 · {sp.pct}%</span>
+									</div>
+									<div class="str-split-track">
+										<span class="str-split-fill" style={`width: ${sp.barPct}%`}></span>
+									</div>
+								</div>
+							))}
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<div class="section-divider"></div>
+
+			<!-- Module 3: Recent Sessions Table matching Running Race Table -->
+			<div class="module-card">
+				<div class="module-header tabbed">
+					<h4>
+						<svg class="mod-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M3 4.5h10M3 8h10M3 11.5h7"></path>
+						</svg>
+						近期训练
+					</h4>
+
+					<div class="year-switcher-inline" role="tablist" aria-label="按部位筛选训练记录">
+						{filterTabs.map((tab) => (
+							<button
+								type="button"
+								role="tab"
+								class:list={['year-chip', { active: tab.key === 'all' }]}
+								data-str-split-filter={tab.key}
+								aria-selected={tab.key === 'all' ? 'true' : 'false'}
+							>
+								{tab.label}
+							</button>
+						))}
+					</div>
+				</div>
+
+				<div class="module-body no-padding">
+					<div class="str-table" data-str-log-list>
+						<div class="str-thead">
+							<span class="str-col date">日期</span>
+							<span class="str-col split">部位</span>
+							<span class="str-col name">训练名称</span>
+							<span class="str-col duration">时长</span>
+						</div>
+						{stats.recentSessions.map((item, idx) => (
+							<div
+								class:list={['str-row', { 'is-hidden': idx >= 8 }]}
+								data-str-session-split={item.split}
+							>
+								<span class="str-col date">{item.date}</span>
+								<span class="str-col split">
+									<span class="str-split-badge">{item.splitLabel}</span>
+								</span>
+								<span class="str-col name">{item.name}</span>
+								<span class="str-col duration">{item.minutes} min</span>
+							</div>
+						))}
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+)}
+
+<script is:inline>
+	(function () {
+		document.querySelectorAll('[data-strength-dashboard]').forEach(function (root) {
+			let activeYear = root.querySelector('.str-year-pane.active')?.getAttribute('data-str-year-pane') || '';
+			let activeView = 'heatmap';
+
+			function syncYearAndView() {
+				root.querySelectorAll('[data-str-year-pane]').forEach(function (pane) {
+					const isYearMatch = pane.getAttribute('data-str-year-pane') === activeYear;
+					pane.classList.toggle('active', isYearMatch);
+					if (isYearMatch) {
+						pane.querySelectorAll('[data-str-view-pane]').forEach(function (vp) {
+							vp.classList.toggle('active', vp.getAttribute('data-str-view-pane') === activeView);
+						});
+					}
+				});
+
+				root.querySelectorAll('[data-str-year]').forEach(function (btn) {
+					const active = btn.getAttribute('data-str-year') === activeYear;
+					btn.classList.toggle('active', active);
+					btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+				});
+
+				root.querySelectorAll('[data-str-view]').forEach(function (btn) {
+					const active = btn.getAttribute('data-str-view') === activeView;
+					btn.classList.toggle('active', active);
+					btn.setAttribute('aria-selected', active ? 'true' : 'false');
+				});
+			}
+
+			root.querySelectorAll('[data-str-view]').forEach(function (btn) {
+				btn.addEventListener('click', function () {
+					activeView = btn.getAttribute('data-str-view') || 'heatmap';
+					syncYearAndView();
+				});
+			});
+
+			root.querySelectorAll('[data-str-year]').forEach(function (btn) {
+				btn.addEventListener('click', function () {
+					activeYear = btn.getAttribute('data-str-year') || activeYear;
+					syncYearAndView();
+				});
+			});
+
+			// Heatmap hover readout
+			root.querySelectorAll('[data-str-year-pane]').forEach(function (pane) {
+				const readout = pane.querySelector('[data-str-hm-readout]');
+				if (!readout) return;
+				const defaultText = readout.textContent || '';
+
+				pane.querySelectorAll('[data-hm-summary]').forEach(function (cell) {
+					cell.addEventListener('mouseenter', function () {
+						readout.textContent = cell.getAttribute('data-hm-summary') || defaultText;
+					});
+				});
+
+				const grid = pane.querySelector('.str-hm-grid');
+				if (grid) {
+					grid.addEventListener('mouseleave', function () {
+						readout.textContent = defaultText;
+					});
+				}
+			});
+
+			// Time-of-day bar hover readout
+			const hourReadout = root.querySelector('[data-str-hour-readout]');
+			if (hourReadout) {
+				const defaultHourText = hourReadout.textContent || '';
+				const hoursWrap = root.querySelector('.str-hours-bars');
+				root.querySelectorAll('[data-hour-tip]').forEach(function (bar) {
+					bar.addEventListener('mouseenter', function () {
+						hourReadout.textContent = bar.getAttribute('data-hour-tip') || defaultHourText;
+					});
+				});
+				if (hoursWrap) {
+					hoursWrap.addEventListener('mouseleave', function () {
+						hourReadout.textContent = defaultHourText;
+					});
+				}
+			}
+
+			// Recent log split filter (always show up to 8 matching rows)
+			const logRows = Array.from(root.querySelectorAll('[data-str-session-split]'));
+			root.querySelectorAll('[data-str-split-filter]').forEach(function (btn) {
+				btn.addEventListener('click', function () {
+					const filter = btn.getAttribute('data-str-split-filter') || 'all';
+					root.querySelectorAll('[data-str-split-filter]').forEach(function (b) {
+						const active = b === btn;
+						b.classList.toggle('active', active);
+						b.setAttribute('aria-selected', active ? 'true' : 'false');
+					});
+
+					let shown = 0;
+					logRows.forEach(function (row) {
+						const matches = filter === 'all' || row.getAttribute('data-str-session-split') === filter;
+						if (matches && shown < 8) {
+							row.classList.remove('is-hidden');
+							shown += 1;
+						} else {
+							row.classList.add('is-hidden');
+						}
+					});
+				});
+			});
+		});
+	})();
+</script>
+
+<style>
+	.strength-dashboard {
+		--sport-accent: var(--accent-color);
+	}
+
+	/* Shared YearlyStatGrid module architecture */
+	.modules-stack {
+		display: flex;
+		flex-direction: column;
+		gap: 1.5rem;
+		margin-top: 1.5rem;
+	}
+
+	.section-divider {
+		height: 1px;
+		background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.04), transparent);
+		margin: 0 1.25rem;
+	}
+
+	:global([data-theme="dark"]) .section-divider {
+		background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.04), transparent);
+	}
+
+	.module-card {
+		border: 1px solid var(--paper-card-border-soft);
+		border-radius: var(--paper-card-radius);
+		overflow: hidden;
+		background: color-mix(in oklab, var(--page-bg) 45%, var(--paper-card-bg));
+		box-shadow: var(--paper-card-shadow);
+	}
+
+	:global([data-theme="dark"]) .module-card {
+		border-color: var(--paper-card-border-soft);
+		background: color-mix(in oklab, var(--page-bg) 18%, var(--paper-card-bg));
+	}
+
+	.monthly-card {
+		background: var(--paper-card-bg);
+	}
+
+	:global([data-theme="dark"]) .monthly-card {
+		background: var(--paper-card-bg);
+	}
+
+	.module-header {
+		padding: 0.72rem 1.25rem;
+		border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		flex-wrap: wrap;
+		min-height: 2.5rem;
+	}
+
+	.module-header.tabbed {
+		padding: 0.35rem 0.9rem 0.35rem 1.1rem;
+		border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+		min-height: 2.45rem;
+	}
+
+	.monthly-card .module-header.tabbed {
+		padding: 0 0.85rem 0 0.65rem;
+		background: var(--paper-card-bg);
+	}
+
+	:global([data-theme="dark"]) .module-header,
+	:global([data-theme="dark"]) .module-header.tabbed {
+		border-bottom-color: rgba(255, 255, 255, 0.05);
+	}
+
+	.module-header h4 {
+		font-size: 0.82rem;
+		font-weight: 600;
+		color: var(--heading-color);
+		margin: 0;
+		opacity: 0.88;
+		letter-spacing: 0.01em;
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+	}
+
+	.mod-icon {
+		width: 14px;
+		height: 14px;
+		flex-shrink: 0;
+		color: var(--sport-accent);
+		opacity: 0.68;
+	}
+
+	.str-header-meta {
+		font-size: 0.72rem;
+		color: var(--gray-color);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.module-body {
+		padding: 1.25rem;
+	}
+
+	.module-body.no-padding {
+		padding: 0;
+	}
+
+	.module-body :global(.bar-chart-box) {
+		margin: 0;
+	}
+
+	.module-body.chart-dense {
+		padding: 0.4rem 0.15rem 0.6rem;
+	}
+
+	.monthly-chart-body {
+		padding: 0;
+	}
+
+	/* Viz tabs matching YearlyStatGrid.astro */
+	.viz-tabs {
+		display: flex;
+		gap: 0.15rem;
+	}
+
+	.viz-tab {
+		background: none;
+		border: none;
+		padding: 0.62rem 0.68rem;
+		font-size: 0.78rem;
+		font-weight: 500;
+		color: var(--gray-color);
+		cursor: pointer;
+		border-bottom: 1.5px solid transparent;
+		margin-bottom: -1px;
+		transition: color 0.2s ease, border-color 0.2s ease;
+		font-family: inherit;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		white-space: nowrap;
+	}
+
+	.tab-icon {
+		width: 14px;
+		height: 14px;
+		flex-shrink: 0;
+		opacity: 0.72;
+	}
+
+	.viz-tab:hover {
+		color: var(--text-color);
+	}
+
+	.viz-tab.active {
+		color: var(--sport-accent);
+		border-bottom-color: var(--sport-accent);
+		font-weight: 600;
+	}
+
+	.viz-tab.active .tab-icon {
+		opacity: 0.9;
+	}
+
+	/* Year / split pill switcher matching YearlyStatGrid.astro */
+	.year-switcher-inline {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.22rem;
+		padding: 0.12rem;
+		border: 1px solid color-mix(in oklab, var(--paper-card-border-soft) 80%, transparent);
+		border-radius: 999px;
+		background: color-mix(in oklab, var(--paper-card-bg) 72%, transparent);
+		flex-wrap: wrap;
+	}
+
+	.year-chip {
+		background: transparent;
+		border: none;
+		padding: 0.22rem 0.54rem;
+		border-radius: 999px;
+		font-size: 0.74rem;
+		font-weight: 500;
+		color: var(--gray-color);
+		cursor: pointer;
+		transition: all 0.2s ease;
+		font-family: inherit;
+		line-height: 1.3;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.year-chip:hover {
+		color: var(--text-color);
+		background: color-mix(in oklab, var(--text-color) 5%, transparent);
+	}
+
+	.year-chip.active {
+		background: color-mix(in oklab, var(--accent-soft-bg) 72%, var(--paper-card-bg));
+		color: var(--heading-color);
+		font-weight: 600;
+		box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sport-accent) 16%, transparent);
+	}
+
+	:global([data-theme="dark"]) .year-chip:hover {
+		background: rgba(255, 255, 255, 0.05);
+	}
+
+	:global([data-theme="dark"]) .year-chip.active {
+		background: color-mix(in oklab, var(--accent-soft-bg) 34%, rgba(255, 255, 255, 0.08));
+		color: var(--heading-color);
+	}
+
+	/* Pane visibility */
+	.str-year-pane,
+	.str-view-pane {
+		display: none;
+	}
+
+	.str-year-pane.active,
+	.str-view-pane.active {
+		display: block;
+		animation: strFadeIn 0.25s ease-out;
+	}
+
+	/* Full-width Edge-to-Edge Heatmap */
+	.str-heatmap-body {
+		padding: 1rem 1.25rem 1.2rem;
+	}
+
+	.str-hm-bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem 1rem;
+		margin-bottom: 0.85rem;
+		font-size: 0.75rem;
+		color: var(--gray-color);
+	}
+
+	.str-hm-readout {
+		font-variant-numeric: tabular-nums;
+		color: var(--text-color);
+	}
+
+	.str-hm-legend {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.28rem;
+		font-size: 0.7rem;
+		color: var(--gray-color);
+	}
+
+	.str-hm-swatch {
+		display: inline-block;
+		width: 11px;
+		height: 11px;
+		border-radius: 2px;
+	}
+
+	.str-hm-scroll {
+		width: 100%;
+		overflow-x: auto;
+		-webkit-overflow-scrolling: touch;
+	}
+
+	.str-hm-inner {
+		width: 100%;
+		display: flex;
+		flex-direction: column;
+		gap: 0.38rem;
+	}
+
+	.str-hm-months {
+		display: grid;
+		grid-template-columns: repeat(var(--hm-weeks, 53), minmax(0, 1fr));
+		gap: 3px;
+		width: 100%;
+		font-size: 0.69rem;
+		color: var(--gray-color);
+		opacity: 0.8;
+		line-height: 1.2;
+	}
+
+	.str-hm-month {
+		white-space: nowrap;
+		overflow: visible;
+	}
+
+	.str-hm-grid {
+		display: grid;
+		grid-template-columns: repeat(var(--hm-weeks, 53), minmax(0, 1fr));
+		gap: 3px;
+		width: 100%;
+	}
+
+	.str-hm-col {
+		display: grid;
+		grid-template-rows: repeat(7, 1fr);
+		gap: 3px;
+		min-width: 0;
+	}
+
+	.str-hm-cell,
+	.str-hm-pad {
+		display: block;
+		width: 100%;
+		aspect-ratio: 1 / 1;
+		border-radius: 2.5px;
+	}
+
+	.str-hm-cell {
+		transition: transform 0.14s ease, filter 0.14s ease;
+	}
+
+	.str-hm-cell:hover {
+		transform: scale(1.18);
+		z-index: 1;
+	}
+
+	.str-hm-cell--0 {
+		background: color-mix(in oklab, var(--heading-color) 6.5%, transparent);
+	}
+
+	.str-hm-cell--1 {
+		background: color-mix(in oklab, var(--sport-accent) 34%, var(--paper-card-bg));
+	}
+
+	.str-hm-cell--2 {
+		background: color-mix(in oklab, var(--sport-accent) 66%, var(--paper-card-bg));
+	}
+
+	.str-hm-cell--3 {
+		background: var(--sport-accent);
+	}
+
+	/* Module 2: 3-Column Habit Profile */
+	.str-habits-body {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		padding: 1.15rem 1.25rem;
+	}
+
+	.str-habit-col {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.85rem;
+	}
+
+	.str-habit-col:nth-child(1) {
+		padding-right: 1.35rem;
+		border-right: 1px solid rgba(0, 0, 0, 0.05);
+	}
+
+	.str-habit-col:nth-child(2) {
+		padding-inline: 1.35rem;
+		border-right: 1px solid rgba(0, 0, 0, 0.05);
+	}
+
+	.str-habit-col:nth-child(3) {
+		padding-left: 1.35rem;
+	}
+
+	:global([data-theme="dark"]) .str-habit-col:nth-child(1),
+	:global([data-theme="dark"]) .str-habit-col:nth-child(2) {
+		border-right-color: rgba(255, 255, 255, 0.06);
+	}
+
+	.str-habit__head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+
+	.str-habit__title {
+		font-size: 0.78rem;
+		font-weight: 600;
+		color: var(--heading-color);
+	}
+
+	.str-habit__note {
+		font-size: 0.71rem;
+		color: var(--gray-color);
+		white-space: nowrap;
+	}
+
+	.str-num {
+		font-variant-numeric: tabular-nums;
+	}
+
+	.str-vbars--week {
+		display: grid;
+		grid-template-columns: repeat(7, minmax(0, 1fr));
+		gap: 0.45rem;
+		height: 7.4rem;
+		align-items: end;
+	}
+
+	.str-vbar-item {
+		height: 100%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 0.26rem;
+	}
+
+	.str-vbar-val {
+		font-size: 0.68rem;
+		font-variant-numeric: tabular-nums;
+		color: var(--gray-color);
+	}
+
+	.str-vbar-track {
+		flex: 1;
+		width: 100%;
+		max-width: 18px;
+		display: flex;
+		align-items: flex-end;
+	}
+
+	.str-vbar-fill {
+		display: block;
+		width: 100%;
+		border-radius: 2px 2px 0 0;
+		background: color-mix(in oklab, var(--heading-color) 18%, transparent);
+		transition: background-color 0.18s ease;
+	}
+
+	.str-vbar-fill.is-peak {
+		background: var(--sport-accent);
+	}
+
+	.str-vbar-fill.is-zero {
+		opacity: 0.25;
+	}
+
+	.str-vbar-item:hover .str-vbar-fill:not(.is-peak),
+	.str-hour-bar-item:hover .str-vbar-fill:not(.is-peak) {
+		background: color-mix(in oklab, var(--sport-accent) 68%, var(--heading-color));
+	}
+
+	.str-vbar-label {
+		font-size: 0.7rem;
+		color: var(--gray-color);
+	}
+
+	.str-hours-wrap {
+		display: flex;
+		flex-direction: column;
+		gap: 0.42rem;
+	}
+
+	.str-hours-bars {
+		display: grid;
+		grid-template-columns: repeat(16, minmax(0, 1fr));
+		gap: 3px;
+		height: 6rem;
+		align-items: end;
+		padding-top: 0.5rem;
+	}
+
+	.str-hour-bar-item {
+		height: 100%;
+		display: flex;
+		align-items: flex-end;
+	}
+
+	.str-hours-axis {
+		display: flex;
+		justify-content: space-between;
+		font-size: 0.68rem;
+		color: var(--gray-color);
+		opacity: 0.82;
+	}
+
+	.str-splits {
+		display: flex;
+		flex-direction: column;
+		gap: 0.68rem;
+		padding-top: 0.12rem;
+	}
+
+	.str-split-row {
+		display: flex;
+		flex-direction: column;
+		gap: 0.28rem;
+	}
+
+	.str-split-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.5rem;
+		font-size: 0.74rem;
+	}
+
+	.str-split-name {
+		color: var(--text-color);
+	}
+
+	.str-split-val {
+		font-size: 0.71rem;
+		color: var(--gray-color);
+	}
+
+	.str-split-track {
+		width: 100%;
+		height: 5px;
+		border-radius: 999px;
+		background: color-mix(in oklab, var(--heading-color) 7%, transparent);
+		overflow: hidden;
+	}
+
+	.str-split-fill {
+		display: block;
+		height: 100%;
+		border-radius: 999px;
+		background: color-mix(in oklab, var(--sport-accent) 82%, transparent);
+	}
+
+	/* Module 3: Table matching YearlyStatGrid .race-table */
+	.str-table {
+		display: flex;
+		flex-direction: column;
+		font-size: 0.82rem;
+	}
+
+	.str-thead {
+		display: flex;
+		align-items: center;
+		padding: 0.55rem 1.5rem;
+		gap: 0.75rem;
+		border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+		font-size: 0.68rem;
+		font-weight: 500;
+		color: var(--gray-color);
+		letter-spacing: 0.04em;
+	}
+
+	:global([data-theme="dark"]) .str-thead {
+		border-bottom-color: rgba(255, 255, 255, 0.06);
+	}
+
+	.str-row {
+		display: flex;
+		align-items: center;
+		padding: 0.7rem 1.5rem;
+		gap: 0.75rem;
+		border-bottom: 1px solid rgba(0, 0, 0, 0.035);
+		transition: background 0.15s ease;
+	}
+
+	:global([data-theme="dark"]) .str-row {
+		border-bottom-color: rgba(255, 255, 255, 0.04);
+	}
+
+	.str-row:last-child {
+		border-bottom: none;
+	}
+
+	.str-row:hover {
+		background: rgba(0, 0, 0, 0.015);
+	}
+
+	:global([data-theme="dark"]) .str-row:hover {
+		background: rgba(255, 255, 255, 0.015);
+	}
+
+	.str-row.is-hidden {
+		display: none;
+	}
+
+	.str-col {
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.str-col.date {
+		flex: 0 0 92px;
+		color: var(--gray-color);
+		font-variant-numeric: tabular-nums;
+		font-size: 0.76rem;
+	}
+
+	.str-col.split {
+		flex: 0 0 82px;
+	}
+
+	.str-split-badge {
+		display: inline-block;
+		padding: 0.14rem 0.44rem;
+		border-radius: 999px;
+		background: color-mix(in oklab, var(--sport-accent) 10%, transparent);
+		color: var(--sport-accent);
+		font-size: 0.66rem;
+		font-weight: 500;
+		line-height: 1.3;
+	}
+
+	.str-col.name {
+		flex: 1 1 auto;
+		min-width: 80px;
+		font-weight: 600;
+		color: var(--heading-color);
+	}
+
+	.str-col.duration {
+		flex: 0 0 74px;
+		text-align: right;
+		font-weight: 700;
+		color: var(--heading-color);
+		font-variant-numeric: tabular-nums;
+		font-size: 0.88rem;
+		letter-spacing: -0.01em;
+	}
+
+	@keyframes strFadeIn {
+		from { opacity: 0; transform: translateY(4px); }
+		to { opacity: 1; transform: translateY(0); }
+	}
+
+	@media (max-width: 820px) {
+		.str-habits-body {
+			grid-template-columns: 1fr;
+			gap: 1.25rem;
+		}
+
+		.str-habit-col:nth-child(1),
+		.str-habit-col:nth-child(2),
+		.str-habit-col:nth-child(3) {
+			padding: 0;
+			border-right: 0;
+		}
+
+		.str-habit-col:nth-child(1),
+		.str-habit-col:nth-child(2) {
+			padding-bottom: 1.25rem;
+			border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+		}
+
+		:global([data-theme="dark"]) .str-habit-col:nth-child(1),
+		:global([data-theme="dark"]) .str-habit-col:nth-child(2) {
+			border-bottom-color: rgba(255, 255, 255, 0.06);
+		}
+	}
+
+	@media (max-width: 680px) {
+		.str-hm-inner {
+			min-width: 680px;
+		}
+
+		.str-thead {
+			display: none;
+		}
+
+		.str-row {
+			padding: 0.62rem 1rem;
+			gap: 0.55rem;
+		}
+
+		.str-col.split {
+			display: none;
+		}
+
+		.str-col.date {
+			flex: 0 0 78px;
+		}
+
+		.str-col.duration {
+			flex: 0 0 60px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.str-year-pane.active,
+		.str-view-pane.active {
+			animation: none;
+		}
+
+		.str-hm-cell,
+		.viz-tab,
+		.year-chip,
+		.str-vbar-fill,
+		.str-row {
+			transition: none;
+		}
+
+		.str-hm-cell:hover {
+			transform: none;
+		}
+	}
+</style>
