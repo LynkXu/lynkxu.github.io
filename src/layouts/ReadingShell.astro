@@ -1,5 +1,6 @@
 ---
 import Base from './Base.astro';
+import NowModal from '../components/NowModal.astro';
 import '../styles/markdown-theme.css';
 import { SHOW_WORKS_NAV, SITE_TITLE } from '../consts';
 import type { ImageMetadata } from 'astro';
@@ -90,6 +91,18 @@ const copyClass = 'reading-shell__copy m-0 shrink-0 text-right text-[0.72rem] te
 
 				<div class={toolsClass}>
 					<button
+						id="now-modal-fab"
+						class="reading-shell__now-pill"
+						type="button"
+						aria-label="查看最近动态"
+						aria-haspopup="dialog"
+						aria-controls="now-modal"
+						title="查看最近动态"
+					>
+						<span class="reading-shell__now-dot" aria-hidden="true"></span>
+						<span class="reading-shell__now-label">近况</span>
+					</button>
+					<button
 						id="search-fab"
 						class={ctrlClass}
 						type="button"
@@ -140,6 +153,8 @@ const copyClass = 'reading-shell__copy m-0 shrink-0 text-right text-[0.72rem] te
 			{!wide && <a href="/about" class={`${footerLinkClass} shrink-0 !text-[var(--r-ink-soft)]`} aria-label="关于 LynkXu">@lynkxu</a>}
 		</footer>
 	</div>
+
+	<NowModal />
 </Base>
 
 
@@ -234,6 +249,49 @@ const copyClass = 'reading-shell__copy m-0 shrink-0 text-right text-[0.72rem] te
 
 	.reading-shell__ctrl:hover { color: var(--r-link); }
 
+	.reading-shell__now-pill {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.36rem;
+		height: 1.72rem;
+		padding: 0 0.62rem 0 0.52rem;
+		margin-right: 0.22rem;
+		border: 1px solid var(--r-card-border, var(--r-rule));
+		border-radius: 999px;
+		background: var(--r-card-bg, color-mix(in oklab, var(--r-ink) 3.5%, var(--r-bg)));
+		box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035);
+		font-family: var(--r-font-ui);
+		font-size: 0.74rem;
+		font-weight: 500;
+		line-height: 1;
+		color: var(--r-ink-soft);
+		cursor: pointer;
+		white-space: nowrap;
+		transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+	}
+
+	.reading-shell__now-pill:hover,
+	.reading-shell__now-pill:focus-visible {
+		color: var(--r-ink);
+		border-color: color-mix(in oklab, var(--r-ink) 20%, var(--r-card-border, var(--r-rule)));
+		transform: translateY(-1px);
+		box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+	}
+
+	.reading-shell__now-dot {
+		flex-shrink: 0;
+		width: 5.5px;
+		height: 5.5px;
+		border-radius: 999px;
+		background: var(--r-link);
+		opacity: 0.85;
+	}
+
+	.reading-shell__now-label {
+		letter-spacing: 0.02em;
+	}
+
 	/* 桌面端：站名独占视觉重心，导航退为同行右侧的次级信息；须写在 nav / tools 基础规则之后。 */
 	@media (min-width: 641px) {
 		.reading-shell__header-inner {
@@ -270,6 +328,8 @@ const copyClass = 'reading-shell__copy m-0 shrink-0 text-right text-[0.72rem] te
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.reading-shell__nav-link { transition: none; }
+		.reading-shell__nav-link,
+		.reading-shell__now-pill { transition: none; }
+		.reading-shell__now-pill:hover { transform: none; }
 	}
 </style>

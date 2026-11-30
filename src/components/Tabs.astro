@@ -1,12 +1,25 @@
-<astro-tabs class="tabs-container">
-  <div class="tabs-header">
-    <div class="tabs-nav">
-      {/* 这里会被 JS 填充 */}
+---
+interface Props {
+  externalNav?: string;
+}
+
+const { externalNav } = Astro.props;
+---
+
+<astro-tabs
+  class:list={['tabs-container', { 'tabs-container--external': Boolean(externalNav) }]}
+  data-external-nav={externalNav}
+>
+  {!externalNav && (
+    <div class="tabs-header">
+      <div class="tabs-nav" role="tablist">
+        {/* 这里会被 JS 填充 */}
+      </div>
+      <div class="tabs-extra">
+        <slot name="extra" />
+      </div>
     </div>
-    <div class="tabs-extra">
-      <slot name="extra" />
-    </div>
-  </div>
+  )}
   <div class="tabs-content">
     <slot />
   </div>
@@ -14,75 +27,113 @@
 
 <script>
   class Tabs extends HTMLElement {
-    constructor() {
-      super();
-      // 等待子元素渲染完成
+    private buttons: HTMLButtonElement[] = [];
+
+    connectedCallback() {
       this.init();
     }
 
     init() {
-      const header = this.querySelector('.tabs-header');
-      const nav = this.querySelector('.tabs-nav');
       const content = this.querySelector('.tabs-content');
-      if (!nav || !header) return;
-      // 如果还没渲染好，可能拿不到 content
       if (!content) return;
 
-      const items = Array.from(content.querySelectorAll('.tab-item'));
-
+      const items = Array.from(content.querySelectorAll<HTMLElement>(':scope > .tab-item'));
       if (items.length === 0) return;
 
-      // 清空 nav 防止重复添加 (以防万一)
-      nav.innerHTML = '';
+      const externalSelector = this.dataset.externalNav;
+      const nav = externalSelector
+        ? document.querySelector<HTMLElement>(externalSelector)
+        : this.querySelector<HTMLElement>('.tabs-nav');
+      if (!nav) return;
 
-      // 生成 Tab 按钮
-      items.forEach((item, index) => {
-        const label = item.getAttribute('data-label');
-        const count = item.getAttribute('data-count');
-        const button = document.createElement('button');
-        button.className = 'tab-btn' + (index === 0 ? ' active' : '');
+      if (externalSelector) {
+        const existingButtons = Array.from(nav.querySelectorAll<HTMLButtonElement>('button[data-tab-label]'));
+        this.buttons = items.map((item, index) => {
+          const label = item.getAttribute('data-label') || '';
+          let button = existingButtons.find((btn) => btn.getAttribute('data-tab-label') === label);
+          if (!button) {
+            button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'sports-tab';
+            button.setAttribute('role', 'tab');
+            button.setAttribute('data-tab-label', label);
+            button.textContent = label;
+            nav.appendChild(button);
+          }
+          if (button.dataset.tabsBound !== 'true') {
+            button.dataset.tabsBound = 'true';
+            button.addEventListener('click', () => this.switchTab(index));
+            button.addEventListener('keydown', (event) => this.handleKeydown(event, index));
+          }
+          return button;
+        });
+      } else {
+        nav.innerHTML = '';
+        this.buttons = items.map((item, index) => {
+          const label = item.getAttribute('data-label');
+          const count = item.getAttribute('data-count');
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.setAttribute('role', 'tab');
+          button.className = 'tab-btn' + (index === 0 ? ' active' : '');
 
-        if (label) {
-          const labelText = document.createElement('span');
-          labelText.className = 'tab-label';
-          labelText.textContent = label;
-          button.appendChild(labelText);
-        }
+          if (label) {
+            const labelText = document.createElement('span');
+            labelText.className = 'tab-label';
+            labelText.textContent = label;
+            button.appendChild(labelText);
+          }
 
-        if (count !== null) {
-          const countText = document.createElement('span');
-          countText.className = 'tab-count';
-          countText.textContent = count;
-          button.appendChild(countText);
-        }
+          if (count !== null) {
+            const countText = document.createElement('span');
+            countText.className = 'tab-count';
+            countText.textContent = count;
+            button.appendChild(countText);
+          }
 
-        button.addEventListener('click', () => this.switchTab(index));
-        nav.appendChild(button);
+          button.addEventListener('click', () => this.switchTab(index));
+          button.addEventListener('keydown', (event) => this.handleKeydown(event, index));
+          nav.appendChild(button);
+          return button;
+        });
+      }
 
-        // 初始化内容显示状态
-        if (index === 0) {
-          item.classList.add('active');
-        } else {
-          item.classList.remove('active');
-        }
-      });
+      const initialIndex = Math.max(
+        0,
+        items.findIndex((item) => item.classList.contains('active')),
+      );
+      this.switchTab(initialIndex);
+    }
+
+    handleKeydown(event: KeyboardEvent, currentIndex: number) {
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+      event.preventDefault();
+      const total = this.buttons.length;
+      if (total === 0) return;
+      const nextIndex =
+        event.key === 'ArrowRight'
+          ? (currentIndex + 1) % total
+          : (currentIndex - 1 + total) % total;
+      this.switchTab(nextIndex);
+      this.buttons[nextIndex]?.focus();
     }
 
     switchTab(index: number) {
-      const nav = this.querySelector('.tabs-nav');
       const content = this.querySelector('.tabs-content');
-      if (!nav || !content) return;
-      const buttons = nav.querySelectorAll('.tab-btn');
-      const items = content.querySelectorAll('.tab-item');
+      if (!content) return;
+      const items = Array.from(content.querySelectorAll<HTMLElement>(':scope > .tab-item'));
 
-      buttons.forEach((btn, i) => {
-        if (i === index) btn.classList.add('active');
-        else btn.classList.remove('active');
+      this.buttons.forEach((btn, i) => {
+        const isActive = i === index;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        btn.tabIndex = isActive ? 0 : -1;
       });
 
       items.forEach((item, i) => {
-        if (i === index) item.classList.add('active');
-        else item.classList.remove('active');
+        const isActive = i === index;
+        item.classList.toggle('active', isActive);
+        item.hidden = !isActive;
       });
     }
   }
@@ -98,6 +149,10 @@
     display: block;
     margin: var(--space-sm) 0;
     --tabs-accent: oklch(0.39 0.045 155);
+  }
+
+  astro-tabs.tabs-container--external {
+    margin: 0;
   }
 
   .tabs-header {

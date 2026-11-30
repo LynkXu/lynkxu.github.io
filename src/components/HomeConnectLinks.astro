@@ -1,0 +1,280 @@
+---
+const socialLinks = [
+	{
+		key: 'github',
+		label: 'GitHub',
+		href: 'https://github.com/lynkxu',
+		title: 'GitHub · @lynkxu',
+	},
+	{
+		key: 'mastodon',
+		label: 'Mastodon',
+		href: 'https://mastodon.social/@lynkxu',
+		title: 'Mastodon · @lynkxu@mastodon.social',
+	},
+	{
+		key: 'strava',
+		label: 'Strava',
+		href: 'https://www.strava.com/athletes/134343081',
+		title: 'Strava · 运动主页',
+	},
+] as const;
+
+const copyLinks = [
+	{
+		key: 'email',
+		label: 'Email',
+		copyText: 'xulinxiao@live.com',
+		fallbackHref: 'mailto:xulinxiao@live.com',
+		title: '点击复制邮箱：xulinxiao@live.com',
+	},
+	{
+		key: 'rss',
+		label: 'RSS',
+		copyText: 'https://lynkxu.com/index.xml',
+		fallbackHref: '/index.xml',
+		title: '点击复制 RSS 地址：https://lynkxu.com/index.xml',
+	},
+] as const;
+---
+
+<nav class="r-connect" aria-label="站外联络与订阅" data-home-connect>
+	<ul class="r-connect__list">
+		{socialLinks.map((item) => (
+			<li class="r-connect__item">
+				<a
+					href={item.href}
+					class="r-connect__link"
+					title={item.title}
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					{item.key === 'github' && (
+						<svg class="r-connect__icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M6.2 12.6c-2.6.8-2.6-1.3-3.7-1.6m7.4 3.2v-2.1a1.9 1.9 0 0 0-.5-1.5c1.8-.2 3.7-.9 3.7-4a3.1 3.1 0 0 0-.8-2.2 2.9 2.9 0 0 0-.1-2.2s-.7-.2-2.2.8a7.6 7.6 0 0 0-4 0C4.5 2 3.8 2.2 3.8 2.2a2.9 2.9 0 0 0-.1 2.2 3.1 3.1 0 0 0-.8 2.2c0 3.1 1.9 3.8 3.7 4a1.9 1.9 0 0 0-.5 1.5v2.1"></path>
+						</svg>
+					)}
+					{item.key === 'mastodon' && (
+						<svg class="r-connect__icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M13.3 8.9c-.2 1.2-1.8 2.4-3.7 2.6-1 .1-2 .2-3 .1-1.6-.1-2.8-.4-2.8-.4 0 .2 0 .5.1.7.3 1.2 1.3 1.3 2.4 1.3 1.1 0 2.1-.3 2.1-.3v1.2s-.8.4-2.1.5c-.8 0-1.7 0-2.8-.3C1.4 13.7 1.1 11.4 1 9.1V6.3C1 3.5 2.9 2.6 2.9 2.6 3.9 2.1 5.6 2 7.4 2h.1c1.8 0 3.5.1 4.5.6 0 0 1.9.9 1.9 3.7 0 0 0 1.6-.6 2.6Z"></path>
+							<path d="M5.4 8.6V6.1c0-.7.5-1.1 1.1-1.1s1 .4 1 1.1v1.7m0-1.7c0-.7.5-1.1 1.1-1.1s1 .4 1 1.1v2.5"></path>
+						</svg>
+					)}
+					{item.key === 'strava' && (
+						<svg class="r-connect__icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M4.2 9.4 7.1 3.4l2.9 6"></path>
+							<path d="M7.6 9.4 9.7 13.4l2.1-4"></path>
+						</svg>
+					)}
+					<span>{item.label}</span>
+				</a>
+			</li>
+		))}
+
+		<li class="r-connect__divider" aria-hidden="true"></li>
+
+		{copyLinks.map((item) => (
+			<li class="r-connect__item">
+				<button
+					type="button"
+					class="r-connect__link r-connect__link--copy"
+					data-copy-text={item.copyText}
+					data-default-label={item.label}
+					data-fallback-href={item.fallbackHref}
+					title={item.title}
+				>
+					<span class="r-connect__icon-wrap r-connect__icon-wrap--default" aria-hidden="true">
+						{item.key === 'email' ? (
+							<svg class="r-connect__icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+								<rect x="2" y="3.5" width="12" height="9" rx="1.3"></rect>
+								<path d="m2.5 4.4 5.5 4.1 5.5-4.1"></path>
+							</svg>
+						) : (
+							<svg class="r-connect__icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+								<path d="M3.2 3.2A9.6 9.6 0 0 1 12.8 12.8"></path>
+								<path d="M3.2 7.2A5.6 5.6 0 0 1 8.8 12.8"></path>
+								<circle cx="4.1" cy="11.9" r="0.9" fill="currentColor" stroke="none"></circle>
+							</svg>
+						)}
+					</span>
+					<span class="r-connect__icon-wrap r-connect__icon-wrap--check" aria-hidden="true">
+						<svg class="r-connect__icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+							<path d="m3.5 8.4 3 3 6-6.4"></path>
+						</svg>
+					</span>
+					<span class="r-connect__text">{item.label}</span>
+				</button>
+			</li>
+		))}
+	</ul>
+	<span class="sr-only" role="status" aria-live="polite" data-copy-live></span>
+</nav>
+
+<script is:inline>
+	(function () {
+		const root = document.querySelector('[data-home-connect]');
+		if (!root) return;
+		const liveRegion = root.querySelector('[data-copy-live]');
+
+		function copyText(text) {
+			if (navigator.clipboard && window.isSecureContext) {
+				return navigator.clipboard.writeText(text);
+			}
+			return new Promise(function (resolve, reject) {
+				try {
+					const textarea = document.createElement('textarea');
+					textarea.value = text;
+					textarea.setAttribute('readonly', '');
+					textarea.style.position = 'fixed';
+					textarea.style.opacity = '0';
+					document.body.appendChild(textarea);
+					textarea.select();
+					const ok = document.execCommand('copy');
+					document.body.removeChild(textarea);
+					if (ok) resolve();
+					else reject(new Error('copy failed'));
+				} catch (err) {
+					reject(err);
+				}
+			});
+		}
+
+		root.querySelectorAll('[data-copy-text]').forEach(function (btn) {
+			let timerId = null;
+
+			btn.addEventListener('click', function () {
+				const value = btn.getAttribute('data-copy-text') || '';
+				const defaultLabel = btn.getAttribute('data-default-label') || '';
+				const fallbackHref = btn.getAttribute('data-fallback-href') || '';
+				const textEl = btn.querySelector('.r-connect__text');
+
+				copyText(value)
+					.then(function () {
+						if (timerId) window.clearTimeout(timerId);
+						btn.dataset.copied = 'true';
+						if (textEl) textEl.textContent = '已复制';
+						if (liveRegion) liveRegion.textContent = `已复制 ${defaultLabel}：${value}`;
+						timerId = window.setTimeout(function () {
+							delete btn.dataset.copied;
+							if (textEl) textEl.textContent = defaultLabel;
+							timerId = null;
+						}, 1600);
+					})
+					.catch(function () {
+						if (fallbackHref) window.location.href = fallbackHref;
+					});
+			});
+		});
+	})();
+</script>
+
+<style>
+	.r-connect {
+		margin-top: 0.72rem;
+	}
+
+	.r-connect__list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.35rem 0.95rem;
+	}
+
+	.r-connect__item {
+		display: inline-flex;
+		align-items: center;
+	}
+
+	.r-connect__divider {
+		width: 1px;
+		height: 0.68rem;
+		background: color-mix(in oklab, var(--r-ink) 14%, transparent);
+		margin-inline: -0.15rem;
+	}
+
+	.r-connect__link {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.32rem;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		font-family: var(--r-font-ui);
+		font-size: var(--r-text-xs);
+		font-weight: 400;
+		line-height: 1.5;
+		color: var(--r-ink-faint) !important;
+		cursor: pointer;
+		border-bottom: 0 !important;
+		text-decoration: underline;
+		text-decoration-color: transparent;
+		text-decoration-thickness: 1px;
+		text-underline-offset: var(--r-link-underline-offset);
+		transition: color 0.2s ease, text-decoration-color 0.2s ease;
+	}
+
+	.r-connect__link:hover,
+	.r-connect__link:focus-visible {
+		color: var(--r-ink) !important;
+		text-decoration-color: color-mix(in oklab, var(--r-ink) 32%, transparent);
+	}
+
+	.r-connect__link[data-copied="true"] {
+		color: var(--r-link) !important;
+		text-decoration-color: transparent;
+	}
+
+	.r-connect__icon {
+		display: block;
+		flex-shrink: 0;
+		opacity: 0.82;
+	}
+
+	.r-connect__icon-wrap {
+		display: inline-flex;
+		align-items: center;
+	}
+
+	.r-connect__icon-wrap--check {
+		display: none;
+	}
+
+	.r-connect__link[data-copied="true"] .r-connect__icon-wrap--default {
+		display: none;
+	}
+
+	.r-connect__link[data-copied="true"] .r-connect__icon-wrap--check {
+		display: inline-flex;
+	}
+
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border: 0;
+	}
+
+	@media (max-width: 480px) {
+		.r-connect__list {
+			gap: 0.38rem 0.82rem;
+		}
+
+		.r-connect__divider {
+			display: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.r-connect__link {
+			transition: none;
+		}
+	}
+</style>

@@ -236,19 +236,19 @@
 }
 @layer base {
 html:has(body.reading-surface) {
-  background: oklch(0.985 0.004 85);
+  background: oklch(0.974 0.002 85);
 }
 
 html[data-theme="dark"]:has(body.reading-surface) {
-  background: oklch(0.18 0.012 255);
+  background: oklch(0.175 0.011 255);
 }
 
 html[data-theme="light"]:has(body.reading-surface) {
-  background: oklch(0.985 0.004 85);
+  background: oklch(0.974 0.002 85);
 }
 
 body.reading-surface {
-  --r-bg: oklch(0.985 0.004 85);
+  --r-bg: oklch(0.974 0.002 85);
   --r-ink-strong: oklch(0.18 0.01 255);
   --r-ink: oklch(0.22 0.01 255);
   --r-ink-soft: oklch(0.40 0.008 255);
@@ -312,7 +312,7 @@ body.reading-surface ::selection {
 }
 
 :root[data-theme="dark"] body.reading-surface {
-  --r-bg: oklch(0.18 0.012 255);
+  --r-bg: oklch(0.175 0.011 255);
   --r-ink-strong: oklch(0.96 0.008 250);
   --r-ink: oklch(0.92 0.01 250);
   --r-ink-soft: oklch(0.76 0.012 250);
@@ -333,7 +333,7 @@ body.reading-surface ::selection {
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) body.reading-surface {
-    --r-bg: oklch(0.18 0.012 255);
+    --r-bg: oklch(0.175 0.011 255);
     --r-ink-strong: oklch(0.96 0.008 250);
     --r-ink: oklch(0.92 0.01 250);
     --r-ink-soft: oklch(0.76 0.012 250);
@@ -353,12 +353,12 @@ body.reading-surface ::selection {
   }
 
   html:not([data-theme]):has(body.reading-surface) {
-    background: oklch(0.18 0.012 255);
+    background: oklch(0.175 0.011 255);
   }
 }
 
 :root[data-theme="light"] body.reading-surface {
-  --r-bg: oklch(0.985 0.004 85);
+  --r-bg: oklch(0.974 0.002 85);
   --r-ink-strong: oklch(0.18 0.01 255);
   --r-ink: oklch(0.22 0.01 255);
   --r-ink-soft: oklch(0.40 0.008 255);

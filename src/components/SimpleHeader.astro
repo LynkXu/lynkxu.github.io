@@ -8,6 +8,7 @@ interface Props {
 
 const { title, description, className = '' } = Astro.props;
 const hasActions = Astro.slots.has('actions');
+const hasTitleExtra = Astro.slots.has('title-extra');
 ---
 
 <header
@@ -19,7 +20,14 @@ const hasActions = Astro.slots.has('actions');
   ]}
 >
   <div class="simple-header__main">
-    <h1 class="r-page-title r-page-head__title">{title}</h1>
+    <div class:list={['simple-header__title-row', { 'simple-header__title-row--with-extra': hasTitleExtra }]}>
+      <h1 class="r-page-title r-page-head__title">{title}</h1>
+      {hasTitleExtra && (
+        <div class="simple-header__title-extra">
+          <slot name="title-extra" />
+        </div>
+      )}
+    </div>
     {description && <p class="r-page-head__note">{description}</p>}
   </div>
   {hasActions && (
@@ -41,6 +49,19 @@ const hasActions = Astro.slots.has('actions');
 
   .simple-header__main {
     min-width: 0;
+  }
+
+  .simple-header__title-row--with-extra {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.75rem;
+  }
+
+  .simple-header__title-extra {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
   }
 
   .simple-header__actions {

@@ -47,6 +47,26 @@ body.reading-surface {
   --paper-card-radius: 0;
 }
 
+/* Unified reading canvas across both core blog pages and wide topic pages
+   (keeps macOS overscroll and <html> background identical to body.reading-surface). */
+html:has(.portal-surface) {
+  --r-bg: oklch(0.974 0.002 85);
+  background: var(--r-bg) !important;
+}
+
+:root[data-theme="dark"] html:has(.portal-surface),
+html[data-theme="dark"]:has(.portal-surface) {
+  --r-bg: oklch(0.175 0.011 255);
+  background: var(--r-bg) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]):has(.portal-surface) {
+    --r-bg: oklch(0.175 0.011 255);
+    background: var(--r-bg) !important;
+  }
+}
+
 /* Non-wide core blog pages adopt the desk-canvas + modular white paper card system.
    Topic pages (.portal-surface--wide) keep their own flat wide surface untouched. */
 html:has(.portal-surface:not(.portal-surface--wide)),

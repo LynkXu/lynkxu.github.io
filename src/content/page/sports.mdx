@@ -8,20 +8,26 @@ import TabItem from '../../components/TabItem.astro';
 import StatGrid from '../../components/StatGrid.astro';
 import StatCard from '../../components/StatCard.astro';
 import YearlyStatGrid from '../../components/YearlyStatGrid.astro';
+import StrengthDashboard from '../../components/StrengthDashboard.astro';
 import SportsStyles from '../../components/SportsStyles.astro';
-import StravaBadge from '../../components/StravaBadge.astro';
 import sportsStats from '../../data/sports-stats.json';
 import racesData from '../../data/races.json';
+import stravaActivities from '../../data/strava/activities.min.json';
 
 <SportsStyles />
 
-<Tabs>
-  <StravaBadge url="https://www.strava.com/athletes/134343081" slot="extra" />
-  <TabItem label="跑步">
+<Tabs externalNav="#sports-tabs-nav">
+  <TabItem label="跑步" active>
     
     {/* ### 个人最佳 (PR) */}
 
     <YearlyStatGrid type="running" stats={sportsStats.running} races={racesData.races} />
+
+  </TabItem>
+
+  <TabItem label="力量">
+
+    <StrengthDashboard activities={stravaActivities} />
 
   </TabItem>
 
