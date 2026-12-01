@@ -19,9 +19,24 @@ const coverImageSrc = coverVersion
 	? `${homeCover.image}?v=${encodeURIComponent(coverVersion)}`
 	: homeCover.image;
 
-const coverSourceLine = homeCover.isFallback
-	? [homeCover.sourceName, homeCover.author].filter(Boolean).join(' · ')
-	: [homeCover.sourceName, homeCover.date, homeCover.author, homeCover.license].filter(Boolean).join(' · ');
+const coverDateLabel = homeCover.date ? homeCover.date.replace(/-/g, '.') : '';
+const coverEyebrow = homeCover.isFallback
+	? '默认封面 · 每日一图今日暂歇'
+	: ['每日一图', coverDateLabel].filter(Boolean).join(' · ');
+
+const coverSourceName =
+	!homeCover.isFallback && homeCover.sourceName === 'Wikimedia POTD'
+		? 'Wikimedia Commons'
+		: homeCover.sourceName;
+
+const coverAuthorCredit =
+	!homeCover.isFallback && homeCover.author && homeCover.license
+		? `${homeCover.author}（${homeCover.license}）`
+		: [homeCover.author, !homeCover.isFallback ? homeCover.license : ''].filter(Boolean).join(' · ');
+
+const coverSourceLine = [coverSourceName ? `来自 ${coverSourceName}` : '', coverAuthorCredit]
+	.filter(Boolean)
+	.join(' · ');
 
 function getPostHref(post: (typeof posts)[number]) {
 	return `/blog/${post.data.slug ?? post.id}.html`;
@@ -45,36 +60,38 @@ function getPostHref(post: (typeof posts)[number]) {
 				onerror="if (!this.dataset.fallback) { this.dataset.fallback = '1'; this.src = '/home-cover/fallback.webp'; }"
 			/>
 
-			<button
-				type="button"
-				id="home-cover-info-btn"
-				class="r-home-cover__trigger"
-				aria-expanded="false"
-				aria-controls="home-cover-caption"
-				aria-label="查看封面说明与来源"
-				title="查看封面说明与来源"
-			>
-				<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
-					<circle cx="8" cy="4.5" r="1.05" fill="currentColor"></circle>
-					<path d="M7.25 7.2h1.5v4.55h-1.5z" fill="currentColor"></path>
-				</svg>
-			</button>
+			<div class="r-home-cover__info" id="home-cover-info">
+				<figcaption id="home-cover-caption" class="r-home-cover__caption" role="region" aria-label="封面说明与来源">
+					<p class="r-home-cover__eyebrow">{coverEyebrow}</p>
+					<p class="r-home-cover__desc">{homeCover.description}</p>
+					<p class="r-home-cover__source">
+						<a
+							href={homeCover.sourceUrl}
+							class="r-home-cover__source-link"
+							title={coverSourceLine}
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							<span class="r-home-cover__source-text">{coverSourceLine}</span>
+							<span class="r-home-cover__source-arrow" aria-hidden="true">↗</span>
+						</a>
+					</p>
+				</figcaption>
 
-			<figcaption id="home-cover-caption" class="r-home-cover__caption">
-				<p class="r-home-cover__desc">{homeCover.description}</p>
-				<p class="r-home-cover__source">
-					<a
-						href={homeCover.sourceUrl}
-						class="r-home-cover__source-link"
-						title={coverSourceLine}
-						target="_blank"
-						rel="noopener noreferrer"
-					>
-						<span class="r-home-cover__source-text">{coverSourceLine}</span>
-						<span class="r-home-cover__source-arrow" aria-hidden="true">↗</span>
-					</a>
-				</p>
-			</figcaption>
+				<button
+					type="button"
+					id="home-cover-info-btn"
+					class="r-home-cover__trigger"
+					aria-expanded="false"
+					aria-controls="home-cover-caption"
+					aria-label="查看封面说明与来源"
+				>
+					<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
+						<circle cx="8" cy="4.5" r="1.05" fill="currentColor"></circle>
+						<path d="M7.25 7.2h1.5v4.55h-1.5z" fill="currentColor"></path>
+					</svg>
+				</button>
+			</div>
 		</figure>
 
 		<div class="r-home-body">
@@ -111,8 +128,9 @@ function getPostHref(post: (typeof posts)[number]) {
 	<script is:inline>
 		(function () {
 			const figureEl = document.getElementById('home-cover-figure');
+			const infoEl = document.getElementById('home-cover-info');
 			const infoBtn = document.getElementById('home-cover-info-btn');
-			if (!figureEl || !infoBtn) return;
+			if (!figureEl || !infoEl || !infoBtn) return;
 
 			function setCaptionOpen(open) {
 				figureEl.classList.toggle('is-caption-open', open);
@@ -121,17 +139,24 @@ function getPostHref(post: (typeof posts)[number]) {
 
 			infoBtn.addEventListener('click', function (e) {
 				e.stopPropagation();
-				setCaptionOpen(!figureEl.classList.contains('is-caption-open'));
+				const nextOpen = !figureEl.classList.contains('is-caption-open');
+				setCaptionOpen(nextOpen);
+				if (!nextOpen && document.activeElement === infoBtn) {
+					infoBtn.blur();
+				}
 			});
 
 			document.addEventListener('click', function (e) {
 				if (!figureEl.classList.contains('is-caption-open')) return;
-				if (!figureEl.contains(e.target)) setCaptionOpen(false);
+				if (!infoEl.contains(e.target)) setCaptionOpen(false);
 			});
 
 			document.addEventListener('keydown', function (e) {
-				if (e.key === 'Escape' && figureEl.classList.contains('is-caption-open')) {
+				if (e.key === 'Escape' && (figureEl.classList.contains('is-caption-open') || infoEl.contains(document.activeElement))) {
 					setCaptionOpen(false);
+					if (document.activeElement instanceof HTMLElement && infoEl.contains(document.activeElement)) {
+						document.activeElement.blur();
+					}
 				}
 			});
 		})();
@@ -147,6 +172,7 @@ function getPostHref(post: (typeof posts)[number]) {
 
 	.r-home-cover {
 		position: relative;
+		container-type: inline-size;
 		width: 100%;
 		margin: 0;
 		overflow: hidden;
@@ -164,83 +190,111 @@ function getPostHref(post: (typeof posts)[number]) {
 		object-position: center 48%;
 	}
 
-	.r-home-cover__trigger {
+	.r-home-cover__info {
 		position: absolute;
 		right: 0.7rem;
 		bottom: 0.68rem;
 		z-index: 2;
 		display: inline-flex;
 		align-items: center;
+		justify-content: flex-end;
+	}
+
+	.r-home-cover__trigger {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
 		justify-content: center;
 		width: 1.55rem;
 		height: 1.55rem;
 		padding: 0;
-		border: 1px solid rgba(255, 255, 255, 0.26);
+		border: 1px solid rgba(255, 255, 255, 0.28);
 		border-radius: 999px;
-		background: rgba(15, 23, 42, 0.34);
+		background: rgba(15, 23, 42, 0.38);
 		backdrop-filter: blur(6px);
 		-webkit-backdrop-filter: blur(6px);
-		color: rgba(255, 255, 255, 0.9);
-		opacity: 0.72;
+		color: rgba(255, 255, 255, 0.92);
+		opacity: 0.76;
 		cursor: pointer;
 		transition: opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
 	}
 
-	.r-home-cover__trigger:hover,
+	.r-home-cover__info:hover .r-home-cover__trigger,
 	.r-home-cover__trigger:focus-visible,
 	.r-home-cover.is-caption-open .r-home-cover__trigger {
 		opacity: 1;
-		background: rgba(15, 23, 42, 0.54);
-		border-color: rgba(255, 255, 255, 0.42);
+		background: rgba(15, 23, 42, 0.58);
+		border-color: rgba(255, 255, 255, 0.44);
 	}
 
 	.r-home-cover__caption {
 		position: absolute;
-		inset-inline: 0;
-		bottom: 0;
-		z-index: 1;
+		right: 0;
+		bottom: calc(100% + 0.42rem);
+		width: max-content;
+		max-width: min(16.5rem, calc(100vw - 3.2rem));
+		max-width: min(16.5rem, calc(100cqi - 1.4rem));
 		margin: 0;
-		padding: 2.35rem 3.1rem 0.72rem clamp(1.1rem, 3vw, 1.5rem);
-		background: linear-gradient(
-			to top,
-			rgba(15, 23, 42, 0.74) 0%,
-			rgba(15, 23, 42, 0.36) 58%,
-			transparent 100%
-		);
-		color: rgba(255, 255, 255, 0.95);
+		padding: 0.52rem 0.72rem;
+		border: 1px solid rgba(255, 255, 255, 0.14);
+		border-radius: var(--r-card-radius, 6px);
+		background: rgba(15, 20, 28, 0.56);
+		backdrop-filter: blur(18px) saturate(1.25);
+		-webkit-backdrop-filter: blur(18px) saturate(1.25);
+		box-shadow:
+			0 6px 20px rgba(0, 0, 0, 0.2),
+			0 1px 2px rgba(0, 0, 0, 0.12);
+		color: rgba(255, 255, 255, 0.94);
+		text-align: left;
 		opacity: 0;
-		transform: translateY(4px);
+		transform: translateY(3px);
 		pointer-events: none;
-		transition: opacity 0.22s ease, transform 0.22s ease;
+		transition: opacity 0.2s ease, transform 0.2s ease;
+	}
+
+	/* 透明桥接区：避免鼠标从 i 标志移向浮卡链接时因间隙导致 hover 断开 */
+	.r-home-cover__caption::after {
+		content: "";
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: -0.55rem;
+		height: 0.55rem;
 	}
 
 	@media (hover: hover) {
-		.r-home-cover:hover .r-home-cover__caption {
+		.r-home-cover__info:hover .r-home-cover__caption {
 			opacity: 1;
 			transform: translateY(0);
 			pointer-events: auto;
 		}
-
-		.r-home-cover:hover .r-home-cover__trigger {
-			opacity: 0.95;
-		}
 	}
 
-	.r-home-cover:focus-within .r-home-cover__caption,
+	.r-home-cover__info:focus-within .r-home-cover__caption,
 	.r-home-cover.is-caption-open .r-home-cover__caption {
 		opacity: 1;
 		transform: translateY(0);
 		pointer-events: auto;
 	}
 
-	.r-home-cover__desc {
+	.r-home-cover__eyebrow {
 		margin: 0;
-		font-family: var(--r-font-body);
-		font-size: 0.82rem;
+		font-family: var(--r-font-ui);
+		font-size: 0.65rem;
 		font-weight: 400;
-		line-height: 1.5;
+		line-height: 1.3;
+		letter-spacing: 0.02em;
+		font-variant-numeric: tabular-nums;
+		color: rgba(255, 255, 255, 0.64);
+	}
+
+	.r-home-cover__desc {
+		margin: 0.16rem 0 0;
+		font-family: var(--r-font-body);
+		font-size: 0.8rem;
+		font-weight: 400;
+		line-height: 1.45;
 		color: rgba(255, 255, 255, 0.96);
-		text-shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
@@ -248,20 +302,19 @@ function getPostHref(post: (typeof posts)[number]) {
 	}
 
 	.r-home-cover__source {
-		margin: 0.2rem 0 0;
+		margin: 0.3rem 0 0;
 		font-family: var(--r-font-ui);
-		font-size: 0.71rem;
-		line-height: 1.4;
-		color: rgba(255, 255, 255, 0.78);
-		text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+		font-size: 0.67rem;
+		line-height: 1.35;
+		color: rgba(255, 255, 255, 0.74);
 	}
 
 	.r-home-cover__source-link {
 		display: inline-flex;
 		align-items: baseline;
-		gap: 0.24rem;
+		gap: 0.28rem;
 		max-width: 100%;
-		color: rgba(255, 255, 255, 0.82) !important;
+		color: rgba(255, 255, 255, 0.76) !important;
 		border-bottom: 0 !important;
 		text-decoration: underline;
 		text-decoration-color: transparent;
@@ -279,11 +332,18 @@ function getPostHref(post: (typeof posts)[number]) {
 
 	.r-home-cover__source-arrow {
 		flex-shrink: 0;
+		color: rgba(255, 255, 255, 0.54);
+		transition: color 0.2s ease, transform 0.2s ease;
 	}
 
 	.r-home-cover__source-link:hover {
 		color: #ffffff !important;
-		text-decoration-color: rgba(255, 255, 255, 0.65);
+		text-decoration-color: rgba(255, 255, 255, 0.55);
+	}
+
+	.r-home-cover__source-link:hover .r-home-cover__source-arrow {
+		color: #ffffff;
+		transform: translate(1px, -1px);
 	}
 
 	@media (pointer: coarse) {
@@ -356,6 +416,10 @@ function getPostHref(post: (typeof posts)[number]) {
 			max-height: 220px;
 		}
 
+		.r-home-cover__caption {
+			padding: 0.48rem 0.68rem;
+		}
+
 		.r-home-body {
 			padding: 1.25rem 1.05rem 1.35rem;
 		}
@@ -375,8 +439,13 @@ function getPostHref(post: (typeof posts)[number]) {
 		.r-home-cover__trigger,
 		.r-home-cover__caption,
 		.r-home-cover__source-link,
+		.r-home-cover__source-arrow,
 		.home-section-more {
 			transition: none;
+		}
+
+		.r-home-cover__source-link:hover .r-home-cover__source-arrow {
+			transform: none;
 		}
 	}
 </style>
