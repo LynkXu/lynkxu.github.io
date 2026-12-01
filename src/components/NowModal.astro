@@ -83,130 +83,220 @@
 			return raw;
 		}
 
+		function extractSportHint(sport) {
+			const detail = String(sport.detailMetric || '');
+			const parts = detail
+				.split(/\s*·\s*/)
+				.map(function (p) {
+					return p.trim();
+				})
+				.filter(Boolean);
+
+			if (sport.heroUnit === 'km') {
+				return (
+					parts.find(function (p) {
+						return /^\d+(?:h(?:\s*\d+m)?|m|s)$/i.test(p);
+					}) || ''
+				);
+			}
+			return (
+				parts.find(function (p) {
+					return /kcal$/i.test(p);
+				}) || ''
+			);
+		}
+
 		function buildTimelineEntries(data) {
 			const entries = [];
 
+			// 1. Sport: unified left text + right tabular metric
 			if (data.sport) {
 				const s = data.sport;
-				const hasDistinctName = s.name && s.name !== s.sportLabel;
-				let metricText = '';
-				if (s.heroValue && s.heroUnit === 'km') {
-					metricText = s.heroValue + ' km';
-				} else if (s.heroValue && s.heroUnit === 'min' && s.heroValue !== '--') {
-					metricText = s.heroValue + ' 分钟';
-				}
-				let line = hasDistinctName
-					? (s.sportLabel || '运动') + '「' + s.name + '」'
-					: (s.sportLabel || s.name || '运动');
-				if (metricText) {
-					line += '，' + metricText;
-				}
+				const hint = extractSportHint(s);
+				const hasHero = s.heroValue && s.heroValue !== '--';
+				const eyebrowHtml = escapeHtml(['运动', s.sportLabel].filter(Boolean).join(' · '));
+				const titleText = s.name || s.sportLabel || '运动记录';
+
+				const leftHtml =
+					'<div class="now-entry__main">' +
+						'<span class="now-eyebrow">' + eyebrowHtml + '</span>' +
+						'<div class="now-title-inline">' +
+							'<span class="now-serif-title">' + escapeHtml(titleText) + '</span>' +
+							(hint ? '<span class="now-inline-hint">' + escapeHtml(hint) + '</span>' : '') +
+						'</div>' +
+					'</div>';
+
+				const visualHtml = hasHero
+					? '<div class="now-sport__metric">' +
+						'<span class="now-sport__val">' + escapeHtml(s.heroValue) + '</span>' +
+						(s.heroUnit ? '<span class="now-sport__unit">' + escapeHtml(s.heroUnit) + '</span>' : '') +
+					  '</div>'
+					: '';
+
 				entries.push({
-					kind: '运动',
-					noteHtml: '',
-					line: line,
-					mediaHtml: '',
 					href: s.href || '/sports',
 					dateLabel: s.dateLabel,
 					dateTime: s.dateTime,
 					sortTime: getSortTime(s),
+					leftHtml: leftHtml,
+					visualHtml: visualHtml,
 				});
 			}
 
+			// 2. Memo: unified left text + subtle quote line + right square photo
 			if (data.memo) {
 				const m = data.memo;
-				const rawText = String(m.text || '').trim();
-				const quoted = /^[“「"『]/.test(rawText) ? rawText : '“' + rawText + '”';
-				const mediaHtml = m.imageUrl
-					? '<span class="now-thumb now-thumb--square">' +
-					  '<img src="' +
-					  escapeHtml(m.imageUrl) +
-					  '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentElement.style.display=\'none\';" />' +
+				const leftHtml =
+					'<div class="now-entry__main">' +
+						'<span class="now-eyebrow">碎语</span>' +
+						'<p class="now-memo__text">' + escapeHtml(m.text) + '</p>' +
+					'</div>';
+
+				const visualHtml = m.imageUrl
+					? '<span class="now-memo__thumb">' +
+						'<img src="' +
+						escapeHtml(m.imageUrl) +
+						'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentElement.style.display=\'none\';" />' +
 					  '</span>'
 					: '';
+
 				entries.push({
-					kind: '碎语',
-					noteHtml: '',
-					line: quoted,
-					mediaHtml: mediaHtml,
 					href: m.href || '/shuoshuo',
 					dateLabel: m.dateLabel,
 					dateTime: m.dateTime,
 					sortTime: getSortTime(m),
+					leftHtml: leftHtml,
+					visualHtml: visualHtml,
 				});
 			}
 
+			// 3. Media: unified left text + right upright poster
 			const mainMedia = data.media || data.watch || data.book;
 			if (mainMedia) {
-				const line =
-					(mainMedia.statusLabel || '') +
-					(mainMedia.kindLabel || '') +
-					'《' +
-					(mainMedia.title || '') +
-					'》';
-				const noteHtml = mainMedia.starsCount ? renderStars(mainMedia.starsCount) : '';
-				const mediaHtml = mainMedia.coverUrl
-					? '<span class="now-thumb now-thumb--poster">' +
-					  '<img src="' +
-					  escapeHtml(mainMedia.coverUrl) +
-					  '" alt="' +
-					  escapeHtml(mainMedia.title) +
-					  '" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentElement.style.display=\'none\';" />' +
-					  '</span>'
+				const statusText = (mainMedia.statusLabel || '') + (mainMedia.kindLabel || '');
+				const starsHtml = mainMedia.starsCount
+					? '<span class="now-eyebrow__sep" aria-hidden="true">·</span>' + renderStars(mainMedia.starsCount)
 					: '';
+
+				const leftHtml =
+					'<div class="now-entry__main">' +
+						'<span class="now-eyebrow">' +
+							'<span>' + escapeHtml(statusText || '书影音') + '</span>' +
+							starsHtml +
+						'</span>' +
+						'<span class="now-serif-title now-ellipsis">' + escapeHtml(mainMedia.title) + '</span>' +
+					'</div>';
+
+				const fallbackChar = escapeHtml(Array.from(mainMedia.title || '影')[0] || '影');
+				const visualHtml = mainMedia.coverUrl
+					? '<span class="now-media__poster">' +
+						'<span class="now-media__char" aria-hidden="true">' + fallbackChar + '</span>' +
+						'<img src="' +
+						escapeHtml(mainMedia.coverUrl) +
+						'" alt="' +
+						escapeHtml(mainMedia.title) +
+						'" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'; this.parentElement.classList.add(\'is-fallback\');" />' +
+					  '</span>'
+					: '<span class="now-media__poster is-fallback">' +
+						'<span class="now-media__char" aria-hidden="true">' + fallbackChar + '</span>' +
+					  '</span>';
+
 				entries.push({
-					kind: '书影音',
-					noteHtml: noteHtml,
-					line: line,
-					mediaHtml: mediaHtml,
 					href: mainMedia.href || '/media',
 					dateLabel: mainMedia.dateLabel,
 					dateTime: mainMedia.dateTime,
 					sortTime: getSortTime(mainMedia),
+					leftHtml: leftHtml,
+					visualHtml: visualHtml,
 				});
 			}
 
+			// 4. Travel: unified left text with dotted city route + right city count stamp
 			if (data.travel) {
 				const t = data.travel;
-				const places = String(t.placesLabel || '').replace(/\s*·\s*/g, '、');
-				const noteHtml = t.articleTitle
-					? '<span>游记《' + escapeHtml(t.articleTitle) + '》</span>'
-					: t.totalCities
-						? '<span>累计 ' + escapeHtml(t.totalCities) + ' 城</span>'
-						: '';
+				const places = String(t.placesLabel || '')
+					.split(/\s*·\s*/)
+					.map(function (p) {
+						return p.trim();
+					})
+					.filter(Boolean);
+
+				let routeHtml = '';
+				if (places.length >= 2) {
+					routeHtml = places
+						.slice(0, 3)
+						.map(function (city, i) {
+							const cityEl = '<span class="now-serif-title now-travel__city">' + escapeHtml(city) + '</span>';
+							return i === 0
+								? cityEl
+								: '<span class="now-travel__dash" aria-hidden="true"></span>' + cityEl;
+						})
+						.join('');
+				} else {
+					routeHtml = '<span class="now-serif-title now-travel__city">' + escapeHtml(t.placesLabel || '旅行足迹') + '</span>';
+				}
+
+				const eyebrowNote = t.articleTitle
+					? '<span class="now-eyebrow__sep" aria-hidden="true">·</span><span class="now-eyebrow__trunc">《' + escapeHtml(t.articleTitle) + '》</span>'
+					: '';
+
+				const leftHtml =
+					'<div class="now-entry__main">' +
+						'<span class="now-eyebrow"><span>旅行</span>' + eyebrowNote + '</span>' +
+						'<div class="now-travel__route">' + routeHtml + '</div>' +
+					'</div>';
+
+				const visualHtml = t.totalCities
+					? '<div class="now-travel__stamp">' +
+						'<span class="now-travel__count">' + escapeHtml(String(t.totalCities)) + '</span>' +
+						'<span class="now-travel__unit">城</span>' +
+					  '</div>'
+					: '';
+
 				entries.push({
-					kind: '旅行',
-					noteHtml: noteHtml,
-					line: places ? '去了' + places : '旅行足迹',
-					mediaHtml: '',
 					href: t.href || '/travel',
 					dateLabel: t.dateLabel,
 					dateTime: t.dateTime,
 					sortTime: getSortTime(t),
+					leftHtml: leftHtml,
+					visualHtml: visualHtml,
 				});
 			}
 
+			// 5. Photography: unified left text + right 2-frame darkroom contact strip
 			if (data.photo && data.photo.thumbs && data.photo.thumbs.length > 0) {
 				const p = data.photo;
-				const firstThumb = p.thumbs[0];
-				const count = Number(p.sameDayCount) || 1;
-				const noteHtml = p.model ? '<span>' + escapeHtml(p.model) + '</span>' : '';
-				const mediaHtml = firstThumb
-					? '<span class="now-thumb now-thumb--landscape">' +
-					  '<img src="' +
-					  escapeHtml(firstThumb) +
-					  '" alt="" loading="lazy" decoding="async" onerror="this.parentElement.style.display=\'none\';" />' +
-					  '</span>'
-					: '';
+				const count = Number(p.sameDayCount) || p.thumbs.length;
+				const eyebrowParts = ['摄影', p.model].filter(Boolean).join(' · ');
+
+				const leftHtml =
+					'<div class="now-entry__main">' +
+						'<span class="now-eyebrow">' + escapeHtml(eyebrowParts) + '</span>' +
+						'<span class="now-serif-title">新拍 ' + escapeHtml(String(count)) + ' 张照片</span>' +
+					'</div>';
+
+				const thumbsHtml = p.thumbs
+					.slice(0, 2)
+					.map(function (src) {
+						return (
+							'<span class="now-photo__frame">' +
+								'<img src="' +
+								escapeHtml(src) +
+								'" alt="" loading="lazy" decoding="async" onerror="this.parentElement.style.display=\'none\';" />' +
+							'</span>'
+						);
+					})
+					.join('');
+
+				const visualHtml = '<div class="now-photo__strip">' + thumbsHtml + '</div>';
+
 				entries.push({
-					kind: '摄影',
-					noteHtml: noteHtml,
-					line: '新拍 ' + count + ' 张照片',
-					mediaHtml: mediaHtml,
 					href: p.href || '/photography',
 					dateLabel: p.dateLabel,
 					dateTime: p.dateTime,
 					sortTime: getSortTime(p),
+					leftHtml: leftHtml,
+					visualHtml: visualHtml,
 				});
 			}
 
@@ -254,11 +344,6 @@
 					const isFirst = idx === 0;
 					const isLast = idx === entries.length - 1;
 					const axisDate = formatAxisDate(entry.dateLabel, latestYear);
-					const eyebrowNote = entry.noteHtml
-						? '<span class="now-entry__sep" aria-hidden="true">·</span><span class="now-entry__note">' +
-						  entry.noteHtml +
-						  '</span>'
-						: '';
 
 					return (
 						'<li class="now-timeline__item">' +
@@ -266,6 +351,7 @@
 							escapeHtml(entry.href) +
 							'" class="now-entry' +
 							(isFirst ? ' is-latest' : '') +
+							(isLast ? ' is-last' : '') +
 							'">' +
 								'<time class="now-entry__date" datetime="' +
 								escapeHtml(entry.dateTime) +
@@ -279,20 +365,10 @@
 									(!isLast ? '<span class="now-entry__rail now-entry__rail--bottom"></span>' : '') +
 									'<span class="now-entry__node"></span>' +
 								'</span>' +
-								'<span class="now-entry__content">' +
-									'<span class="now-entry__text">' +
-										'<span class="now-entry__eyebrow">' +
-											'<span class="now-entry__kind">' +
-											escapeHtml(entry.kind) +
-											'</span>' +
-											eyebrowNote +
-										'</span>' +
-										'<span class="now-entry__line">' +
-										escapeHtml(entry.line) +
-										'</span>' +
-									'</span>' +
-									'<span class="now-entry__aside">' +
-										entry.mediaHtml +
+								'<span class="now-entry__band">' +
+									entry.leftHtml +
+									'<span class="now-entry__visual">' +
+										entry.visualHtml +
 										'<span class="now-entry__arrow" aria-hidden="true">↗</span>' +
 									'</span>' +
 								'</span>' +
@@ -382,11 +458,11 @@
 		animation: nowFadeIn 0.18s ease;
 	}
 
-	/* Clean unboxed paper sheet: pure chronological editorial timeline */
+	/* Golden-mean editorial sheet: unbroken left reading spine + right hairline compartments */
 	.now-modal-sheet {
 		position: relative;
 		width: 100%;
-		max-width: 540px;
+		max-width: 500px;
 		max-height: min(84vh, 620px);
 		background: var(--r-card-bg, var(--r-bg, var(--content-bg)));
 		color: var(--r-ink, var(--text-color));
@@ -421,14 +497,14 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.75rem;
-		padding: 0.9rem 1.45rem 0.2rem;
+		padding: 0.85rem 1.35rem 0.2rem;
 		flex-shrink: 0;
 	}
 
 	.now-sheet__title {
 		margin: 0 !important;
 		font-family: var(--r-font-ui, var(--ui-font)) !important;
-		font-size: 0.74rem !important;
+		font-size: 0.73rem !important;
 		font-weight: 500 !important;
 		letter-spacing: 0.06em;
 		color: var(--r-ink-faint, var(--faint-color)) !important;
@@ -460,7 +536,7 @@
 		flex: 1;
 		overflow-y: auto;
 		overscroll-behavior: contain;
-		padding: 0.2rem 1.45rem 0.95rem;
+		padding: 0.1rem 1.35rem 0.75rem;
 	}
 
 	.now-modal-state {
@@ -471,7 +547,7 @@
 		color: var(--r-ink-faint, var(--faint-color));
 	}
 
-	/* Refined Editorial Timeline */
+	/* Timeline Spine + Right Hairline Compartments */
 	.now-sheet__body :global(.now-timeline) {
 		margin: 0;
 		padding: 0;
@@ -485,10 +561,10 @@
 
 	.now-sheet__body :global(.now-entry) {
 		display: grid;
-		grid-template-columns: 3.4rem 1.55rem minmax(0, 1fr);
+		grid-template-columns: 3.15rem 1.45rem minmax(0, 1fr);
 		align-items: stretch;
-		margin-inline: -0.55rem;
-		padding-inline: 0.55rem;
+		margin-inline: -0.45rem;
+		padding-inline: 0.45rem;
 		border-radius: 4px;
 		border-bottom: 0 !important;
 		color: inherit !important;
@@ -498,16 +574,16 @@
 
 	.now-sheet__body :global(.now-entry:hover),
 	.now-sheet__body :global(.now-entry:focus-visible) {
-		background: color-mix(in oklab, var(--r-ink, var(--text-color)) 2.6%, transparent);
+		background: color-mix(in oklab, var(--r-ink, var(--text-color)) 2.4%, transparent);
 	}
 
 	.now-sheet__body :global(.now-entry__date) {
 		display: flex;
 		align-items: center;
 		justify-content: flex-end;
-		padding: 0.72rem 0.2rem 0.72rem 0;
+		padding: 0.85rem 0.18rem 0.85rem 0;
 		font-family: var(--r-font-ui, var(--ui-font));
-		font-size: 0.72rem;
+		font-size: 0.71rem;
 		line-height: 1;
 		font-variant-numeric: tabular-nums;
 		color: var(--r-ink-faint, var(--faint-color));
@@ -518,7 +594,6 @@
 		color: var(--r-ink-soft, var(--gray-color));
 	}
 
-	/* Dedicated axis column: dead-center vertical hairline + ring node */
 	.now-sheet__body :global(.now-entry__axis) {
 		position: relative;
 		display: flex;
@@ -553,7 +628,7 @@
 		background: var(--r-card-bg, var(--content-bg));
 		border: 1px solid color-mix(in oklab, var(--r-ink, var(--text-color)) 26%, var(--r-card-bg, var(--content-bg)));
 		box-shadow: 0 0 0 2px var(--r-card-bg, var(--content-bg));
-		transition: border-color 0.2s ease, transform 0.2s ease;
+		transition: border-color 0.2s ease;
 	}
 
 	.now-sheet__body :global(.now-entry.is-latest .now-entry__node) {
@@ -565,69 +640,174 @@
 		border-color: var(--r-link);
 	}
 
-	.now-sheet__body :global(.now-entry__content) {
+	/* Natural hairline boundary on the right band only (never cuts the left timeline spine) */
+	.now-sheet__body :global(.now-entry__band) {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.9rem;
 		min-width: 0;
-		padding: 0.72rem 0 0.72rem 0.35rem;
+		margin-left: 0.35rem;
+		padding: 0.85rem 0;
+		border-bottom: 1px solid var(--r-divider, color-mix(in oklab, var(--r-ink) 8%, transparent));
 	}
 
-	.now-sheet__body :global(.now-entry__text) {
+	.now-sheet__body :global(.now-entry.is-last .now-entry__band) {
+		border-bottom: 0;
+	}
+
+	/* Unbroken single left reading edge across all 5 entries */
+	.now-sheet__body :global(.now-entry__main) {
 		display: flex;
 		flex-direction: column;
-		gap: 0.26rem;
+		gap: 0.24rem;
 		min-width: 0;
 		flex: 1;
 	}
 
-	.now-sheet__body :global(.now-entry__eyebrow) {
-		display: flex;
+	.now-sheet__body :global(.now-eyebrow) {
+		display: inline-flex;
 		align-items: baseline;
-		gap: 0.34rem;
+		gap: 0.3rem;
 		min-width: 0;
+		max-width: 100%;
 		font-family: var(--r-font-ui, var(--ui-font));
-		font-size: 0.71rem;
+		font-size: 0.7rem;
 		line-height: 1.3;
 		color: var(--r-ink-faint, var(--faint-color));
+		font-variant-numeric: tabular-nums;
 	}
 
-	.now-sheet__body :global(.now-entry__kind) {
+	.now-sheet__body :global(.now-eyebrow__sep) {
 		flex-shrink: 0;
-		color: var(--r-ink-soft, var(--gray-color));
-		font-weight: 500;
+		opacity: 0.5;
 	}
 
-	.now-sheet__body :global(.now-entry__sep) {
-		flex-shrink: 0;
-		opacity: 0.55;
-	}
-
-	.now-sheet__body :global(.now-entry__note) {
+	.now-sheet__body :global(.now-eyebrow__trunc) {
 		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
-	.now-sheet__body :global(.now-entry__line) {
+	.now-sheet__body :global(.now-serif-title) {
+		font-family: var(--r-font-body, var(--serif-font));
+		font-size: 0.93rem;
+		font-weight: 500;
+		line-height: 1.44;
+		color: var(--r-ink-strong, var(--r-ink));
+	}
+
+	.now-sheet__body :global(.now-ellipsis) {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.now-sheet__body :global(.now-title-inline) {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 0.16rem 0.45rem;
+		min-width: 0;
+	}
+
+	.now-sheet__body :global(.now-inline-hint) {
+		font-family: var(--r-font-ui, var(--ui-font));
+		font-size: 0.7rem;
+		color: var(--r-ink-faint, var(--faint-color));
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* Right-aligned specimen visual band */
+	.now-sheet__body :global(.now-entry__visual) {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		flex-shrink: 0;
+	}
+
+	.now-sheet__body :global(.now-entry__arrow) {
+		font-size: 0.72rem;
+		color: var(--r-link);
+		opacity: 0;
+		transform: translate(-2px, 1px);
+		transition: opacity 0.18s ease, transform 0.18s ease;
+		flex-shrink: 0;
+	}
+
+	.now-sheet__body :global(.now-entry:hover .now-entry__arrow),
+	.now-sheet__body :global(.now-entry:focus-visible .now-entry__arrow) {
+		opacity: 0.9;
+		transform: translate(0, 0);
+	}
+
+	/* Sport metric */
+	.now-sheet__body :global(.now-sport__metric) {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.16rem;
+		font-variant-numeric: tabular-nums;
+		line-height: 1;
+	}
+
+	.now-sheet__body :global(.now-sport__val) {
+		font-family: var(--r-font-ui, var(--ui-font));
+		font-size: 1.22rem;
+		font-weight: 500;
+		letter-spacing: -0.025em;
+		color: var(--r-ink-strong, var(--r-ink));
+	}
+
+	.now-sheet__body :global(.now-sport__unit) {
+		font-size: 0.7rem;
+		color: var(--r-ink-faint, var(--faint-color));
+	}
+
+	/* Memo quote + square thumb */
+	.now-sheet__body :global(.now-memo__text) {
+		margin: 0;
+		padding-left: 0.55rem;
+		border-left: 2px solid color-mix(in oklab, var(--r-link) 45%, transparent);
 		font-family: var(--r-font-body, var(--serif-font));
 		font-size: 0.92rem;
 		font-weight: 400;
 		line-height: 1.5;
-		color: var(--r-ink-strong, var(--r-ink));
+		color: var(--r-ink, var(--text-color));
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
 		overflow: hidden;
 	}
 
+	.now-sheet__body :global(.now-memo__thumb) {
+		display: block;
+		width: 2.7rem;
+		height: 2.7rem;
+		border-radius: 3px;
+		overflow: hidden;
+		box-shadow: 0 2px 7px rgba(15, 23, 42, 0.1);
+		background: color-mix(in oklab, var(--r-bg) 75%, var(--r-card-bg));
+	}
+
+	.now-sheet__body :global(.now-memo__thumb img) {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 0.26s ease;
+	}
+
+	.now-sheet__body :global(.now-entry:hover .now-memo__thumb img) {
+		transform: scale(1.04);
+	}
+
+	/* Media stars + upright poster */
 	.now-sheet__body :global(.now-stars) {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.5px;
-		font-size: 0.7rem;
+		font-size: 0.69rem;
 		line-height: 1;
 		letter-spacing: 0.04em;
 	}
@@ -638,43 +818,22 @@
 
 	.now-sheet__body :global(.now-stars__empty) {
 		color: var(--r-ink-faint, var(--faint-color));
-		opacity: 0.36;
+		opacity: 0.35;
 	}
 
-	.now-sheet__body :global(.now-entry__aside) {
+	.now-sheet__body :global(.now-media__poster) {
+		width: 2.05rem;
+		height: 2.88rem;
+		border-radius: 2px;
+		overflow: hidden;
+		box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+		background: color-mix(in oklab, var(--r-bg) 75%, var(--r-card-bg));
 		display: inline-flex;
 		align-items: center;
-		gap: 0.55rem;
-		flex-shrink: 0;
+		justify-content: center;
 	}
 
-	.now-sheet__body :global(.now-thumb) {
-		display: block;
-		overflow: hidden;
-		background: color-mix(in oklab, var(--r-bg) 75%, var(--r-card-bg));
-		box-shadow: 0 2px 6px rgba(15, 23, 42, 0.09);
-		flex-shrink: 0;
-	}
-
-	.now-sheet__body :global(.now-thumb--square) {
-		width: 2.5rem;
-		height: 2.5rem;
-		border-radius: 3px;
-	}
-
-	.now-sheet__body :global(.now-thumb--poster) {
-		width: 1.9rem;
-		height: 2.65rem;
-		border-radius: 2px;
-	}
-
-	.now-sheet__body :global(.now-thumb--landscape) {
-		width: 3.35rem;
-		height: 2.4rem;
-		border-radius: 3px;
-	}
-
-	.now-sheet__body :global(.now-thumb img) {
+	.now-sheet__body :global(.now-media__poster img) {
 		display: block;
 		width: 100%;
 		height: 100%;
@@ -682,22 +841,92 @@
 		transition: transform 0.26s ease;
 	}
 
-	.now-sheet__body :global(.now-entry:hover .now-thumb img) {
+	.now-sheet__body :global(.now-entry:hover .now-media__poster img) {
 		transform: scale(1.03);
 	}
 
-	.now-sheet__body :global(.now-entry__arrow) {
-		font-size: 0.74rem;
-		color: var(--r-link);
-		opacity: 0;
-		transform: translate(-2px, 1px);
-		transition: opacity 0.18s ease, transform 0.18s ease;
+	.now-sheet__body :global(.now-media__char) {
+		display: none;
+		font-family: var(--r-font-body, var(--serif-font));
+		font-size: 0.84rem;
+		color: var(--r-ink-faint, var(--faint-color));
 	}
 
-	.now-sheet__body :global(.now-entry:hover .now-entry__arrow),
-	.now-sheet__body :global(.now-entry:focus-visible .now-entry__arrow) {
-		opacity: 0.9;
-		transform: translate(0, 0);
+	.now-sheet__body :global(.now-media__poster.is-fallback .now-media__char) {
+		display: block;
+	}
+
+	/* Travel dotted route + subtle city count */
+	.now-sheet__body :global(.now-travel__route) {
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
+		min-width: 0;
+	}
+
+	.now-sheet__body :global(.now-travel__city) {
+		flex-shrink: 0;
+	}
+
+	.now-sheet__body :global(.now-travel__dash) {
+		flex: 1;
+		max-width: 3.6rem;
+		min-width: 1.2rem;
+		height: 2px;
+		color: var(--r-ink-faint, var(--faint-color));
+		opacity: 0.55;
+		background-image: radial-gradient(circle, currentColor 1px, transparent 1px);
+		background-size: 6px 2px;
+		background-repeat: repeat-x;
+		background-position: center;
+	}
+
+	.now-sheet__body :global(.now-travel__stamp) {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.15rem;
+		font-variant-numeric: tabular-nums;
+		line-height: 1;
+		color: var(--r-ink-faint, var(--faint-color));
+	}
+
+	.now-sheet__body :global(.now-travel__count) {
+		font-size: 0.94rem;
+		font-weight: 500;
+		color: var(--r-ink-soft, var(--gray-color));
+	}
+
+	.now-sheet__body :global(.now-travel__unit) {
+		font-size: 0.69rem;
+	}
+
+	/* Photography 2-frame darkroom contact strip */
+	.now-sheet__body :global(.now-photo__strip) {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+	}
+
+	.now-sheet__body :global(.now-photo__frame) {
+		display: block;
+		width: 4.1rem;
+		height: 2.6rem;
+		border-radius: 3px;
+		overflow: hidden;
+		box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+		background: color-mix(in oklab, var(--r-bg) 75%, var(--r-card-bg));
+	}
+
+	.now-sheet__body :global(.now-photo__frame img) {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 0.28s ease;
+	}
+
+	.now-sheet__body :global(.now-entry:hover .now-photo__frame img) {
+		transform: scale(1.04);
 	}
 
 	@keyframes nowFadeIn {
@@ -726,35 +955,46 @@
 		}
 
 		.now-sheet__head {
-			padding: 0.82rem 1.15rem 0.15rem;
+			padding: 0.78rem 1.05rem 0.15rem;
 		}
 
 		.now-sheet__body {
-			padding: 0.15rem 1.15rem 0.8rem;
+			padding: 0.1rem 1.05rem 0.65rem;
 		}
 
 		.now-sheet__body :global(.now-entry) {
-			grid-template-columns: 2.95rem 1.25rem minmax(0, 1fr);
-			margin-inline: -0.4rem;
-			padding-inline: 0.4rem;
+			grid-template-columns: 2.8rem 1.15rem minmax(0, 1fr);
+			margin-inline: -0.35rem;
+			padding-inline: 0.35rem;
 		}
 
 		.now-sheet__body :global(.now-entry__date) {
-			font-size: 0.7rem;
-			padding-right: 0.1rem;
+			font-size: 0.69rem;
+			padding: 0.75rem 0.08rem 0.75rem 0;
 		}
 
-		.now-sheet__body :global(.now-entry__content) {
+		.now-sheet__body :global(.now-entry__band) {
 			gap: 0.65rem;
-			padding: 0.65rem 0 0.65rem 0.25rem;
-		}
-
-		.now-sheet__body :global(.now-entry__line) {
-			font-size: 0.88rem;
+			margin-left: 0.22rem;
+			padding: 0.75rem 0;
 		}
 
 		.now-sheet__body :global(.now-entry__arrow) {
 			display: none;
+		}
+
+		.now-sheet__body :global(.now-serif-title),
+		.now-sheet__body :global(.now-memo__text) {
+			font-size: 0.88rem;
+		}
+
+		.now-sheet__body :global(.now-sport__val) {
+			font-size: 1.1rem;
+		}
+
+		.now-sheet__body :global(.now-photo__frame) {
+			width: 3.35rem;
+			height: 2.15rem;
 		}
 	}
 
@@ -768,11 +1008,15 @@
 		.now-sheet__body :global(.now-entry),
 		.now-sheet__body :global(.now-entry__node),
 		.now-sheet__body :global(.now-entry__arrow),
-		.now-sheet__body :global(.now-thumb img) {
+		.now-sheet__body :global(.now-memo__thumb img),
+		.now-sheet__body :global(.now-media__poster img),
+		.now-sheet__body :global(.now-photo__frame img) {
 			transition: none;
 		}
 
-		.now-sheet__body :global(.now-entry:hover .now-thumb img) {
+		.now-sheet__body :global(.now-entry:hover .now-memo__thumb img),
+		.now-sheet__body :global(.now-entry:hover .now-media__poster img),
+		.now-sheet__body :global(.now-entry:hover .now-photo__frame img) {
 			transform: none;
 		}
 	}
