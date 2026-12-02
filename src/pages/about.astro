@@ -1,0 +1,14 @@
+---
+import { getEntry, render } from 'astro:content';
+import About from '../layouts/About.astro';
+
+const page = await getEntry('page', 'about.mdx');
+if (!page) {
+	throw new Error('Missing content entry: src/content/page/about.mdx');
+}
+const { Content } = await render(page);
+---
+
+<About {...page.data}>
+	<Content />
+</About>

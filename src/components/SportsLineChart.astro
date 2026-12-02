@@ -10,7 +10,7 @@ const x = (date: string) => dates.length === 1 ? 50 : 8 + dates.indexOf(date) / 
 const y = (value: number, scale: ReturnType<typeof getTrendScale>) => 100 - (value - scale.min) / (scale.max - scale.min) * 100;
 ---
 
-<div class="race-chart" id={id}>
+<div class="race-chart" id={id} data-race-chart>
   <div class="chart-head" role="group" aria-label="半马读取左轴，全马读取右轴">
     {groups.map(group => (
       <span class={`legend-item ${group.type === '全马' ? 'full' : 'half'}`}>
@@ -47,31 +47,44 @@ const y = (value: number, scale: ReturnType<typeof getTrendScale>) => 100 - (val
   </div>
 </div>
 
-<script define:vars={{ id }}>
-  (() => {
-    const chart = document.getElementById(id);
-    if (!chart) return;
-    const frame = chart.querySelector('.chart-frame');
-    const tooltip = chart.querySelector('.chart-tooltip');
-    chart.querySelectorAll('.chart-point').forEach(point => {
-      const show = () => {
-        tooltip.querySelector('.tooltip-label').textContent = point.dataset.label;
-        tooltip.querySelector('.tooltip-value').textContent = point.dataset.value;
-        tooltip.classList.add('visible');
-        const rect = point.getBoundingClientRect();
-        const bounds = frame.getBoundingClientRect();
-        const half = tooltip.getBoundingClientRect().width / 2;
-        const center = rect.left - bounds.left + rect.width / 2;
-        tooltip.style.left = Math.max(half + 4, Math.min(center, bounds.width - half - 4)) + 'px';
-        tooltip.style.top = rect.top - bounds.top - 12 + 'px';
-      };
-      const hide = () => tooltip.classList.remove('visible');
-      point.addEventListener('mouseenter', show);
-      point.addEventListener('mouseleave', hide);
-      point.addEventListener('focus', show);
-      point.addEventListener('blur', hide);
+<script>
+  function initRaceCharts() {
+    document.querySelectorAll<HTMLElement>('[data-race-chart]').forEach((chart) => {
+      if (chart.dataset.raceChartInit === 'true') return;
+      chart.dataset.raceChartInit = 'true';
+      const frame = chart.querySelector<HTMLElement>('.chart-frame');
+      const tooltip = chart.querySelector<HTMLElement>('.chart-tooltip');
+      if (!frame || !tooltip) return;
+
+      const labelEl = tooltip.querySelector<HTMLElement>('.tooltip-label');
+      const valueEl = tooltip.querySelector<HTMLElement>('.tooltip-value');
+
+      chart.querySelectorAll<HTMLButtonElement>('.chart-point').forEach((point) => {
+        const show = () => {
+          if (labelEl) labelEl.textContent = point.dataset.label || '';
+          if (valueEl) valueEl.textContent = point.dataset.value || '';
+          tooltip.classList.add('visible');
+          const rect = point.getBoundingClientRect();
+          const bounds = frame.getBoundingClientRect();
+          const half = tooltip.getBoundingClientRect().width / 2;
+          const center = rect.left - bounds.left + rect.width / 2;
+          tooltip.style.left = `${Math.max(half + 4, Math.min(center, bounds.width - half - 4))}px`;
+          tooltip.style.top = `${rect.top - bounds.top - 12}px`;
+        };
+        const hide = () => tooltip.classList.remove('visible');
+        point.addEventListener('mouseenter', show);
+        point.addEventListener('mouseleave', hide);
+        point.addEventListener('focus', show);
+        point.addEventListener('blur', hide);
+      });
     });
-  })();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initRaceCharts, { once: true });
+  } else {
+    initRaceCharts();
+  }
 </script>
 
 <style>

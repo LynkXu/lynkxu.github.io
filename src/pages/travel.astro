@@ -1,11 +1,10 @@
 ---
 import ReadingShell from '../layouts/ReadingShell.astro';
 import SimpleHeader from '../components/SimpleHeader.astro';
-import { getCollection } from 'astro:content';
 import { travelPlaces, type TravelPlace } from '../data/travel-places';
+import { getPublishedBlogPosts } from '../lib/blog';
 import { getTravelArticleHref, groupTravelArticlesByPlace } from '../lib/travel-articles';
 import { getPlaceMonth } from '../lib/travel-map-state';
-import { filterDrafts } from '../utils/drafts';
 import { formatSiteDate } from '../utils/date';
 
 const getDateValue = (date: string) => {
@@ -24,7 +23,7 @@ const placesByYear = visitedPlaces.reduce((groups, place) => {
 }, {} as Record<string, TravelPlace[]>);
 
 const sortedYears = Object.keys(placesByYear).sort((a, b) => b.localeCompare(a));
-const travelArticlesByPlace = groupTravelArticlesByPlace(filterDrafts(await getCollection('blog')));
+const travelArticlesByPlace = groupTravelArticlesByPlace(await getPublishedBlogPosts());
 const placesWithArticles = travelPlaces.filter((place) => travelArticlesByPlace[place.id]?.length);
 const mapPlaces = travelPlaces.map((place) => ({
   ...place,
@@ -40,7 +39,7 @@ const description = '旅行足迹';
 <ReadingShell title={title} description={description} wide className="travel-layout">
   <link rel="dns-prefetch" href="https://unpkg.com" slot="head" />
   <link rel="preconnect" href="https://unpkg.com" crossorigin="" slot="head" />
-  <link rel="preconnect" href="https://geo.datav.aliyun.com" crossorigin="" slot="head" />
+  <link rel="preconnect" href="https://a.basemaps.cartocdn.com" crossorigin="" slot="head" />
   <link
     rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -615,10 +614,21 @@ const description = '旅行足迹';
         attributionControl: true,
       });
 
-      Leaflet.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=cb1_2xmb_1_d1f716b1071e92bec7091f43', {
+      const voyager = Leaflet.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
         maxZoom: 19,
-      }).addTo(map);
+      });
+      let tileFallbackAdded = false;
+      voyager.on('tileerror', () => {
+        if (tileFallbackAdded) return;
+        map.removeLayer(voyager);
+        Leaflet.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+          maxZoom: 19,
+        }).addTo(map);
+        tileFallbackAdded = true;
+      });
+      voyager.addTo(map);
       Leaflet.control.scale({ imperial: false, maxWidth: 96 }).addTo(map);
 
       let activeBoundary: any = null;

@@ -11,6 +11,15 @@ interface Props {
 const { activities } = Astro.props;
 const stats = buildStrengthStats(activities);
 
+// Only emit sessions reachable by "all" (top 8) or any single split tab (top 8 per split)
+const splitSeen = new Map<string, number>();
+const renderedRecentSessions = (stats?.recentSessions || []).filter((item, idx) => {
+	const count = splitSeen.get(item.split) || 0;
+	const keep = idx < 8 || count < 8;
+	if (count < 8) splitSeen.set(item.split, count + 1);
+	return keep;
+});
+
 const filterTabs = [
 	{ key: 'all', label: '全部' },
 	{ key: 'shoulder', label: '肩/臂' },
@@ -302,7 +311,7 @@ const filterTabs = [
 							<span class="str-col name">训练名称</span>
 							<span class="str-col duration">时长</span>
 						</div>
-						{stats.recentSessions.map((item, idx) => (
+						{renderedRecentSessions.map((item, idx) => (
 							<div
 								class:list={['str-row', { 'is-hidden': idx >= 8 }]}
 								data-str-session-split={item.split}
@@ -322,65 +331,68 @@ const filterTabs = [
 	</div>
 )}
 
-<script is:inline>
-	(function () {
-		document.querySelectorAll('[data-strength-dashboard]').forEach(function (root) {
+<script>
+	function initStrengthDashboards() {
+		document.querySelectorAll<HTMLElement>('[data-strength-dashboard]').forEach((root) => {
+			if (root.dataset.strengthInit === 'true') return;
+			root.dataset.strengthInit = 'true';
+
 			let activeYear = root.querySelector('.str-year-pane.active')?.getAttribute('data-str-year-pane') || '';
 			let activeView = 'heatmap';
 
 			function syncYearAndView() {
-				root.querySelectorAll('[data-str-year-pane]').forEach(function (pane) {
+				root.querySelectorAll('[data-str-year-pane]').forEach((pane) => {
 					const isYearMatch = pane.getAttribute('data-str-year-pane') === activeYear;
 					pane.classList.toggle('active', isYearMatch);
 					if (isYearMatch) {
-						pane.querySelectorAll('[data-str-view-pane]').forEach(function (vp) {
+						pane.querySelectorAll('[data-str-view-pane]').forEach((vp) => {
 							vp.classList.toggle('active', vp.getAttribute('data-str-view-pane') === activeView);
 						});
 					}
 				});
 
-				root.querySelectorAll('[data-str-year]').forEach(function (btn) {
+				root.querySelectorAll('[data-str-year]').forEach((btn) => {
 					const active = btn.getAttribute('data-str-year') === activeYear;
 					btn.classList.toggle('active', active);
 					btn.setAttribute('aria-pressed', active ? 'true' : 'false');
 				});
 
-				root.querySelectorAll('[data-str-view]').forEach(function (btn) {
+				root.querySelectorAll('[data-str-view]').forEach((btn) => {
 					const active = btn.getAttribute('data-str-view') === activeView;
 					btn.classList.toggle('active', active);
 					btn.setAttribute('aria-selected', active ? 'true' : 'false');
 				});
 			}
 
-			root.querySelectorAll('[data-str-view]').forEach(function (btn) {
-				btn.addEventListener('click', function () {
+			root.querySelectorAll('[data-str-view]').forEach((btn) => {
+				btn.addEventListener('click', () => {
 					activeView = btn.getAttribute('data-str-view') || 'heatmap';
 					syncYearAndView();
 				});
 			});
 
-			root.querySelectorAll('[data-str-year]').forEach(function (btn) {
-				btn.addEventListener('click', function () {
+			root.querySelectorAll('[data-str-year]').forEach((btn) => {
+				btn.addEventListener('click', () => {
 					activeYear = btn.getAttribute('data-str-year') || activeYear;
 					syncYearAndView();
 				});
 			});
 
 			// Heatmap hover readout
-			root.querySelectorAll('[data-str-year-pane]').forEach(function (pane) {
+			root.querySelectorAll('[data-str-year-pane]').forEach((pane) => {
 				const readout = pane.querySelector('[data-str-hm-readout]');
 				if (!readout) return;
 				const defaultText = readout.textContent || '';
 
-				pane.querySelectorAll('[data-hm-summary]').forEach(function (cell) {
-					cell.addEventListener('mouseenter', function () {
+				pane.querySelectorAll('[data-hm-summary]').forEach((cell) => {
+					cell.addEventListener('mouseenter', () => {
 						readout.textContent = cell.getAttribute('data-hm-summary') || defaultText;
 					});
 				});
 
 				const grid = pane.querySelector('.str-hm-grid');
 				if (grid) {
-					grid.addEventListener('mouseleave', function () {
+					grid.addEventListener('mouseleave', () => {
 						readout.textContent = defaultText;
 					});
 				}
@@ -391,13 +403,13 @@ const filterTabs = [
 			if (hourReadout) {
 				const defaultHourText = hourReadout.textContent || '';
 				const hoursWrap = root.querySelector('.str-hours-bars');
-				root.querySelectorAll('[data-hour-tip]').forEach(function (bar) {
-					bar.addEventListener('mouseenter', function () {
+				root.querySelectorAll('[data-hour-tip]').forEach((bar) => {
+					bar.addEventListener('mouseenter', () => {
 						hourReadout.textContent = bar.getAttribute('data-hour-tip') || defaultHourText;
 					});
 				});
 				if (hoursWrap) {
-					hoursWrap.addEventListener('mouseleave', function () {
+					hoursWrap.addEventListener('mouseleave', () => {
 						hourReadout.textContent = defaultHourText;
 					});
 				}
@@ -405,17 +417,17 @@ const filterTabs = [
 
 			// Recent log split filter (always show up to 8 matching rows)
 			const logRows = Array.from(root.querySelectorAll('[data-str-session-split]'));
-			root.querySelectorAll('[data-str-split-filter]').forEach(function (btn) {
-				btn.addEventListener('click', function () {
+			root.querySelectorAll('[data-str-split-filter]').forEach((btn) => {
+				btn.addEventListener('click', () => {
 					const filter = btn.getAttribute('data-str-split-filter') || 'all';
-					root.querySelectorAll('[data-str-split-filter]').forEach(function (b) {
+					root.querySelectorAll('[data-str-split-filter]').forEach((b) => {
 						const active = b === btn;
 						b.classList.toggle('active', active);
 						b.setAttribute('aria-selected', active ? 'true' : 'false');
 					});
 
 					let shown = 0;
-					logRows.forEach(function (row) {
+					logRows.forEach((row) => {
 						const matches = filter === 'all' || row.getAttribute('data-str-session-split') === filter;
 						if (matches && shown < 8) {
 							row.classList.remove('is-hidden');
@@ -427,7 +439,13 @@ const filterTabs = [
 				});
 			});
 		});
-	})();
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', initStrengthDashboards, { once: true });
+	} else {
+		initStrengthDashboards();
+	}
 </script>
 
 <style>

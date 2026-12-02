@@ -1,11 +1,11 @@
 ---
-import { getCollection } from 'astro:content';
 import ReadingShell from '../../layouts/ReadingShell.astro';
 import FormattedDate from '../../components/FormattedDate.astro';
-import { INCLUDE_DRAFTS, filterDrafts } from '../../utils/drafts';
+import { getBlogPostHref, getPublishedBlogPosts } from '../../lib/blog';
+import { INCLUDE_DRAFTS } from '../../utils/drafts';
 
 export async function getStaticPaths() {
-	const allPosts = filterDrafts(await getCollection('blog'));
+	const allPosts = await getPublishedBlogPosts();
 	const tags = new Set<string>();
 
 	allPosts.forEach((post) => {
@@ -45,7 +45,7 @@ const tagMetaLinkClass = 'border-b-0 text-[var(--r-ink-soft)] underline decorati
 				<li class="r-post-list__item">
 					<div class="r-post-list__main">
 						<a
-							href={`/blog/${post.data.slug ?? post.id}.html`}
+							href={getBlogPostHref(post)}
 							class="r-post-list__title"
 						>
 							{post.data.title}

@@ -11,7 +11,10 @@ interface Props {
 	image?: ImageMetadata | string;
 }
 
-const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const normalizedPathname = Astro.url.pathname.endsWith('.html/')
+	? Astro.url.pathname.slice(0, -1)
+	: Astro.url.pathname;
+const canonicalURL = new URL(normalizedPathname, Astro.site);
 
 const { title: rawTitle, description, image } = Astro.props;
 const ogImageSrc = typeof image === 'string' ? image : image?.src;
@@ -27,11 +30,9 @@ const umamiScriptSrc = import.meta.env.PUBLIC_UMAMI_SCRIPT_URL ?? 'https://cloud
 <meta charset='utf-8' />
 <meta name='viewport' content='width=device-width,initial-scale=1' />
 
-<!-- All fonts are self-hosted (see @font-face in tailwind.css). Preload the critical ones to reduce FOUT. -->
-<link rel='preload' href='/fonts/NotoSerifSC-VF-subset.woff2' as='font' type='font/woff2' crossorigin />
+<!-- All fonts are self-hosted (see @font-face in tailwind.css). Preload compact Latin body + UI faces; CJK & code faces load via @font-face on demand without starving LCP images. -->
 <link rel='preload' href='/fonts/Literata-latin-VF.woff2' as='font' type='font/woff2' crossorigin />
-<link rel='preload' href='/fonts/Caveat-latin-VF.woff2' as='font' type='font/woff2' crossorigin />
-<link rel='preload' href='/fonts/Lilex.woff2' as='font' type='font/woff2' crossorigin />
+<link rel='preload' href='/fonts/Onest-latin-VF.woff2' as='font' type='font/woff2' crossorigin />
 
 <!-- Theme (avoid flash by setting early) -->
 <script is:inline>
@@ -68,7 +69,7 @@ const umamiScriptSrc = import.meta.env.PUBLIC_UMAMI_SCRIPT_URL ?? 'https://cloud
 
 <!-- Open Graph -->
 <meta property='og:type' content='website' />
-<meta property='og:url' content={Astro.url} />
+<meta property='og:url' content={canonicalURL} />
 <meta property='og:title' content={title} />
 <meta property='og:description' content={description} />
-{ogImageSrc && <meta property='og:image' content={new URL(ogImageSrc, Astro.url)} />}
+{ogImageSrc && <meta property='og:image' content={new URL(ogImageSrc, canonicalURL)} />}

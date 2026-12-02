@@ -1,11 +1,10 @@
 import type { APIRoute } from 'astro';
 import { getImage } from 'astro:assets';
-import { getCollection } from 'astro:content';
+import { getPublishedBlogPosts } from '../lib/blog';
 import { getHomeRecentSnapshot } from '../lib/recent-activity';
-import { filterDrafts } from '../utils/drafts';
 
 export const GET: APIRoute = async () => {
-	const posts = filterDrafts(await getCollection('blog')).filter((post) => !post.id.startsWith('en/'));
+	const posts = await getPublishedBlogPosts();
 	const snapshot = await getHomeRecentSnapshot(posts);
 
 	const photoThumbs: string[] = [];

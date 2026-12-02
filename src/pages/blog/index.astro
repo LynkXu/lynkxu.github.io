@@ -1,13 +1,11 @@
 ---
-import { getCollection } from 'astro:content';
 import ReadingShell from '../../layouts/ReadingShell.astro';
 import { SITE_DESCRIPTION } from '../../consts';
-import { INCLUDE_DRAFTS, filterDrafts } from '../../utils/drafts';
+import { getBlogPostHref, getPublishedBlogPosts } from '../../lib/blog';
+import { INCLUDE_DRAFTS } from '../../utils/drafts';
 import { formatSiteMonthDay, getSiteYear } from '../../utils/date';
 
-const posts = filterDrafts(await getCollection('blog'))
-	.filter((post) => !post.id.startsWith('en/'))
-	.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const posts = await getPublishedBlogPosts();
 
 const postsByYear: Record<number, typeof posts> = {};
 posts.forEach((post) => {
@@ -27,7 +25,7 @@ function getArchiveDate(date: Date) {
 }
 
 function getPostHref(post: (typeof posts)[number]) {
-	return `/blog/${post.data.slug ?? post.id}.html`;
+	return getBlogPostHref(post);
 }
 ---
 

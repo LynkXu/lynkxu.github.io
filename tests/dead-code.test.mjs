@@ -28,6 +28,14 @@ test('retired modules and maintenance artifacts stay removed', () => {
     'src/plugins/remark-link-card.js',
     'scripts/compress-images.mjs',
     'src/styles/ZhuqueFangsong-v0_min.woff',
+    'src/styles/f5583b2ae7113d9d-s.p.woff2',
+    'public/fonts/Petrona-latin-VF.woff2',
+    'public/fonts/Petrona-latin-Italic-VF.woff2',
+    'src/components/Header.astro',
+    'src/components/HeaderLink.astro',
+    'src/components/Footer.astro',
+    'src/components/Background.astro',
+    'src/scripts/reading-progress.mjs',
     '.npm-cache',
   ];
   assert.deepEqual(retired.filter((item) => existsSync(new URL(`../${item}`, import.meta.url))), []);

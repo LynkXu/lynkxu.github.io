@@ -1,0 +1,28 @@
+---
+import ReadingShell from '../layouts/ReadingShell.astro';
+---
+
+<ReadingShell title="页面未找到" description="请求的页面不存在或已移动">
+	<script is:inline slot="head">
+		(function () {
+			if (window.location.pathname.endsWith('.html/')) {
+				window.location.replace(
+					window.location.pathname.slice(0, -1) + window.location.search + window.location.hash,
+				);
+			}
+		})();
+	</script>
+
+	<section class="r-card r-card--reading" aria-labelledby="not-found-title">
+		<h1 id="not-found-title" class="r-page-title !m-0 ![font-family:var(--r-font-body)] ![font-size:var(--r-text-page)] !font-semibold !leading-[var(--r-lh-tight)] !text-[var(--r-ink-strong,var(--r-ink))]">
+			404 · 页面未找到
+		</h1>
+		<p class="mt-[var(--r-space-sm)] mb-[var(--r-space-md)] [font-family:var(--r-font-body)] [font-size:var(--r-text-sm)] leading-[1.75] text-[var(--r-ink-soft)]">
+			你访问的页面可能已移动或不存在。可以返回首页或去归档查找文章。
+		</p>
+		<p class="m-0 flex flex-wrap gap-[var(--r-space-md)] [font-family:var(--r-font-ui)] [font-size:var(--r-text-xs)]">
+			<a href="/" class="text-[var(--r-link)]">← 返回首页</a>
+			<a href="/blog" class="text-[var(--r-ink-soft)] hover:text-[var(--r-link)]">浏览全部文章</a>
+		</p>
+	</section>
+</ReadingShell>

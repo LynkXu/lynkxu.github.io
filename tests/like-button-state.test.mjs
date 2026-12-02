@@ -24,9 +24,11 @@ async function setup({ count = 0, liked = false, succeeds = true, post = true } 
 		setAttribute: (name, value) => attrs.set(name, value),
 		removeAttribute: name => attrs.delete(name),
 		hasAttribute: name => attrs.has(name),
+		closest: () => null,
 		addEventListener: (name, callback) => { events[name] = callback; },
 	};
 	runInNewContext(`${script}\ninitLikes();`, {
+		window: { addEventListener() {} },
 		document: { readyState: 'loading', addEventListener() {}, querySelectorAll: () => [btn] },
 		localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },
 		fetch: async (_url, options) => ({ ok: options ? succeeds : true, json: async () => ({ likes: count }) }),

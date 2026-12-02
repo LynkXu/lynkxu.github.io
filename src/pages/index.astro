@@ -1,15 +1,12 @@
 ---
-import { getCollection } from 'astro:content';
 import ReadingShell from '../layouts/ReadingShell.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import HomeConnectLinks from '../components/HomeConnectLinks.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
-import { filterDrafts } from '../utils/drafts';
+import { getBlogPostHref, getPublishedBlogPosts } from '../lib/blog';
 import homeCover from '../data/home-cover.json';
 
-const posts = filterDrafts(await getCollection('blog'))
-	.filter((post) => !post.id.startsWith('en/'))
-	.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const posts = await getPublishedBlogPosts();
 
 const latestPosts = posts.slice(0, 8);
 const sectionTitleClass = 'r-section__title !m-0 ![font-family:var(--r-font-ui)] ![font-size:var(--r-text-sm)] !font-semibold !tracking-[0.03em] !text-[var(--r-ink)]';
@@ -39,7 +36,7 @@ const coverSourceLine = [coverSourceName ? `来自 ${coverSourceName}` : '', cov
 	.join(' · ');
 
 function getPostHref(post: (typeof posts)[number]) {
-	return `/blog/${post.data.slug ?? post.id}.html`;
+	return getBlogPostHref(post);
 }
 ---
 
@@ -125,19 +122,17 @@ function getPostHref(post: (typeof posts)[number]) {
 		</div>
 	</div>
 
-	<script is:inline>
-		(function () {
-			const figureEl = document.getElementById('home-cover-figure');
-			const infoEl = document.getElementById('home-cover-info');
-			const infoBtn = document.getElementById('home-cover-info-btn');
-			if (!figureEl || !infoEl || !infoBtn) return;
-
-			function setCaptionOpen(open) {
+	<script>
+		const figureEl = document.getElementById('home-cover-figure');
+		const infoEl = document.getElementById('home-cover-info');
+		const infoBtn = document.getElementById('home-cover-info-btn');
+		if (figureEl && infoEl && infoBtn) {
+			const setCaptionOpen = (open: boolean) => {
 				figureEl.classList.toggle('is-caption-open', open);
 				infoBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-			}
+			};
 
-			infoBtn.addEventListener('click', function (e) {
+			infoBtn.addEventListener('click', (e) => {
 				e.stopPropagation();
 				const nextOpen = !figureEl.classList.contains('is-caption-open');
 				setCaptionOpen(nextOpen);
@@ -146,12 +141,12 @@ function getPostHref(post: (typeof posts)[number]) {
 				}
 			});
 
-			document.addEventListener('click', function (e) {
+			document.addEventListener('click', (e) => {
 				if (!figureEl.classList.contains('is-caption-open')) return;
-				if (!infoEl.contains(e.target)) setCaptionOpen(false);
+				if (e.target instanceof Node && !infoEl.contains(e.target)) setCaptionOpen(false);
 			});
 
-			document.addEventListener('keydown', function (e) {
+			document.addEventListener('keydown', (e) => {
 				if (e.key === 'Escape' && (figureEl.classList.contains('is-caption-open') || infoEl.contains(document.activeElement))) {
 					setCaptionOpen(false);
 					if (document.activeElement instanceof HTMLElement && infoEl.contains(document.activeElement)) {
@@ -159,7 +154,7 @@ function getPostHref(post: (typeof posts)[number]) {
 					}
 				}
 			});
-		})();
+		}
 	</script>
 </ReadingShell>
 
