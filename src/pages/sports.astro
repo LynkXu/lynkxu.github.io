@@ -1,0 +1,14 @@
+---
+import { getEntry, render } from 'astro:content';
+import Sports from '../layouts/Sports.astro';
+
+const page = await getEntry('page', 'sports.mdx');
+if (!page) {
+	throw new Error('Missing content entry: src/content/page/sports.mdx');
+}
+const { Content } = await render(page);
+---
+
+<Sports {...page.data}>
+	<Content />
+</Sports>

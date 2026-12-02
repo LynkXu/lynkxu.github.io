@@ -231,9 +231,8 @@ async function main() {
 		}
 
 		const postId = computePostId(rel, fm);
-		// Site output uses a trailing slash for these routes (e.g. ".../xxx.html/").
-		const canonicalUrl = `${siteUrl.replace(/\/+$/, '')}/blog/${postId}.html/`;
-		if (publishedUrlSet.has(canonicalUrl)) {
+		const canonicalUrl = `${siteUrl.replace(/\/+$/, '')}/blog/${postId}.html`;
+		if (publishedUrlSet.has(canonicalUrl) || publishedUrlSet.has(`${canonicalUrl}/`)) {
 			console.log(`[mastodon-publish] Skip (already published): ${canonicalUrl}`);
 			continue;
 		}

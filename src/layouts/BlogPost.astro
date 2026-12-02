@@ -54,8 +54,6 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 ---
 
 <ReadingShell title={title} description={description || excerpt || ''} image={cover}>
-	<link rel="stylesheet" href="/lightgallery/css/lightgallery.min.css" slot="head" />
-
 	<article class:list={['r-article', 'r-card', 'r-card--reading', hasCover && 'r-article--has-cover']}>
 		{cover && (
 			<figure class="r-article__cover">
@@ -113,8 +111,6 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 			topLevelCount={topLevelCount}
 		/>
 	</article>
-
-	<script is:inline src="/lightgallery/js/lightgallery.min.js" defer></script>
 </ReadingShell>
 
 <style>
@@ -291,18 +287,20 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 </style>
 
 <script>
-	// 1. LightGallery for article prose images
-	function initLightGallery() {
+	import { loadLightGallery } from '../lib/lightgallery-loader';
+
+	// 1. On-demand LightGallery only when prose images exist
+	async function initLightGallery() {
 		const postContent = document.querySelector('.post-content');
 		const container = document.getElementById('lightgallery');
-		const lg = (window as any).lightGallery;
-		if (!postContent || !container || typeof lg !== 'function') return;
-		if (container.getAttribute('data-lg-ready') === 'true') return;
-		container.setAttribute('data-lg-ready', 'true');
+		if (!postContent || !container || container.getAttribute('data-lg-ready') === 'true') return;
 
-		const images = postContent.querySelectorAll('img');
-		images.forEach((img) => {
-			if (img.closest('.link-card') || img.parentElement?.tagName === 'A') return;
+		const proseImages = Array.from(postContent.querySelectorAll('img')).filter(
+			(img) => !img.closest('.link-card') && img.parentElement?.tagName !== 'A',
+		);
+		if (proseImages.length === 0) return;
+
+		proseImages.forEach((img) => {
 			const link = document.createElement('a');
 			link.href = img.src;
 			link.className = 'no-link';
@@ -310,6 +308,10 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 			img.parentNode?.insertBefore(link, img);
 			link.appendChild(img);
 		});
+
+		const lg = await loadLightGallery();
+		if (!lg || container.getAttribute('data-lg-ready') === 'true') return;
+		container.setAttribute('data-lg-ready', 'true');
 
 		lg(container, {
 			selector: 'a[href$=".jpg"], a[href$=".jpeg"], a[href$=".png"], a[href$=".gif"], a[href$=".webp"]',
@@ -324,73 +326,39 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 		});
 	}
 
-	function waitForLightGallery(attempts = 0) {
-		if (typeof (window as any).lightGallery === 'function') {
-			initLightGallery();
-		} else if (attempts < 40) {
-			window.setTimeout(() => waitForLightGallery(attempts + 1), 100);
-		}
-	}
-
-	// 2. Code block language badge & copy button
+	// 2. Code block copy button (DOM structure is pre-rendered at build time by rehype-code-blocks)
 	const COPY_ICON =
 		'<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
 	const CHECK_ICON =
 		'<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
 
-	function resolveLang(block: HTMLElement, code: HTMLElement | null) {
-		if (block.dataset.language) return block.dataset.language.trim();
-		if (!code) return '';
-		const langClass = code.className.split(/\s+/).find((c) => c.startsWith('language-'));
-		return langClass ? langClass.replace('language-', '') : '';
-	}
+	function bindCodeCopyButtons() {
+		const article = document.querySelector<HTMLElement>('.r-article');
+		if (!article || article.dataset.copyBound === 'true') return;
+		article.dataset.copyBound = 'true';
 
-	function enhanceCodeBlocks() {
-		const codeBlocks = document.querySelectorAll<HTMLElement>('.r-article pre:not(.code-block-added)');
-		codeBlocks.forEach((block) => {
-			block.classList.add('code-block-added');
-			const wrapper = document.createElement('div');
-			wrapper.className = 'code-wrapper';
-			if (block.parentNode) {
-				block.parentNode.insertBefore(wrapper, block);
-				wrapper.appendChild(block);
+		article.addEventListener('click', async (event) => {
+			const target = event.target as HTMLElement | null;
+			const copyBtn = target?.closest<HTMLButtonElement>('.copy-btn');
+			if (!copyBtn) return;
+
+			const wrapper = copyBtn.closest('.code-wrapper');
+			const code = wrapper?.querySelector('pre code') as HTMLElement | null;
+			if (!code) return;
+
+			try {
+				await navigator.clipboard.writeText(code.innerText);
+				copyBtn.innerHTML = CHECK_ICON;
+				copyBtn.classList.add('copied');
+				copyBtn.setAttribute('aria-label', '已复制');
+				window.setTimeout(() => {
+					copyBtn.innerHTML = COPY_ICON;
+					copyBtn.classList.remove('copied');
+					copyBtn.setAttribute('aria-label', '复制代码');
+				}, 1800);
+			} catch (err) {
+				console.error('Copy failed:', err);
 			}
-
-			const header = document.createElement('div');
-			header.className = 'code-header';
-
-			const code = block.querySelector('code');
-			const lang = resolveLang(block, code);
-			if (lang) {
-				const langLabel = document.createElement('span');
-				langLabel.className = 'code-lang';
-				langLabel.textContent = lang;
-				header.appendChild(langLabel);
-			}
-
-			const copyBtn = document.createElement('button');
-			copyBtn.type = 'button';
-			copyBtn.className = 'copy-btn';
-			copyBtn.setAttribute('aria-label', '复制代码');
-			copyBtn.innerHTML = COPY_ICON;
-			copyBtn.addEventListener('click', async () => {
-				try {
-					if (!code) return;
-					await navigator.clipboard.writeText(code.innerText);
-					copyBtn.innerHTML = CHECK_ICON;
-					copyBtn.classList.add('copied');
-					copyBtn.setAttribute('aria-label', '已复制');
-					window.setTimeout(() => {
-						copyBtn.innerHTML = COPY_ICON;
-						copyBtn.classList.remove('copied');
-						copyBtn.setAttribute('aria-label', '复制代码');
-					}, 1800);
-				} catch (err) {
-					console.error('Copy failed:', err);
-				}
-			});
-			header.appendChild(copyBtn);
-			wrapper.insertBefore(header, block);
 		});
 	}
 
@@ -517,9 +485,9 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 	}
 
 	function initArticle() {
-		enhanceCodeBlocks();
-		waitForLightGallery();
-		hydrateUncachedLinkCards();
+		bindCodeCopyButtons();
+		void initLightGallery();
+		void hydrateUncachedLinkCards();
 	}
 
 	if (document.readyState === 'loading') {

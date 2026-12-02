@@ -1,0 +1,14 @@
+---
+import { getEntry, render } from 'astro:content';
+import Message from '../layouts/Message.astro';
+
+const page = await getEntry('page', 'message.md');
+if (!page) {
+	throw new Error('Missing content entry: src/content/page/message.md');
+}
+const { Content } = await render(page);
+---
+
+<Message {...page.data}>
+	<Content />
+</Message>

@@ -1,0 +1,14 @@
+---
+import { getEntry, render } from 'astro:content';
+import Shuoshuo from '../layouts/Shuoshuo.astro';
+
+const page = await getEntry('page', 'shuoshuo.md');
+if (!page) {
+	throw new Error('Missing content entry: src/content/page/shuoshuo.md');
+}
+const { Content } = await render(page);
+---
+
+<Shuoshuo {...page.data}>
+	<Content />
+</Shuoshuo>

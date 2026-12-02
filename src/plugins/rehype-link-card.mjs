@@ -2,10 +2,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const CACHE_PATH = path.resolve('src/data/link-cards.json');
+let cachedData = null;
+let cachedMtimeMs = -1;
 
 function loadLinkCardCache() {
 	try {
-		return JSON.parse(fs.readFileSync(CACHE_PATH, 'utf8'));
+		const stat = fs.statSync(CACHE_PATH);
+		if (cachedData && stat.mtimeMs === cachedMtimeMs) {
+			return cachedData;
+		}
+		cachedData = JSON.parse(fs.readFileSync(CACHE_PATH, 'utf8'));
+		cachedMtimeMs = stat.mtimeMs;
+		return cachedData;
 	} catch {
 		return {};
 	}

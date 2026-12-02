@@ -82,7 +82,7 @@ function formatXAxisLabel(label: string) {
 }
 ---
 
-<div class="bar-chart-box" id={chartId}>
+<div class="bar-chart-box" id={chartId} data-bar-chart>
   <div class="bar-chart-summary" aria-label="Monthly summary">
     <div class="summary-item">
       <span class="summary-label">累计</span>
@@ -198,50 +198,62 @@ function formatXAxisLabel(label: string) {
   </div>
 </div>
 
-<script define:vars={{ chartId }}>
-(function initBarChart() {
-  const container = document.getElementById(chartId);
-  if (!container) return;
-  const tooltip = container.querySelector('.bar-tooltip');
-  const bars = container.querySelectorAll('.bar-group');
-  if (!tooltip) return;
+<script>
+  function initBarCharts() {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.querySelectorAll<HTMLElement>('[data-bar-chart]').forEach((container) => {
+      if (container.dataset.barChartInit === 'true') return;
+      container.dataset.barChartInit = 'true';
 
-  bars.forEach((bar) => {
-    bar.addEventListener('mouseenter', () => {
-      const label = bar.getAttribute('data-label') || '';
-      const value = bar.getAttribute('data-value') || '';
-      const unitText = bar.getAttribute('data-unit') || '';
+      const tooltip = container.querySelector<HTMLElement>('.bar-tooltip');
+      const bars = container.querySelectorAll<SVGGElement>('.bar-group');
+      if (tooltip) {
+        const labelEl = tooltip.querySelector<HTMLElement>('.tt-label');
+        const valueEl = tooltip.querySelector<HTMLElement>('.tt-value');
 
-      const labelEl = tooltip.querySelector('.tt-label');
-      const valueEl = tooltip.querySelector('.tt-value');
-      if (labelEl) labelEl.textContent = label;
-      if (valueEl) valueEl.textContent = value + (unitText ? ` ${unitText}` : '');
+        bars.forEach((bar) => {
+          bar.addEventListener('mouseenter', () => {
+            const label = bar.getAttribute('data-label') || '';
+            const value = bar.getAttribute('data-value') || '';
+            const unitText = bar.getAttribute('data-unit') || '';
 
-      tooltip.classList.add('visible');
-      const rect = bar.getBoundingClientRect();
-      const containerRect = container.getBoundingClientRect();
-      tooltip.style.left = (rect.left - containerRect.left + rect.width / 2) + 'px';
-      tooltip.style.top = (rect.top - containerRect.top - 6) + 'px';
+            if (labelEl) labelEl.textContent = label;
+            if (valueEl) valueEl.textContent = value + (unitText ? ` ${unitText}` : '');
+
+            tooltip.classList.add('visible');
+            const rect = bar.getBoundingClientRect();
+            const containerRect = container.getBoundingClientRect();
+            tooltip.style.left = `${rect.left - containerRect.left + rect.width / 2}px`;
+            tooltip.style.top = `${rect.top - containerRect.top - 6}px`;
+          });
+
+          bar.addEventListener('mouseleave', () => {
+            tooltip.classList.remove('visible');
+          });
+        });
+      }
+
+      if (!reduceMotion) {
+        const rects = container.querySelectorAll<SVGRectElement>('.bar-rect');
+        rects.forEach((r) => {
+          const delay = Number.parseFloat(getComputedStyle(r).getPropertyValue('--bar-delay')) || 0;
+          r.style.opacity = '0';
+          r.style.transform = 'scaleY(0.08)';
+          window.setTimeout(() => {
+            r.style.transition = 'transform 0.58s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease';
+            r.style.opacity = '1';
+            r.style.transform = 'scaleY(1)';
+          }, 40 + delay);
+        });
+      }
     });
+  }
 
-    bar.addEventListener('mouseleave', () => {
-      tooltip.classList.remove('visible');
-    });
-  });
-
-  // Animate bars on enter
-  const rects = container.querySelectorAll('.bar-rect');
-  rects.forEach((r) => {
-    const delay = Number.parseFloat(getComputedStyle(r).getPropertyValue('--bar-delay')) || 0;
-    r.style.opacity = '0';
-    r.style.transform = 'scaleY(0.08)';
-    setTimeout(() => {
-      r.style.transition = 'transform 0.58s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease';
-      r.style.opacity = '1';
-      r.style.transform = 'scaleY(1)';
-    }, 40 + delay);
-  });
-})();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initBarCharts, { once: true });
+  } else {
+    initBarCharts();
+  }
 </script>
 
 <style>

@@ -5,9 +5,12 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "build": "npm run sync:travel-boundaries && npm run check:travel-boundaries && npm run sync:mastodon && npm run sync:neodb && astro build",
+    "build": "npm run check:travel-boundaries && astro build",
     "preview": "astro preview",
+    "check": "astro check",
+    "test": "node --test tests/*.test.mjs tests/*.test.ts scripts/*.test.mjs src/**/*.test.mjs",
     "astro": "astro",
+    "sync:all": "npm run sync:travel-boundaries && npm run check:travel-boundaries && npm run sync:mastodon && npm run sync:neodb",
     "sync:travel-boundaries": "node scripts/travel-boundaries.mjs",
     "check:travel-boundaries": "node scripts/travel-boundaries.mjs --check",
     "sync:mastodon": "node scripts/fetch-mastodon.js",

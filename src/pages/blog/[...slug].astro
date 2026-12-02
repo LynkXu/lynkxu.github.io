@@ -1,15 +1,15 @@
 ---
-import { type CollectionEntry, getCollection, render } from 'astro:content';
+import { type CollectionEntry, render } from 'astro:content';
 import BlogPost from '../../layouts/BlogPost.astro';
-import { filterDrafts } from '../../utils/drafts';
+import { getBlogPostSlug, getPublishedBlogPosts } from '../../lib/blog';
 import { toArticleExcerpt } from '../../utils/plain-text';
 import { hasExplicitPubDateTime } from '../../utils/post-date';
 
 export async function getStaticPaths() {
-	const posts = filterDrafts(await getCollection('blog'));
+	const posts = await getPublishedBlogPosts();
 	return posts.map((post) => ({
 		// 添加 .html 后缀，使博客文章以 .html 结尾
-		params: { slug: `${post.data.slug ?? post.id}.html` },
+		params: { slug: `${getBlogPostSlug(post)}.html` },
 		props: post,
 	}));
 }

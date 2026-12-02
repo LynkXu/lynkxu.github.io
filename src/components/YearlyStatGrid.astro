@@ -217,7 +217,7 @@ const raceTrends = getRaceTrends(races);
 </StatGrid>
 
 <!-- Modules stack -->
-<div class="modules-stack" id={`${idPrefix}-modules`}>
+<div class="modules-stack" id={`${idPrefix}-modules`} data-yearly-stat-modules={idPrefix}>
 
   <!-- Monthly bar chart with year switcher -->
   {Object.values(monthlyChartDataByYear).some(arr => arr.length > 0) && (
@@ -356,64 +356,65 @@ const raceTrends = getRaceTrends(races);
 
 </div>
 
-<script define:vars={{ idPrefix }}>
-  // Year switcher: only controls the bar chart
-  const yearSwitcher = document.getElementById(`${idPrefix}-year-switcher`);
-  if (yearSwitcher) {
-    const chips = yearSwitcher.querySelectorAll('.year-chip');
-    const chartGroups = document.querySelectorAll(`#${idPrefix}-modules .chart-group`);
+<script>
+  function initYearlyStatGrids() {
+    document.querySelectorAll<HTMLElement>('[data-yearly-stat-modules]').forEach((modules) => {
+      if (modules.dataset.yearlyInit === 'true') return;
+      modules.dataset.yearlyInit = 'true';
 
-    chips.forEach(chip => {
-      chip.addEventListener('click', () => {
-        chips.forEach(c => c.classList.remove('active'));
-        chip.classList.add('active');
+      const idPrefix = modules.dataset.yearlyStatModules;
+      const yearSwitcher = idPrefix ? document.getElementById(`${idPrefix}-year-switcher`) : null;
+      if (yearSwitcher) {
+        const chips = yearSwitcher.querySelectorAll<HTMLButtonElement>('.year-chip');
+        const chartGroups = modules.querySelectorAll<HTMLElement>('.chart-group');
 
-        const year = chip.getAttribute('data-year');
-        chartGroups.forEach(g => {
-          if (g.getAttribute('data-year') === year) {
-            g.classList.add('active');
-          } else {
-            g.classList.remove('active');
-          }
+        chips.forEach((chip) => {
+          chip.addEventListener('click', () => {
+            chips.forEach((c) => c.classList.remove('active'));
+            chip.classList.add('active');
+
+            const year = chip.getAttribute('data-year');
+            chartGroups.forEach((g) => {
+              g.classList.toggle('active', g.getAttribute('data-year') === year);
+            });
+          });
+        });
+      }
+
+      modules.querySelectorAll<HTMLElement>('.viz-tabs').forEach((tabContainer) => {
+        const tabs = tabContainer.querySelectorAll<HTMLButtonElement>('.viz-tab');
+        const panels = tabContainer.closest('.module-card')?.querySelector('.viz-panels');
+        if (!panels) return;
+        const panelEls = panels.querySelectorAll<HTMLElement>('.viz-panel');
+
+        tabs.forEach((tab) => {
+          tab.addEventListener('click', () => {
+            const target = tab.getAttribute('data-viz');
+            tabs.forEach((t) => {
+              t.classList.remove('active');
+              t.setAttribute('aria-pressed', 'false');
+            });
+            tab.classList.add('active');
+            tab.setAttribute('aria-pressed', 'true');
+            panelEls.forEach((p) => {
+              p.classList.toggle('active', p.getAttribute('data-viz-panel') === target);
+            });
+            window.setTimeout(() => {
+              const mapPanel = panels.querySelector('.viz-panel[data-viz-panel="map"]');
+              if (mapPanel && mapPanel.classList.contains('active')) {
+                window.dispatchEvent(new Event('resize'));
+              }
+            }, 50);
+          });
         });
       });
     });
   }
 
-  // Inner viz tabs (map / trend)
-  const modules = document.getElementById(`${idPrefix}-modules`);
-  if (modules) {
-    modules.querySelectorAll('.viz-tabs').forEach(tabContainer => {
-      const tabs = tabContainer.querySelectorAll('.viz-tab');
-      const panels = tabContainer.closest('.module-card')?.querySelector('.viz-panels');
-      if (!panels) return;
-      const panelEls = panels.querySelectorAll('.viz-panel');
-
-      tabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-          const target = tab.getAttribute('data-viz');
-          tabs.forEach(t => {
-            t.classList.remove('active');
-            t.setAttribute('aria-pressed', 'false');
-          });
-          tab.classList.add('active');
-          tab.setAttribute('aria-pressed', 'true');
-          panelEls.forEach(p => {
-            if (p.getAttribute('data-viz-panel') === target) {
-              p.classList.add('active');
-            } else {
-              p.classList.remove('active');
-            }
-          });
-          setTimeout(() => {
-            const mapPanel = panels.querySelector('.viz-panel[data-viz-panel="map"]');
-            if (mapPanel && mapPanel.classList.contains('active')) {
-              window.dispatchEvent(new Event('resize'));
-            }
-          }, 50);
-        });
-      });
-    });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initYearlyStatGrids, { once: true });
+  } else {
+    initYearlyStatGrids();
   }
 </script>
 

@@ -132,8 +132,6 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 ---
 
 <ReadingShell title={title} description={title}>
-	<link rel="stylesheet" href="/lightgallery/css/lightgallery.min.css" slot="head" />
-
 	<section class="r-memos" aria-labelledby="memos-title">
 		<header class="r-memos__head r-page-head">
 			<h1 id="memos-title" class="r-page-title r-memos__title r-page-head__title">碎语</h1>
@@ -296,7 +294,7 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 		</div>
 
 		{totalPages > 1 && (
-			<nav class="r-memos__pagination" id="shuoshuo-pagination" aria-label="分页导航">
+			<nav class="r-memos__pagination" id="shuoshuo-pagination" data-total-pages={totalPages} aria-label="分页导航">
 				<button type="button" class="page-nav" data-nav="prev" aria-label="上一页">
 					← 上一页
 				</button>
@@ -318,15 +316,22 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 	</section>
 </ReadingShell>
 
-<script is:inline src="/lightgallery/js/lightgallery.min.js" defer></script>
-<script is:inline>
-	function initGallery() {
-		if (!window.lightGallery) return;
-		const grids = document.querySelectorAll('.media-grid:not([data-lg-ready="true"])');
-		grids.forEach((grid) => {
-			if (grid.closest('[hidden]')) return;
+<script>
+	import { loadLightGallery } from '../lib/lightgallery-loader';
+
+	async function initGallery() {
+		const pendingGrids = Array.from(
+			document.querySelectorAll<HTMLElement>('.media-grid:not([data-lg-ready="true"])'),
+		).filter((grid) => !grid.closest('[hidden]'));
+		if (pendingGrids.length === 0) return;
+
+		const lg = await loadLightGallery();
+		if (!lg) return;
+
+		pendingGrids.forEach((grid) => {
+			if (grid.getAttribute('data-lg-ready') === 'true' || grid.closest('[hidden]')) return;
 			grid.setAttribute('data-lg-ready', 'true');
-			window.lightGallery(grid, {
+			lg(grid, {
 				selector: '.media-item',
 				speed: 500,
 				download: false,
@@ -334,36 +339,22 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 		});
 	}
 
-	function onReady() {
-		if (window.lightGallery) {
-			initGallery();
-		} else {
-			setTimeout(onReady, 100);
-		}
-	}
-
-	if (document.readyState === 'loading') {
-		document.addEventListener('DOMContentLoaded', onReady);
-	} else {
-		onReady();
-	}
-	window.addEventListener('shuoshuo:page-change', initGallery);
-</script>
-
-<script is:inline define:vars={{ totalPages }}>
-	(() => {
-		const pages = Array.from(document.querySelectorAll('#shuoshuo .memos-page'));
+	function initShuoshuoPagination() {
+		const pages = Array.from(document.querySelectorAll<HTMLElement>('#shuoshuo .memos-page'));
 		const pagination = document.getElementById('shuoshuo-pagination');
-		const pageLinks = Array.from(document.querySelectorAll('#shuoshuo-pagination a[data-page]'));
-		const prevBtn = pagination?.querySelector('button[data-nav="prev"]');
-		const nextBtn = pagination?.querySelector('button[data-nav="next"]');
+		const pageLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('#shuoshuo-pagination a[data-page]'));
+		const prevBtn = pagination?.querySelector<HTMLButtonElement>('button[data-nav="prev"]');
+		const nextBtn = pagination?.querySelector<HTMLButtonElement>('button[data-nav="next"]');
+		const totalPages = Number(pagination?.dataset.totalPages || 0);
 
 		if (!pagination || !pages.length || totalPages <= 1) {
 			if (pagination) pagination.style.display = 'none';
+			void initGallery();
 			return;
 		}
 
-		const clampPage = (page) => Math.min(totalPages, Math.max(1, Number(page) || 1));
+		const clampPage = (page: string | number | null) =>
+			Math.min(totalPages, Math.max(1, Number(page) || 1));
 		const readPageFromUrl = () => {
 			const params = new URLSearchParams(window.location.search);
 			return clampPage(params.get('page'));
@@ -371,7 +362,7 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 
 		let activePage = readPageFromUrl();
 
-		function renderPage(page, options = {}) {
+		function renderPage(page: number, options: { pushHistory?: boolean; scroll?: boolean } = {}) {
 			const { pushHistory = false, scroll = false } = options;
 			const currentPage = clampPage(page);
 			activePage = currentPage;
@@ -440,7 +431,25 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 		window.addEventListener('popstate', () => {
 			renderPage(readPageFromUrl(), { pushHistory: false, scroll: true });
 		});
-	})();
+	}
+
+	window.addEventListener('shuoshuo:page-change', () => {
+		void initGallery();
+	});
+
+	if (document.readyState === 'loading') {
+		document.addEventListener(
+			'DOMContentLoaded',
+			() => {
+				initShuoshuoPagination();
+				void initGallery();
+			},
+			{ once: true },
+		);
+	} else {
+		initShuoshuoPagination();
+		void initGallery();
+	}
 </script>
 
 <style>

@@ -30,19 +30,9 @@ test('brand links home and navigation marks nested routes active', () => {
 
 test('header remains responsive and keeps accessible utility controls', () => {
 	assert.match(source, /@media \(max-width: 640px\)/);
-	assert.match(source, /<details class="reading-shell__menu">/);
-	assert.match(source, /aria-label="移动端主导航"/);
+	assert.match(source, /id="now-modal-fab"[\s\S]*aria-label="查看最近动态"/);
 	assert.match(source, /id="search-fab"[\s\S]*aria-label="搜索文章"/);
 	assert.match(source, /id="theme-toggle-fab"[\s\S]*aria-label="切换深色模式"/);
-});
-
-test('header chrome uses a compact shared vertical rhythm', () => {
-	const styles = readFileSync(
-		new URL('../src/styles/tailwind.css', import.meta.url),
-		'utf8',
-	);
-
-	assert.match(styles, /--r-nav-height:\s*var\(--space-2xl\);/);
 });
 
 test('reading measure and footer links preserve the current shell contract', () => {

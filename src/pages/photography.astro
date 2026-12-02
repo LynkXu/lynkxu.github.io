@@ -1,151 +1,161 @@
 ---
 import ReadingShell from '../layouts/ReadingShell.astro';
 import SimpleHeader from '../components/SimpleHeader.astro';
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import { getPhotographyImages } from '../lib/photography';
 
-const processedImages = await getPhotographyImages();
+const rawImages = await getPhotographyImages();
 
-// Helper to format exposure time
-function formatExposureTime(t: number) {
-    if (!t) return '';
-    if (t >= 1) return `${t}s`;
-    return `1/${Math.round(1/t)}`;
+const galleryEntries = await Promise.all(
+  rawImages.map(async (img) => {
+    if (img.isHeic) {
+      return { img, lightboxSrc: img.src };
+    }
+    const lightbox = await getImage({
+      src: img,
+      width: Math.min(img.width || 2048, 2048),
+      format: 'webp',
+      quality: 82,
+    });
+    return { img, lightboxSrc: lightbox.src };
+  }),
+);
+
+// Helper to format exposure time (always includes 's' unit)
+function formatExposureTime(t?: number) {
+  if (!t) return '';
+  if (t >= 1) return `${t}s`;
+  return `1/${Math.round(1 / t)}s`;
 }
 
 // Helper to format date
 function formatDate(dateString: string | Date) {
-    if (!dateString) return '';
-    const date = new Date(dateString);
-    return date.toLocaleDateString('zh-CN', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit'
-    }).replace(/\//g, '.');
+  if (!dateString) return '';
+  const date = new Date(dateString);
+  return date
+    .toLocaleDateString('zh-CN', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    })
+    .replace(/\//g, '.');
 }
 
-const title = "光影瞬间";
-const description = "定格时间，留住感动";
+const title = '光影瞬间';
+const description = '定格时间，留住感动';
 ---
 
 <ReadingShell title={title} description={description} wide className="photography-layout">
-  <link rel="stylesheet" href="/lightgallery/css/lightgallery.min.css" slot="head" />
-  
   <SimpleHeader title={title} description={description} />
 
   <div class="content fade-in-up">
-    
-    {processedImages.length === 0 ? (
+    {galleryEntries.length === 0 ? (
       <div class="empty-state">
         <p>暂无照片。</p>
       </div>
     ) : (
       <div id="lightgallery" class="gallery-masonry">
-        {processedImages.map((img) => (
-          <a 
-            href={img.src} 
-            class="gallery-item" 
-            data-src={img.src} 
+        {galleryEntries.map(({ img, lightboxSrc }) => (
+          <a
+            href={lightboxSrc}
+            class="gallery-item"
+            data-src={lightboxSrc}
             data-sub-html={`
                 <div class="lg-caption">
                     <h4>${img.filename}</h4>
                     <p class="lg-exif">
                         ${img.exif?.DateTimeOriginal ? `${formatDate(img.exif.DateTimeOriginal)} · ` : ''}
                         ${img.exif?.Model ? `${img.exif.Model}` : ''}
-                        ${(img.exif?.FNumber || img.exif?.ExposureTime || img.exif?.ISO) ? ` · ${img.exif?.FNumber ? `f/${img.exif.FNumber}` : ''} ${img.exif?.ExposureTime ? ` ${formatExposureTime(img.exif.ExposureTime)}s` : ''} ${img.exif?.ISO ? ` ISO${img.exif.ISO}` : ''}` : ''}
+                        ${(img.exif?.FNumber || img.exif?.ExposureTime || img.exif?.ISO) ? ` · ${[img.exif?.FNumber ? `f/${img.exif.FNumber}` : '', img.exif?.ExposureTime ? formatExposureTime(img.exif.ExposureTime) : '', img.exif?.ISO ? `ISO${img.exif.ISO}` : ''].filter(Boolean).join(' ')}` : ''}
                     </p>
                 </div>
             `}
           >
-              <div class="image-wrapper">
-                  {img.isHeic ? (
-                    <img
-                      src={img.src}
-                      alt={img.filename}
-                      width={img.width}
-                      height={img.height}
-                      class="gallery-img"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ) : (
-                    <Image
-                      src={img}
-                      alt={img.filename}
-                      width={1200}
-                      quality={85}
-                      class="gallery-img"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  )}
-                  <div class="overlay">
-                      <div class="overlay-content">
-                        <div class="zoom-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M15 3h6v6M14 10l6.1-6.1M9 21H3v-6M10 14l-6.1 6.1"/>
-                            </svg>
-                        </div>
-                        
-                        <div class="exif-badges">
-                            {img.exif?.DateTimeOriginal && (
-                                <span class="badge date">
-                                    {formatDate(img.exif.DateTimeOriginal)}
-                                </span>
-                            )}
-                            
-                            {img.exif && (img.exif.Model || img.exif.FNumber) && (
-                                <>
-                                    {img.exif.Model && <span class="badge model">{img.exif.Model.replace(/Apple|Canon|Sony|Nikon|Fujifilm/i, '').trim()}</span>}
-                                    {(img.exif.FNumber || img.exif.ExposureTime || img.exif.ISO) && (
-                                        <span class="badge params">
-                                            {img.exif.FNumber && `f/${img.exif.FNumber}`}
-                                            {img.exif.ExposureTime && ` · ${formatExposureTime(img.exif.ExposureTime)}`}
-                                            {img.exif.ISO && ` · ISO${img.exif.ISO}`}
-                                        </span>
-                                    )}
-                                </>
-                            )}
-                        </div>
-                      </div>
+            <div class="image-wrapper">
+              {img.isHeic ? (
+                <img
+                  src={img.src}
+                  alt={img.filename}
+                  width={img.width}
+                  height={img.height}
+                  class="gallery-img"
+                  loading="lazy"
+                  decoding="async"
+                />
+              ) : (
+                <Image
+                  src={img}
+                  alt={img.filename}
+                  widths={[420, 840]}
+                  sizes="(max-width: 600px) 92vw, (max-width: 900px) 46vw, (max-width: 1200px) 31vw, 260px"
+                  quality={80}
+                  class="gallery-img"
+                  loading="lazy"
+                  decoding="async"
+                />
+              )}
+              <div class="overlay">
+                <div class="overlay-content">
+                  <div class="zoom-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M15 3h6v6M14 10l6.1-6.1M9 21H3v-6M10 14l-6.1 6.1"/>
+                    </svg>
                   </div>
+
+                  <div class="exif-badges">
+                    {img.exif?.DateTimeOriginal && (
+                      <span class="badge date">
+                        {formatDate(img.exif.DateTimeOriginal)}
+                      </span>
+                    )}
+
+                    {img.exif && (img.exif.Model || img.exif.FNumber) && (
+                      <>
+                        {img.exif.Model && <span class="badge model">{img.exif.Model.replace(/Apple|Canon|Sony|Nikon|Fujifilm/i, '').trim()}</span>}
+                        {(img.exif.FNumber || img.exif.ExposureTime || img.exif.ISO) && (
+                          <span class="badge params">
+                            {[
+                              img.exif.FNumber && `f/${img.exif.FNumber}`,
+                              img.exif.ExposureTime && formatExposureTime(img.exif.ExposureTime),
+                              img.exif.ISO && `ISO${img.exif.ISO}`,
+                            ].filter(Boolean).join(' · ')}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
               </div>
+            </div>
           </a>
         ))}
       </div>
     )}
   </div>
 
-  <script is:inline src="/lightgallery/js/lightgallery.min.js" defer></script>
-  <script is:inline>
-    // Initialize lightGallery
-    function initGallery() {
-        if (!window.lightGallery) return;
-        const el = document.getElementById('lightgallery');
-        if (el) {
-            window.lightGallery(el, {
-                speed: 500,
-                selector: '.gallery-item',
-                mode: 'lg-fade',
-                download: false,
-                counter: true,
-                appendSubHtmlTo: '.lg-item',
-            });
-        }
-    }
+  <script>
+    import { loadLightGallery } from '../lib/lightgallery-loader';
 
-    function onReady() {
-        if (window.lightGallery) {
-            initGallery();
-        } else {
-            setTimeout(onReady, 100);
-        }
+    async function initGallery() {
+      const el = document.getElementById('lightgallery');
+      if (!el || el.dataset.lgReady === 'true') return;
+      const lg = await loadLightGallery();
+      if (!lg || el.dataset.lgReady === 'true') return;
+      el.dataset.lgReady = 'true';
+      lg(el, {
+        speed: 500,
+        selector: '.gallery-item',
+        mode: 'lg-fade',
+        download: false,
+        counter: true,
+        appendSubHtmlTo: '.lg-item',
+      });
     }
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', onReady);
+      document.addEventListener('DOMContentLoaded', () => void initGallery(), { once: true });
     } else {
-        initGallery();
+      void initGallery();
     }
   </script>
 
@@ -174,10 +184,10 @@ const description = "定格时间，留住感动";
 
     /* Masonry Grid */
     .gallery-masonry {
-        column-count: 4; 
+        column-count: 4;
         column-gap: var(--space-sm);
     }
-    
+
     .gallery-item {
         display: block;
         margin-bottom: var(--space-sm);
@@ -203,7 +213,6 @@ const description = "定格时间，留住感动";
         height: auto;
         display: block;
         transition: transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-        will-change: transform;
     }
 
     .gallery-item:hover .gallery-img {
@@ -220,7 +229,7 @@ const description = "定格时间，留住感动";
         opacity: 0;
         transition: opacity 0.3s ease;
         display: flex;
-        align-items: flex-end; /* Align content to bottom */
+        align-items: flex-end;
         padding: var(--space-lg);
     }
 
@@ -283,7 +292,7 @@ const description = "定格时间，留住感动";
     .badge.model {
         font-weight: 600;
     }
-    
+
     .badge.params {
         opacity: 0.9;
         font-size: 0.65rem;
@@ -295,7 +304,7 @@ const description = "定格时间，留住感动";
         background-color: rgba(0, 0, 0, 0.7) !important;
         padding: 20px !important;
     }
-    
+
     :global(body.reading-surface .lg-caption h4) {
         font-family: var(--r-font-ui);
         margin: 0 0 5px;
@@ -303,7 +312,7 @@ const description = "定格时间，留住感动";
         color: #fff !important;
         font-weight: 500;
     }
-    
+
     :global(.lg-exif) {
         margin: 0;
         font-size: 0.9rem;
@@ -337,13 +346,13 @@ const description = "定格时间，留住感动";
         .gallery-masonry {
             column-count: 1;
         }
-        
+
         .overlay {
             opacity: 1;
             background: linear-gradient(to top, rgba(0,0,0,0.6) 0%, transparent 50%);
             padding: var(--space-md);
         }
-        
+
         .zoom-icon {
             display: none;
         }
@@ -351,7 +360,7 @@ const description = "定格时间，留住感动";
         .exif-badges {
             transform: translateY(0);
         }
-        
+
         .badge {
             font-size: 0.6rem;
             padding: 3px 6px;

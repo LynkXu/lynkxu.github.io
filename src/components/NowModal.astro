@@ -20,418 +20,397 @@
 	</div>
 </div>
 
-<script is:inline>
-	(function () {
-		let snapshotCache = null;
-		let snapshotPromise = null;
+<script>
+	let snapshotCache: any = null;
+	let snapshotPromise: Promise<any> | null = null;
 
-		function escapeHtml(str) {
-			return String(str || '')
-				.replace(/&/g, '&amp;')
-				.replace(/</g, '&lt;')
-				.replace(/>/g, '&gt;')
-				.replace(/"/g, '&quot;')
-				.replace(/'/g, '&#39;');
+	function escapeHtml(str: unknown) {
+		return String(str || '')
+			.replace(/&/g, '&amp;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;')
+			.replace(/"/g, '&quot;')
+			.replace(/'/g, '&#39;');
+	}
+
+	function renderStars(count: unknown) {
+		const n = Number(count);
+		if (!Number.isFinite(n) || n <= 0) return '';
+		const filled = '★'.repeat(Math.min(5, n));
+		const empty = '☆'.repeat(Math.max(0, 5 - n));
+		return (
+			'<span class="now-stars" aria-label="' +
+			n +
+			' 星"><span class="now-stars__filled">' +
+			filled +
+			'</span><span class="now-stars__empty">' +
+			empty +
+			'</span></span>'
+		);
+	}
+
+	function getSortTime(entry: any) {
+		if (!entry) return 0;
+		if (Number.isFinite(Number(entry.sortTime)) && Number(entry.sortTime) > 0) {
+			return Number(entry.sortTime);
 		}
+		const parsed = entry.dateTime ? Date.parse(entry.dateTime) : NaN;
+		return Number.isFinite(parsed) ? parsed : 0;
+	}
 
-		function renderStars(count) {
-			const n = Number(count);
-			if (!Number.isFinite(n) || n <= 0) return '';
-			const filled = '★'.repeat(Math.min(5, n));
-			const empty = '☆'.repeat(Math.max(0, 5 - n));
-			return (
-				'<span class="now-stars" aria-label="' +
-				n +
-				' 星"><span class="now-stars__filled">' +
-				filled +
-				'</span><span class="now-stars__empty">' +
-				empty +
-				'</span></span>'
-			);
-		}
+	function extractYear(dateLabel: unknown) {
+		const m = String(dateLabel || '').match(/^(\d{4})/);
+		return m ? m[1] : '';
+	}
 
-		function getSortTime(entry) {
-			if (!entry) return 0;
-			if (Number.isFinite(Number(entry.sortTime)) && Number(entry.sortTime) > 0) {
-				return Number(entry.sortTime);
+	function formatAxisDate(dateLabel: unknown, latestYear: string) {
+		const raw = String(dateLabel || '').trim();
+		const fullMatch = raw.match(/^(\d{4})\.(\d{2})\.(\d{2})$/);
+		if (fullMatch) {
+			if (!latestYear || fullMatch[1] === latestYear) {
+				return fullMatch[2] + '.' + fullMatch[3];
 			}
-			const parsed = entry.dateTime ? Date.parse(entry.dateTime) : NaN;
-			return Number.isFinite(parsed) ? parsed : 0;
+			return fullMatch[1] + '.' + fullMatch[2];
 		}
-
-		function extractYear(dateLabel) {
-			const m = String(dateLabel || '').match(/^(\d{4})/);
-			return m ? m[1] : '';
-		}
-
-		function formatAxisDate(dateLabel, latestYear) {
-			const raw = String(dateLabel || '').trim();
-			const fullMatch = raw.match(/^(\d{4})\.(\d{2})\.(\d{2})$/);
-			if (fullMatch) {
-				if (!latestYear || fullMatch[1] === latestYear) {
-					return fullMatch[2] + '.' + fullMatch[3];
-				}
-				return fullMatch[1] + '.' + fullMatch[2];
+		const monthMatch = raw.match(/^(\d{4})\.(\d{2})$/);
+		if (monthMatch) {
+			if (!latestYear || monthMatch[1] === latestYear) {
+				return monthMatch[2] + ' 月';
 			}
-			const monthMatch = raw.match(/^(\d{4})\.(\d{2})$/);
-			if (monthMatch) {
-				if (!latestYear || monthMatch[1] === latestYear) {
-					return monthMatch[2] + ' 月';
-				}
-				return monthMatch[1] + '.' + monthMatch[2];
-			}
-			return raw;
+			return monthMatch[1] + '.' + monthMatch[2];
+		}
+		return raw;
+	}
+
+	function extractSportHint(sport: any) {
+		const detail = String(sport.detailMetric || '');
+		const parts = detail
+			.split(/\s*·\s*/)
+			.map((p) => p.trim())
+			.filter(Boolean);
+
+		if (sport.heroUnit === 'km') {
+			return parts.find((p) => /^\d+(?:h(?:\s*\d+m)?|m|s)$/i.test(p)) || '';
+		}
+		return parts.find((p) => /kcal$/i.test(p)) || '';
+	}
+
+	function buildTimelineEntries(data: any) {
+		const entries: Array<{
+			href: string;
+			dateLabel: string;
+			dateTime: string;
+			sortTime: number;
+			leftHtml: string;
+			visualHtml: string;
+		}> = [];
+
+		if (data.sport) {
+			const s = data.sport;
+			const hint = extractSportHint(s);
+			const hasHero = s.heroValue && s.heroValue !== '--';
+			const eyebrowHtml = escapeHtml(['运动', s.sportLabel].filter(Boolean).join(' · '));
+			const titleText = s.name || s.sportLabel || '运动记录';
+
+			const leftHtml =
+				'<div class="now-entry__main">' +
+					'<span class="now-eyebrow">' + eyebrowHtml + '</span>' +
+					'<div class="now-title-inline">' +
+						'<span class="now-serif-title">' + escapeHtml(titleText) + '</span>' +
+						(hint ? '<span class="now-inline-hint">' + escapeHtml(hint) + '</span>' : '') +
+					'</div>' +
+				'</div>';
+
+			const visualHtml = hasHero
+				? '<div class="now-sport__metric">' +
+					'<span class="now-sport__val">' + escapeHtml(s.heroValue) + '</span>' +
+					(s.heroUnit ? '<span class="now-sport__unit">' + escapeHtml(s.heroUnit) + '</span>' : '') +
+				  '</div>'
+				: '';
+
+			entries.push({
+				href: s.href || '/sports',
+				dateLabel: s.dateLabel,
+				dateTime: s.dateTime,
+				sortTime: getSortTime(s),
+				leftHtml,
+				visualHtml,
+			});
 		}
 
-		function extractSportHint(sport) {
-			const detail = String(sport.detailMetric || '');
-			const parts = detail
+		if (data.memo) {
+			const m = data.memo;
+			const leftHtml =
+				'<div class="now-entry__main">' +
+					'<span class="now-eyebrow">碎语</span>' +
+					'<p class="now-memo__text">' + escapeHtml(m.text) + '</p>' +
+				'</div>';
+
+			const visualHtml = m.imageUrl
+				? '<span class="now-memo__thumb">' +
+					'<img src="' +
+					escapeHtml(m.imageUrl) +
+					'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentElement.style.display=\'none\';" />' +
+				  '</span>'
+				: '';
+
+			entries.push({
+				href: m.href || '/shuoshuo',
+				dateLabel: m.dateLabel,
+				dateTime: m.dateTime,
+				sortTime: getSortTime(m),
+				leftHtml,
+				visualHtml,
+			});
+		}
+
+		const mainMedia = data.media || data.watch || data.book;
+		if (mainMedia) {
+			const statusText = (mainMedia.statusLabel || '') + (mainMedia.kindLabel || '');
+			const starsHtml = mainMedia.starsCount
+				? '<span class="now-eyebrow__sep" aria-hidden="true">·</span>' + renderStars(mainMedia.starsCount)
+				: '';
+
+			const leftHtml =
+				'<div class="now-entry__main">' +
+					'<span class="now-eyebrow">' +
+						'<span>' + escapeHtml(statusText || '书影音') + '</span>' +
+						starsHtml +
+					'</span>' +
+					'<span class="now-serif-title now-ellipsis">' + escapeHtml(mainMedia.title) + '</span>' +
+				'</div>';
+
+			const fallbackChar = escapeHtml(Array.from(String(mainMedia.title || '影'))[0] || '影');
+			const visualHtml = mainMedia.coverUrl
+				? '<span class="now-media__poster">' +
+					'<span class="now-media__char" aria-hidden="true">' + fallbackChar + '</span>' +
+					'<img src="' +
+					escapeHtml(mainMedia.coverUrl) +
+					'" alt="' +
+					escapeHtml(mainMedia.title) +
+					'" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'; this.parentElement.classList.add(\'is-fallback\');" />' +
+				  '</span>'
+				: '<span class="now-media__poster is-fallback">' +
+					'<span class="now-media__char" aria-hidden="true">' + fallbackChar + '</span>' +
+				  '</span>';
+
+			entries.push({
+				href: mainMedia.href || '/media',
+				dateLabel: mainMedia.dateLabel,
+				dateTime: mainMedia.dateTime,
+				sortTime: getSortTime(mainMedia),
+				leftHtml,
+				visualHtml,
+			});
+		}
+
+		if (data.travel) {
+			const t = data.travel;
+			const places = String(t.placesLabel || '')
 				.split(/\s*·\s*/)
-				.map(function (p) {
-					return p.trim();
-				})
+				.map((p) => p.trim())
 				.filter(Boolean);
 
-			if (sport.heroUnit === 'km') {
-				return (
-					parts.find(function (p) {
-						return /^\d+(?:h(?:\s*\d+m)?|m|s)$/i.test(p);
-					}) || ''
-				);
-			}
-			return (
-				parts.find(function (p) {
-					return /kcal$/i.test(p);
-				}) || ''
-			);
-		}
-
-		function buildTimelineEntries(data) {
-			const entries = [];
-
-			// 1. Sport: unified left text + right tabular metric
-			if (data.sport) {
-				const s = data.sport;
-				const hint = extractSportHint(s);
-				const hasHero = s.heroValue && s.heroValue !== '--';
-				const eyebrowHtml = escapeHtml(['运动', s.sportLabel].filter(Boolean).join(' · '));
-				const titleText = s.name || s.sportLabel || '运动记录';
-
-				const leftHtml =
-					'<div class="now-entry__main">' +
-						'<span class="now-eyebrow">' + eyebrowHtml + '</span>' +
-						'<div class="now-title-inline">' +
-							'<span class="now-serif-title">' + escapeHtml(titleText) + '</span>' +
-							(hint ? '<span class="now-inline-hint">' + escapeHtml(hint) + '</span>' : '') +
-						'</div>' +
-					'</div>';
-
-				const visualHtml = hasHero
-					? '<div class="now-sport__metric">' +
-						'<span class="now-sport__val">' + escapeHtml(s.heroValue) + '</span>' +
-						(s.heroUnit ? '<span class="now-sport__unit">' + escapeHtml(s.heroUnit) + '</span>' : '') +
-					  '</div>'
-					: '';
-
-				entries.push({
-					href: s.href || '/sports',
-					dateLabel: s.dateLabel,
-					dateTime: s.dateTime,
-					sortTime: getSortTime(s),
-					leftHtml: leftHtml,
-					visualHtml: visualHtml,
-				});
-			}
-
-			// 2. Memo: unified left text + subtle quote line + right square photo
-			if (data.memo) {
-				const m = data.memo;
-				const leftHtml =
-					'<div class="now-entry__main">' +
-						'<span class="now-eyebrow">碎语</span>' +
-						'<p class="now-memo__text">' + escapeHtml(m.text) + '</p>' +
-					'</div>';
-
-				const visualHtml = m.imageUrl
-					? '<span class="now-memo__thumb">' +
-						'<img src="' +
-						escapeHtml(m.imageUrl) +
-						'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentElement.style.display=\'none\';" />' +
-					  '</span>'
-					: '';
-
-				entries.push({
-					href: m.href || '/shuoshuo',
-					dateLabel: m.dateLabel,
-					dateTime: m.dateTime,
-					sortTime: getSortTime(m),
-					leftHtml: leftHtml,
-					visualHtml: visualHtml,
-				});
-			}
-
-			// 3. Media: unified left text + right upright poster
-			const mainMedia = data.media || data.watch || data.book;
-			if (mainMedia) {
-				const statusText = (mainMedia.statusLabel || '') + (mainMedia.kindLabel || '');
-				const starsHtml = mainMedia.starsCount
-					? '<span class="now-eyebrow__sep" aria-hidden="true">·</span>' + renderStars(mainMedia.starsCount)
-					: '';
-
-				const leftHtml =
-					'<div class="now-entry__main">' +
-						'<span class="now-eyebrow">' +
-							'<span>' + escapeHtml(statusText || '书影音') + '</span>' +
-							starsHtml +
-						'</span>' +
-						'<span class="now-serif-title now-ellipsis">' + escapeHtml(mainMedia.title) + '</span>' +
-					'</div>';
-
-				const fallbackChar = escapeHtml(Array.from(mainMedia.title || '影')[0] || '影');
-				const visualHtml = mainMedia.coverUrl
-					? '<span class="now-media__poster">' +
-						'<span class="now-media__char" aria-hidden="true">' + fallbackChar + '</span>' +
-						'<img src="' +
-						escapeHtml(mainMedia.coverUrl) +
-						'" alt="' +
-						escapeHtml(mainMedia.title) +
-						'" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'; this.parentElement.classList.add(\'is-fallback\');" />' +
-					  '</span>'
-					: '<span class="now-media__poster is-fallback">' +
-						'<span class="now-media__char" aria-hidden="true">' + fallbackChar + '</span>' +
-					  '</span>';
-
-				entries.push({
-					href: mainMedia.href || '/media',
-					dateLabel: mainMedia.dateLabel,
-					dateTime: mainMedia.dateTime,
-					sortTime: getSortTime(mainMedia),
-					leftHtml: leftHtml,
-					visualHtml: visualHtml,
-				});
-			}
-
-			// 4. Travel: unified left text with dotted city route + right city count stamp
-			if (data.travel) {
-				const t = data.travel;
-				const places = String(t.placesLabel || '')
-					.split(/\s*·\s*/)
-					.map(function (p) {
-						return p.trim();
+			const routeHtml = places.length >= 2
+				? places
+					.slice(0, 3)
+					.map((city, i) => {
+						const cityEl = '<span class="now-serif-title now-travel__city">' + escapeHtml(city) + '</span>';
+						return i === 0 ? cityEl : '<span class="now-travel__dash" aria-hidden="true"></span>' + cityEl;
 					})
-					.filter(Boolean);
+					.join('')
+				: '<span class="now-serif-title now-travel__city">' + escapeHtml(t.placesLabel || '旅行足迹') + '</span>';
 
-				let routeHtml = '';
-				if (places.length >= 2) {
-					routeHtml = places
-						.slice(0, 3)
-						.map(function (city, i) {
-							const cityEl = '<span class="now-serif-title now-travel__city">' + escapeHtml(city) + '</span>';
-							return i === 0
-								? cityEl
-								: '<span class="now-travel__dash" aria-hidden="true"></span>' + cityEl;
-						})
-						.join('');
-				} else {
-					routeHtml = '<span class="now-serif-title now-travel__city">' + escapeHtml(t.placesLabel || '旅行足迹') + '</span>';
-				}
+			const eyebrowNote = t.articleTitle
+				? '<span class="now-eyebrow__sep" aria-hidden="true">·</span><span class="now-eyebrow__trunc">《' + escapeHtml(t.articleTitle) + '》</span>'
+				: '';
 
-				const eyebrowNote = t.articleTitle
-					? '<span class="now-eyebrow__sep" aria-hidden="true">·</span><span class="now-eyebrow__trunc">《' + escapeHtml(t.articleTitle) + '》</span>'
-					: '';
+			const leftHtml =
+				'<div class="now-entry__main">' +
+					'<span class="now-eyebrow"><span>旅行</span>' + eyebrowNote + '</span>' +
+					'<div class="now-travel__route">' + routeHtml + '</div>' +
+				'</div>';
 
-				const leftHtml =
-					'<div class="now-entry__main">' +
-						'<span class="now-eyebrow"><span>旅行</span>' + eyebrowNote + '</span>' +
-						'<div class="now-travel__route">' + routeHtml + '</div>' +
-					'</div>';
+			const visualHtml = t.totalCities
+				? '<div class="now-travel__stamp">' +
+					'<span class="now-travel__count">' + escapeHtml(String(t.totalCities)) + '</span>' +
+					'<span class="now-travel__unit">城</span>' +
+				  '</div>'
+				: '';
 
-				const visualHtml = t.totalCities
-					? '<div class="now-travel__stamp">' +
-						'<span class="now-travel__count">' + escapeHtml(String(t.totalCities)) + '</span>' +
-						'<span class="now-travel__unit">城</span>' +
-					  '</div>'
-					: '';
-
-				entries.push({
-					href: t.href || '/travel',
-					dateLabel: t.dateLabel,
-					dateTime: t.dateTime,
-					sortTime: getSortTime(t),
-					leftHtml: leftHtml,
-					visualHtml: visualHtml,
-				});
-			}
-
-			// 5. Photography: unified left text + right 2-frame darkroom contact strip
-			if (data.photo && data.photo.thumbs && data.photo.thumbs.length > 0) {
-				const p = data.photo;
-				const count = Number(p.sameDayCount) || p.thumbs.length;
-				const eyebrowParts = ['摄影', p.model].filter(Boolean).join(' · ');
-
-				const leftHtml =
-					'<div class="now-entry__main">' +
-						'<span class="now-eyebrow">' + escapeHtml(eyebrowParts) + '</span>' +
-						'<span class="now-serif-title">新拍 ' + escapeHtml(String(count)) + ' 张照片</span>' +
-					'</div>';
-
-				const thumbsHtml = p.thumbs
-					.slice(0, 2)
-					.map(function (src) {
-						return (
-							'<span class="now-photo__frame">' +
-								'<img src="' +
-								escapeHtml(src) +
-								'" alt="" loading="lazy" decoding="async" onerror="this.parentElement.style.display=\'none\';" />' +
-							'</span>'
-						);
-					})
-					.join('');
-
-				const visualHtml = '<div class="now-photo__strip">' + thumbsHtml + '</div>';
-
-				entries.push({
-					href: p.href || '/photography',
-					dateLabel: p.dateLabel,
-					dateTime: p.dateTime,
-					sortTime: getSortTime(p),
-					leftHtml: leftHtml,
-					visualHtml: visualHtml,
-				});
-			}
-
-			entries.sort(function (a, b) {
-				return b.sortTime - a.sortTime;
+			entries.push({
+				href: t.href || '/travel',
+				dateLabel: t.dateLabel,
+				dateTime: t.dateTime,
+				sortTime: getSortTime(t),
+				leftHtml,
+				visualHtml,
 			});
-			return entries;
 		}
 
-		function loadSnapshot() {
-			if (snapshotCache) return Promise.resolve(snapshotCache);
-			if (snapshotPromise) return snapshotPromise;
-			snapshotPromise = fetch('/recent-snapshot.json')
-				.then(function (res) {
-					if (!res.ok) throw new Error('HTTP ' + res.status);
-					return res.json();
-				})
-				.then(function (data) {
-					snapshotCache = data;
-					return data;
-				})
-				.catch(function () {
-					snapshotPromise = null;
-					return null;
-				});
-			return snapshotPromise;
-		}
+		if (data.photo && data.photo.thumbs && data.photo.thumbs.length > 0) {
+			const p = data.photo;
+			const count = Number(p.sameDayCount) || p.thumbs.length;
+			const eyebrowParts = ['摄影', p.model].filter(Boolean).join(' · ');
 
-		function renderSnapshot(data, bodyEl) {
-			if (!data) {
-				bodyEl.innerHTML = '<p class="now-modal-state">暂时无法加载近况数据。</p>';
-				return;
-			}
+			const leftHtml =
+				'<div class="now-entry__main">' +
+					'<span class="now-eyebrow">' + escapeHtml(eyebrowParts) + '</span>' +
+					'<span class="now-serif-title">新拍 ' + escapeHtml(String(count)) + ' 张照片</span>' +
+				'</div>';
 
-			const entries = buildTimelineEntries(data);
-			if (entries.length === 0) {
-				bodyEl.innerHTML = '<p class="now-modal-state">暂无近况记录。</p>';
-				return;
-			}
-
-			const latestYear = extractYear(entries[0].dateLabel) || extractYear(data.updatedAt);
-
-			const itemsHtml = entries
-				.map(function (entry, idx) {
-					const isFirst = idx === 0;
-					const isLast = idx === entries.length - 1;
-					const axisDate = formatAxisDate(entry.dateLabel, latestYear);
-
-					return (
-						'<li class="now-timeline__item">' +
-							'<a href="' +
-							escapeHtml(entry.href) +
-							'" class="now-entry' +
-							(isFirst ? ' is-latest' : '') +
-							(isLast ? ' is-last' : '') +
-							'">' +
-								'<time class="now-entry__date" datetime="' +
-								escapeHtml(entry.dateTime) +
-								'" title="' +
-								escapeHtml(entry.dateLabel) +
-								'">' +
-								escapeHtml(axisDate) +
-								'</time>' +
-								'<span class="now-entry__axis" aria-hidden="true">' +
-									(!isFirst ? '<span class="now-entry__rail now-entry__rail--top"></span>' : '') +
-									(!isLast ? '<span class="now-entry__rail now-entry__rail--bottom"></span>' : '') +
-									'<span class="now-entry__node"></span>' +
-								'</span>' +
-								'<span class="now-entry__band">' +
-									entry.leftHtml +
-									'<span class="now-entry__visual">' +
-										entry.visualHtml +
-										'<span class="now-entry__arrow" aria-hidden="true">↗</span>' +
-									'</span>' +
-								'</span>' +
-							'</a>' +
-						'</li>'
-					);
-				})
+			const thumbsHtml = p.thumbs
+				.slice(0, 2)
+				.map((src: string) => (
+					'<span class="now-photo__frame">' +
+						'<img src="' +
+						escapeHtml(src) +
+						'" alt="" loading="lazy" decoding="async" onerror="this.parentElement.style.display=\'none\';" />' +
+					'</span>'
+				))
 				.join('');
 
-			bodyEl.innerHTML = '<ol class="now-timeline">' + itemsHtml + '</ol>';
-		}
+			const visualHtml = '<div class="now-photo__strip">' + thumbsHtml + '</div>';
 
-		function initNowModal() {
-			const modal = document.getElementById('now-modal');
-			const trigger = document.getElementById('now-modal-fab');
-			const closeBtn = document.getElementById('close-now-modal');
-			const overlay = modal ? modal.querySelector('[data-now-close]') : null;
-			const bodyEl = document.getElementById('now-modal-body');
-
-			if (!modal || !trigger || !closeBtn || !overlay || !bodyEl) return;
-
-			let lastFocusedEl = null;
-
-			function openModal() {
-				lastFocusedEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-				modal.classList.add('active');
-				modal.setAttribute('aria-hidden', 'false');
-				document.body.style.overflow = 'hidden';
-				closeBtn.focus();
-
-				loadSnapshot().then(function (data) {
-					renderSnapshot(data, bodyEl);
-				});
-			}
-
-			function closeModal() {
-				if (!modal.classList.contains('active')) return;
-				modal.classList.remove('active');
-				modal.setAttribute('aria-hidden', 'true');
-				document.body.style.overflow = '';
-				if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
-					lastFocusedEl.focus();
-				}
-				lastFocusedEl = null;
-			}
-
-			trigger.addEventListener('click', openModal);
-			closeBtn.addEventListener('click', closeModal);
-			overlay.addEventListener('click', closeModal);
-
-			document.addEventListener('keydown', function (e) {
-				if (e.key === 'Escape' && modal.classList.contains('active')) {
-					closeModal();
-				}
+			entries.push({
+				href: p.href || '/photography',
+				dateLabel: p.dateLabel,
+				dateTime: p.dateTime,
+				sortTime: getSortTime(p),
+				leftHtml,
+				visualHtml,
 			});
 		}
 
-		if (document.readyState === 'loading') {
-			document.addEventListener('DOMContentLoaded', initNowModal);
-		} else {
-			initNowModal();
+		entries.sort((a, b) => b.sortTime - a.sortTime);
+		return entries;
+	}
+
+	function loadSnapshot() {
+		if (snapshotCache) return Promise.resolve(snapshotCache);
+		if (snapshotPromise) return snapshotPromise;
+		snapshotPromise = fetch('/recent-snapshot.json')
+			.then((res) => {
+				if (!res.ok) throw new Error('HTTP ' + res.status);
+				return res.json();
+			})
+			.then((data) => {
+				snapshotCache = data;
+				return data;
+			})
+			.catch(() => {
+				snapshotPromise = null;
+				return null;
+			});
+		return snapshotPromise;
+	}
+
+	function renderSnapshot(data: any, bodyEl: HTMLElement) {
+		if (!data) {
+			bodyEl.innerHTML = '<p class="now-modal-state">暂时无法加载近况数据。</p>';
+			return;
 		}
-	})();
+
+		const entries = buildTimelineEntries(data);
+		if (entries.length === 0) {
+			bodyEl.innerHTML = '<p class="now-modal-state">暂无近况记录。</p>';
+			return;
+		}
+
+		const latestYear = extractYear(entries[0].dateLabel) || extractYear(data.updatedAt);
+
+		const itemsHtml = entries
+			.map((entry, idx) => {
+				const isFirst = idx === 0;
+				const isLast = idx === entries.length - 1;
+				const axisDate = formatAxisDate(entry.dateLabel, latestYear);
+
+				return (
+					'<li class="now-timeline__item">' +
+						'<a href="' +
+						escapeHtml(entry.href) +
+						'" class="now-entry' +
+						(isFirst ? ' is-latest' : '') +
+						(isLast ? ' is-last' : '') +
+						'">' +
+							'<time class="now-entry__date" datetime="' +
+							escapeHtml(entry.dateTime) +
+							'" title="' +
+							escapeHtml(entry.dateLabel) +
+							'">' +
+							escapeHtml(axisDate) +
+							'</time>' +
+							'<span class="now-entry__axis" aria-hidden="true">' +
+								(!isFirst ? '<span class="now-entry__rail now-entry__rail--top"></span>' : '') +
+								(!isLast ? '<span class="now-entry__rail now-entry__rail--bottom"></span>' : '') +
+								'<span class="now-entry__node"></span>' +
+							'</span>' +
+							'<span class="now-entry__band">' +
+								entry.leftHtml +
+								'<span class="now-entry__visual">' +
+									entry.visualHtml +
+									'<span class="now-entry__arrow" aria-hidden="true">↗</span>' +
+								'</span>' +
+							'</span>' +
+						'</a>' +
+					'</li>'
+				);
+			})
+			.join('');
+
+		bodyEl.innerHTML = '<ol class="now-timeline">' + itemsHtml + '</ol>';
+	}
+
+	function initNowModal() {
+		const modal = document.getElementById('now-modal');
+		const trigger = document.getElementById('now-modal-fab');
+		const closeBtn = document.getElementById('close-now-modal') as HTMLButtonElement | null;
+		const overlay = modal ? modal.querySelector('[data-now-close]') : null;
+		const bodyEl = document.getElementById('now-modal-body');
+
+		if (!modal || !trigger || !closeBtn || !overlay || !bodyEl) return;
+
+		let lastFocusedEl: HTMLElement | null = null;
+
+		function openModal() {
+			lastFocusedEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+			modal!.classList.add('active');
+			modal!.setAttribute('aria-hidden', 'false');
+			document.body.style.overflow = 'hidden';
+			closeBtn!.focus();
+
+			void loadSnapshot().then((data) => {
+				renderSnapshot(data, bodyEl!);
+			});
+		}
+
+		function closeModal() {
+			if (!modal!.classList.contains('active')) return;
+			modal!.classList.remove('active');
+			modal!.setAttribute('aria-hidden', 'true');
+			document.body.style.overflow = '';
+			if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+				lastFocusedEl.focus();
+			}
+			lastFocusedEl = null;
+		}
+
+		trigger.addEventListener('click', openModal);
+		closeBtn.addEventListener('click', closeModal);
+		overlay.addEventListener('click', closeModal);
+
+		document.addEventListener('keydown', (e) => {
+			if (e.key === 'Escape' && modal.classList.contains('active')) {
+				closeModal();
+			}
+		});
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', initNowModal, { once: true });
+	} else {
+		initNowModal();
+	}
 </script>
 
 <style>

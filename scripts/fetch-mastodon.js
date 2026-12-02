@@ -75,15 +75,25 @@ function readExistingData() {
     }
 }
 
+// Compare numeric Snowflake status IDs safely across digit-length boundaries
+function compareSnowflakeDesc(a, b) {
+    try {
+        const bigA = BigInt(a);
+        const bigB = BigInt(b);
+        return bigB > bigA ? 1 : bigB < bigA ? -1 : 0;
+    } catch {
+        return String(b).localeCompare(String(a));
+    }
+}
+
 // Get latest status ID for incremental updates
 function getLatestStatusId(existingData) {
     if (!Array.isArray(existingData) || existingData.length === 0) {
         return null;
     }
-    // Status IDs are strings that can be compared lexicographically for chronological order
     const ids = existingData.map(item => item.id).filter(Boolean);
     if (ids.length === 0) return null;
-    return ids.sort((a, b) => b.localeCompare(a))[0]; // Get the largest (newest) ID
+    return ids.sort(compareSnowflakeDesc)[0]; // Get the largest (newest) ID
 }
 
 // Fetch account information
@@ -126,7 +136,7 @@ async function fetchStatuses(instance, accountId, existingData) {
             if (maxId) {
                 url += `&max_id=${maxId}`;
             }
-            if (latestId && page === 0) {
+            if (latestId) {
                 url += `&since_id=${latestId}`;
             }
             

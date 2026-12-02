@@ -118,6 +118,9 @@ jobs:
           fi
           git commit -m "chore: stamp blog publish time"
           git push origin HEAD:${{ github.ref_name }}
+      - name: Run unit tests
+        run: npm test
+        working-directory: ${{ env.BUILD_PATH }}
       - name: Build with Astro
         env:
           PUBLIC_UMAMI_WEBSITE_ID: ${{ secrets.PUBLIC_UMAMI_WEBSITE_ID }}
@@ -163,7 +166,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
 
       - name: Install dependencies

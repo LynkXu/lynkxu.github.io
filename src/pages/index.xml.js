@@ -1,12 +1,30 @@
-import { getCollection } from 'astro:content';
 import rss from '@astrojs/rss';
-import { SITE_DESCRIPTION, SITE_TITLE, SITE_AUTHOR } from '../consts';
-import { filterDrafts } from '../utils/drafts';
+import { marked } from 'marked';
+import { SITE_AUTHOR, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import { getBlogPostHref, getPublishedBlogPosts } from '../lib/blog';
 import { toArticleExcerpt } from '../utils/plain-text';
 
+function renderRssHtml(rawBody, siteOrigin) {
+	const preprocessed = String(rawBody || '')
+		.replace(/^import\s+.*$/gm, '')
+		.replace(
+			/^::link-card\{url="([^"]+)"(?:\s*,\s*style="[^"]+")?\}$/gm,
+			(_, url) => `<p><a href="${url}">${url}</a></p>`,
+		);
+
+	const rendered = String(marked.parse(preprocessed, { gfm: true, breaks: false }));
+	if (!siteOrigin) return rendered;
+
+	const origin = String(siteOrigin).replace(/\/+$/, '');
+	return rendered.replace(
+		/\b(href|src)=(["'])(\/(?!\/)[^"']*)\2/gi,
+		(_, attr, quote, relPath) => `${attr}=${quote}${origin}${relPath}${quote}`,
+	);
+}
+
 export async function GET(context) {
-	const posts = filterDrafts(await getCollection('blog'));
-	posts.sort((a, b) => b.data.pubDate - a.data.pubDate);
+	const posts = await getPublishedBlogPosts();
+	const siteOrigin = context.site ? new URL(context.site).origin : 'https://lynkxu.com';
 
 	return rss({
 		title: SITE_TITLE,
@@ -15,10 +33,10 @@ export async function GET(context) {
 		items: posts.map((post) => ({
 			title: post.data.title,
 			author: SITE_AUTHOR,
-			link: `/blog/${post.data.slug ?? post.id}.html`,
+			link: getBlogPostHref(post),
 			pubDate: post.data.pubDate,
 			description: post.data.description || toArticleExcerpt(post.body, 110),
-			content: post.body,
+			content: renderRssHtml(post.body, siteOrigin),
 		})),
 	});
 }
