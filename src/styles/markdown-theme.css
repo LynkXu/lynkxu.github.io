@@ -3,13 +3,12 @@
 @layer base {
   /* Standalone section headings share the theme without styling their widgets. */
   body.reading-surface :is(.r-prose.md-theme, .md-section-heading) {
-    --md-section-gap: clamp(var(--space-xl), 5vw, var(--space-2xl));
-    --md-heading-wash: color-mix(in oklab, var(--r-selection-bg) 58%, var(--r-card-bg, var(--r-bg)));
-    --md-subheading-wash: color-mix(in oklab, var(--r-selection-bg) 32%, var(--r-card-bg, var(--r-bg)));
+    --md-section-gap: clamp(var(--space-lg), 3.5vw, var(--space-xl));
   }
   body.reading-surface .r-prose.md-theme {
     --md-paragraph-gap: var(--space-md);
     --md-block-gap: var(--space-lg);
+    --md-mark-bg: color-mix(in oklab, var(--r-selection-bg) 58%, var(--r-card-bg, var(--r-bg)));
     --r-prose-emphasis: var(--r-link);
     font-size: 1.03rem !important;
     line-height: var(--lh-body) !important;
@@ -20,9 +19,9 @@
 
   body.reading-surface .r-prose.md-theme :is(h1, h2, h3, h4, h5, h6):not(:where(.link-card *)),
   body.reading-surface .r-about__extras > h3.md-section-heading {
-    margin: var(--md-block-gap, var(--space-lg)) 0 var(--space-sm) !important;
+    margin: var(--md-block-gap, var(--space-lg)) 0 var(--space-xs) !important;
     font-weight: 600 !important;
-    line-height: 1.5 !important;
+    line-height: 1.35 !important;
     color: var(--r-ink-strong, var(--r-ink)) !important;
     scroll-margin-top: var(--space-lg);
     text-wrap: pretty;
@@ -34,31 +33,18 @@
     margin: var(--md-section-gap) 0 var(--space-sm) !important;
     font-family: var(--r-font-body) !important;
     font-weight: 600 !important;
-    line-height: 1.5 !important;
+    line-height: 1.35 !important;
     color: var(--r-ink-strong, var(--r-ink)) !important;
   }
   body.reading-surface .r-prose.md-theme h3:not(:where(.link-card *)),
   body.reading-surface .r-about__extras > h3.md-section-heading { font-size: var(--text-lg) !important; }
   body.reading-surface .r-prose.md-theme :is(h4, h5, h6) { font-size: var(--text-md) !important; }
   body.reading-surface .r-prose.md-theme h6 { color: var(--r-ink-soft) !important; }
-  /* Inline decoration clones on wrapped lines; the glyph edge stays on the text axis. */
-  body.reading-surface :is(.r-prose.md-theme, .md-section-heading) .md-heading-label {
-    background: var(--md-heading-wash);
-    box-shadow: var(--space-2xs) 0 var(--md-heading-wash), calc(-1 * var(--space-2xs)) 0 var(--md-heading-wash);
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
-    padding-block: 0.04em;
-  }
-  body.reading-surface .r-prose.md-theme h3,
-  body.reading-surface .r-about__extras > h3.md-section-heading {
-    --md-heading-wash: var(--md-subheading-wash);
-  }
-  body.reading-surface .r-prose.md-theme .md-heading-label :is(a, code) {
+  body.reading-surface .r-prose.md-theme :is(h1, h2, h3, h4, h5, h6) :is(a, code) {
     color: inherit !important;
-    background: transparent;
   }
   body.reading-surface .r-prose.md-theme :is(h1, h2, h3, h4, h5, h6) + :is(h2, h3, h4, h5, h6) {
-    margin-top: var(--space-md) !important;
+    margin-top: var(--space-sm) !important;
   }
   body.reading-surface .r-prose.md-theme :is(p, ul, ol):not(:where(.link-card *)) {
     margin: 0 0 var(--md-paragraph-gap) !important;
@@ -80,14 +66,14 @@
     font-weight: 600 !important;
   }
   body.reading-surface .r-prose.md-theme del { color: var(--r-ink-soft); }
-  body.reading-surface .r-prose.md-theme mark { background: var(--md-heading-wash); color: inherit; }
+  body.reading-surface .r-prose.md-theme mark { background: var(--md-mark-bg); color: inherit; }
   body.reading-surface .r-prose.md-theme a:focus-visible,
   body.reading-surface .r-prose.md-theme summary:focus-visible {
     outline: 2px solid var(--link-color);
     outline-offset: var(--space-2xs);
   }
   body.reading-surface .r-prose.md-theme blockquote {
-    margin: var(--md-block-gap) 0 !important;
+    margin: var(--md-paragraph-gap) 0 !important;
     padding: 0 var(--space-md) !important;
     border-left: 2px solid var(--r-rule) !important;
     color: var(--r-ink-soft) !important;
@@ -161,7 +147,7 @@
     text-align: center;
     line-height: 1.6;
   }
-  body.reading-surface .r-prose.md-theme hr { margin-block: var(--md-section-gap); }
+  body.reading-surface .r-prose.md-theme hr { margin-block: var(--md-block-gap); }
   body.reading-surface .r-prose.md-theme details { border-block: 1px solid var(--r-rule); padding-block: var(--space-sm); }
   body.reading-surface .r-prose.md-theme summary { cursor: pointer; font-weight: 500; }
   body.reading-surface .r-prose.md-theme details[open] summary { margin-bottom: var(--space-sm); }
@@ -173,7 +159,6 @@
     body.reading-surface .r-prose.md-theme .copy-btn { min-width: 44px; min-height: 44px; }
   }
   @media print {
-    body.reading-surface :is(.r-prose.md-theme, .md-section-heading) .md-heading-label { background: none; box-shadow: none; }
     body.reading-surface .r-prose.md-theme .copy-btn { display: none; }
     body.reading-surface .r-prose.md-theme pre { white-space: pre-wrap !important; overflow-wrap: anywhere; }
   }

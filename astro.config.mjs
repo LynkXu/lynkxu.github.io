@@ -1,6 +1,5 @@
 // @ts-check
 import mdx from '@astrojs/mdx';
-import rehypeHeadingLabel from './src/plugins/rehype-heading-label.mjs';
 import rehypeLinkCard from './src/plugins/rehype-link-card.mjs';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
@@ -20,7 +19,7 @@ export default defineConfig({
 	},
 
 	markdown: {
-		rehypePlugins: [rehypeHeadingLabel, rehypeLinkCard],
+		rehypePlugins: [rehypeLinkCard],
 		shikiConfig: {
 			themes: {
 				light: 'github-light',

@@ -783,9 +783,9 @@ body.reading-surface .post-content blockquote p:last-child {
 /* Markdown reading rhythm is shared by articles and About, while memos and
    embedded cards retain their own density. */
 body.reading-surface :is(.r-article .r-prose, .r-about__prose, .r-about__extras) {
-  --r-prose-section-space: var(--r-space-xl);
-  --r-prose-paragraph-space: 1em;
-  --r-prose-block-space: var(--r-space-lg);
+  --r-prose-section-space: clamp(var(--space-lg), 3.5vw, var(--space-xl));
+  --r-prose-paragraph-space: var(--space-md);
+  --r-prose-block-space: var(--space-lg);
   --r-prose-emphasis: var(--r-link);
   line-height: 1.82 !important;
 }
@@ -793,14 +793,18 @@ body.reading-surface :is(.r-article .r-prose, .r-about__prose, .r-about__extras)
 body.reading-surface :is(.r-article .r-prose, .r-about__prose) > h2,
 body.reading-surface .r-about__extras > h2.r-prose-section-title {
   position: relative;
-  margin: var(--r-prose-section-space) 0 var(--r-space-sm) !important;
-  line-height: var(--r-lh-tight);
+  margin: var(--r-prose-section-space) 0 var(--space-sm) !important;
+  line-height: 1.35;
 }
 
 body.reading-surface :is(.r-article .r-prose, .r-about__prose) > :is(h3, h4, h5, h6),
 body.reading-surface .r-about__extras > h3.r-prose-section-title {
-  margin: var(--r-space-lg) 0 var(--r-space-sm) !important;
-  line-height: var(--r-lh-tight);
+  margin: var(--r-prose-block-space) 0 var(--space-xs) !important;
+  line-height: 1.35;
+}
+
+body.reading-surface :is(.r-article .r-prose, .r-about__prose) > :is(h1, h2, h3, h4, h5, h6) + :is(h2, h3, h4, h5, h6) {
+  margin-top: var(--space-sm) !important;
 }
 
 body.reading-surface :is(.r-article .r-prose, .r-about__prose) > :is(p, ul, ol) {
@@ -813,7 +817,7 @@ body.reading-surface :is(.r-article .r-prose, .r-about__prose) > blockquote :is(
 }
 
 body.reading-surface :is(.r-article .r-prose, .r-about__prose) > :is(ul, ol) li + li {
-  margin-top: var(--r-space-xs);
+  margin-top: var(--space-2xs);
 }
 
 body.reading-surface :is(.r-article .r-prose, .r-about__prose) > :is(ul, ol) li > :is(p, ul, ol) {
@@ -834,7 +838,7 @@ body.reading-surface :is(.r-article .r-prose, .r-about__prose) > :is(p, ul, ol, 
 }
 
 body.reading-surface :is(.r-article .r-prose, .r-about__prose) > blockquote {
-  margin: var(--r-prose-block-space) 0 !important;
+  margin: var(--space-md) 0 !important;
   border-left-color: color-mix(in oklab, var(--r-prose-emphasis) 55%, transparent) !important;
   padding-inline-start: var(--r-space-md) !important;
   opacity: 1;
@@ -865,7 +869,7 @@ body.reading-surface :is(.r-article .r-prose, .r-about__prose) > :last-child {
 
 @media (max-width: 640px) {
   body.reading-surface :is(.r-article .r-prose, .r-about__prose, .r-about__extras) {
-    --r-prose-section-space: var(--r-space-lg);
+    --r-prose-section-space: var(--space-lg);
   }
 }
 
