@@ -1,14 +1,14 @@
 {
-  "date": "2026-12-01",
+  "date": "2026-12-02",
   "isFallback": false,
   "image": "/home-cover/daily.webp",
   "width": 1400,
-  "height": 545,
+  "height": 933,
   "position": "center 48%",
-  "filename": "Lago del Rey, Alemania, 2019-05-17, DD 53-57 PAN.jpg",
-  "description": "Königssee, Germany",
-  "author": "Diego Delso",
+  "filename": "White-lipped tree frog (Nyctimystes infrafrenatus) Daintree.jpg",
+  "description": "White-lipped tree frog (Sandyrana infrafrenata), Daintree rainforest, Queensland, Australia",
+  "author": "Charles J. Sharp",
   "license": "CC BY-SA 4.0",
   "sourceName": "Wikimedia POTD",
-  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lago_del_Rey,_Alemania,_2019-05-17,_DD_53-57_PAN.jpg"
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:White-lipped_tree_frog_(Nyctimystes_infrafrenatus)_Daintree.jpg"
 }
