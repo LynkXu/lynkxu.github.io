@@ -1,5 +1,16 @@
 [
   {
+    "url": "https://lynkxu.com/blog/2026-12-02-talk-to-heal.html/",
+    "postId": "2026-12-02-talk-to-heal",
+    "title": "话疗",
+    "sourcePath": "src/content/blog/2026-12-02-talk-to-heal/2026-12-02-talk-to-heal.md",
+    "tootId": "117714420500101829",
+    "tootUrl": "https://mastodon.social/@lynkxu/117714420500101829",
+    "visibility": "public",
+    "commit": "756c3cedc5c2c57b423360b2d89e7361ffb99d2a",
+    "publishedAt": "2026-12-02T02:45:12.165Z"
+  },
+  {
     "url": "https://lynkxu.com/blog/2026-09-18-proxy-ai-rule.html/",
     "postId": "2026-09-18-proxy-ai-rule",
     "title": "解决代理访问 AI 时异常流量问题",
