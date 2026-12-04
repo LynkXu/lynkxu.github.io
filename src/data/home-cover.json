@@ -1,14 +1,12 @@
 {
-  "date": "2026-12-04",
-  "isFallback": false,
-  "image": "/home-cover/daily.webp",
-  "width": 1400,
-  "height": 788,
-  "position": "center 48%",
-  "filename": "Norderney, Tonnenleger \"Norden\" -- 2025 -- 9137.jpg",
-  "description": "Buoy tender ”Norden” laying out or retrieving buoys off the coast, Norderney, Lower Saxony, Germany",
-  "author": "Dietmar Rabich",
-  "license": "CC BY-SA 4.0",
-  "sourceName": "Wikimedia POTD",
-  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Norderney,_Tonnenleger_%22Norden%22_--_2025_--_9137.jpg"
+  "date": "2026-12-05",
+  "isFallback": true,
+  "fallbackReason": "Non-landscape or low-res image (2463x2480, aspect=0.99)",
+  "image": "/home-cover/fallback.webp",
+  "position": "center 45%",
+  "description": "晨雾笼罩的层叠青山",
+  "author": "Inggrid Koe",
+  "license": "Unsplash License",
+  "sourceName": "Unsplash",
+  "sourceUrl": "https://unsplash.com/photos/misty-mountains-inggrid-koe"
 }
