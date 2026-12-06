@@ -49,36 +49,41 @@ const mapId = id || `race-map-${Math.random().toString(36).slice(2, 9)}`;
 
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-    const positron = L.tileLayer(
-      'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-      {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    const addOsmFallback = () => {
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 19,
-      }
-    );
-    let fallbackAdded = false;
-    positron.on('tileerror', function () {
-      if (!fallbackAdded) {
-        map.removeLayer(positron);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-          maxZoom: 19,
-        }).addTo(map);
-        fallbackAdded = true;
-      }
-    });
-    positron.addTo(map);
+      }).addTo(map);
+    };
 
-    // Small, high-contrast dots keep the basemap readable.
+    if (typeof L.maplibreGL === 'function') {
+      try {
+        L.maplibreGL({
+          style: 'https://tiles.openfreemap.org/styles/positron',
+          attribution: '&copy; <a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        }).addTo(map);
+      } catch {
+        addOsmFallback();
+      }
+    } else {
+      addOsmFallback();
+    }
+
+    // Editorial paper teardrop pins keep race locations legible on muted basemaps.
+    const pinSvg =
+      '<svg class="race-marker-pin" width="22" height="28" viewBox="0 0 22 28" aria-hidden="true">' +
+      '<path d="M11 1.5C5.75 1.5 1.5 5.75 1.5 11c0 6.5 9.5 15.2 9.5 15.2S20.5 17.5 20.5 11C20.5 5.75 16.25 1.5 11 1.5Z" />' +
+      '<circle cx="11" cy="11" r="3.1" />' +
+      '</svg>';
     const markers = [];
     mapRaces.forEach((race) => {
       const popupHtml = `<b>${race.name}</b><br><small>${race.date}${race.time ? ' · ' + race.time : ''}</small>`;
       const icon = L.divIcon({
         className: 'race-marker-icon',
-        html: '<span class="race-marker-dot"></span>',
-        iconSize: [24, 24],
-        iconAnchor: [12, 12],
-        popupAnchor: [0, -12],
+        html: pinSvg,
+        iconSize: [22, 28],
+        iconAnchor: [11, 26],
+        popupAnchor: [0, -24],
       });
       const marker = L.marker([race.lat, race.lng], {
         icon, title: race.name, alt: `${race.location} · ${race.name}`,
@@ -95,19 +100,28 @@ const mapId = id || `race-map-${Math.random().toString(36).slice(2, 9)}`;
     window.addEventListener('resize', () => map.invalidateSize());
   }
 
-  if (typeof L !== 'undefined') {
+  function tryInit(allowFallback = false) {
+    if (typeof L === 'undefined') return;
+    if (!allowFallback && typeof L.maplibreGL !== 'function') return;
+    doInit();
+  }
+
+  if (typeof L !== 'undefined' && typeof L.maplibreGL === 'function') {
     doInit();
   } else {
-    const script = document.querySelector('script[src*="leaflet.js"]');
-    if (script) {
-      script.addEventListener('load', doInit);
+    const pluginScript = document.querySelector('script[src*="leaflet-maplibre-gl.js"]');
+    const leafletScript = document.querySelector('script[src*="leaflet.js"]');
+    if (pluginScript) {
+      pluginScript.addEventListener('load', () => tryInit(true), { once: true });
+      pluginScript.addEventListener('error', () => tryInit(true), { once: true });
+    } else if (leafletScript) {
+      leafletScript.addEventListener('load', () => tryInit(true), { once: true });
     }
+    window.addEventListener('load', () => tryInit(true), { once: true });
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      if (typeof L !== 'undefined') doInit();
-    });
+    document.addEventListener('DOMContentLoaded', () => tryInit(false), { once: true });
   }
 })();
 </script>
@@ -127,37 +141,48 @@ const mapId = id || `race-map-${Math.random().toString(36).slice(2, 9)}`;
     background: var(--code-background-color);
   }
 
+  :global([data-theme="dark"]) .race-map-container :global(.leaflet-gl-layer),
   :global([data-theme="dark"]) .race-map-container :global(.leaflet-tile-pane) {
-    filter: invert(0.9) hue-rotate(180deg) brightness(1.1) contrast(0.9);
+    filter: invert(0.9) hue-rotate(180deg) brightness(1.05) contrast(0.92);
   }
 
   /* Marker contrast is independent of the basemap, including its dark-mode filter. */
   :global(.race-marker-icon) {
-    --marker-color: var(--accent-color);
+    --marker-fill: oklch(0.54 0.13 28);
     display: grid;
     place-items: center;
     background: transparent;
     border: none;
   }
 
-  :global(.race-marker-dot) {
-    width: var(--space-md);
-    height: var(--space-md);
-    box-sizing: border-box;
-    background: var(--marker-color);
-    border-radius: 50%;
-    border: 2px solid var(--paper-card-bg);
-    box-shadow: 0 0 0 1px var(--marker-color), 0 1px 3px rgb(0 0 0 / 0.12);
+  :global([data-theme="dark"] .race-marker-icon) {
+    --marker-fill: oklch(0.68 0.13 30);
+  }
+
+  :global(.race-marker-pin) {
+    display: block;
+    overflow: visible;
+    filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.2));
     transition: translate 0.2s ease;
   }
 
-  :global(.race-marker-icon:hover .race-marker-dot),
-  :global(.race-marker-icon:focus-visible .race-marker-dot) {
-    translate: 0 -1px;
+  :global(.race-marker-pin path) {
+    fill: var(--marker-fill);
+    stroke: var(--paper-card-bg);
+    stroke-width: 2;
+  }
+
+  :global(.race-marker-pin circle) {
+    fill: var(--paper-card-bg);
+  }
+
+  :global(.race-marker-icon:hover .race-marker-pin),
+  :global(.race-marker-icon:focus-visible .race-marker-pin) {
+    translate: 0 -2px;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    :global(.race-marker-dot) { transition: none; }
+    :global(.race-marker-pin) { transition: none; }
   }
 
   @media (max-width: 768px) {

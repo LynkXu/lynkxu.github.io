@@ -39,7 +39,7 @@ const description = '旅行足迹';
 <ReadingShell title={title} description={description} wide className="travel-layout">
   <link rel="dns-prefetch" href="https://unpkg.com" slot="head" />
   <link rel="preconnect" href="https://unpkg.com" crossorigin="" slot="head" />
-  <link rel="preconnect" href="https://a.basemaps.cartocdn.com" crossorigin="" slot="head" />
+  <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin="" slot="head" />
   <link
     rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -47,10 +47,30 @@ const description = '旅行足迹';
     crossorigin=""
     slot="head"
   />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
+    crossorigin=""
+    slot="head"
+  />
   <script
     is:inline
     src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+    defer
+    slot="head"
+  ></script>
+  <script
+    is:inline
+    src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"
+    crossorigin=""
+    defer
+    slot="head"
+  ></script>
+  <script
+    is:inline
+    src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"
     crossorigin=""
     defer
     slot="head"
@@ -509,8 +529,49 @@ const description = '旅行足迹';
       border-top-color: var(--content-bg);
     }
 
+    :global([data-theme='dark'] .leaflet-gl-layer),
     :global([data-theme='dark'] .leaflet-tile-pane) {
-      filter: brightness(0.72) saturate(0.65) contrast(1.06);
+      filter: invert(0.9) hue-rotate(180deg) brightness(1.05) contrast(0.92);
+    }
+
+    :global(.travel-marker-icon) {
+      --marker-fill: oklch(0.54 0.13 28);
+      display: grid;
+      place-items: center;
+      background: transparent;
+      border: none;
+    }
+
+    :global([data-theme='dark'] .travel-marker-icon) {
+      --marker-fill: oklch(0.68 0.13 30);
+    }
+
+    :global(.travel-marker-pin) {
+      display: block;
+      overflow: visible;
+      filter: drop-shadow(0 1.5px 2.5px rgb(0 0 0 / 0.2));
+      transition: translate 0.2s ease;
+    }
+
+    :global(.travel-marker-pin path) {
+      fill: var(--marker-fill);
+      stroke: var(--paper-card-bg);
+      stroke-width: 2;
+    }
+
+    :global(.travel-marker-pin circle) {
+      fill: var(--paper-card-bg);
+    }
+
+    :global(.travel-marker-icon:hover .travel-marker-pin),
+    :global(.travel-marker-icon:focus-visible .travel-marker-pin) {
+      translate: 0 -2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :global(.travel-marker-pin) {
+        transition: none;
+      }
     }
 
     :global([data-theme='dark'] .leaflet-bar a),
@@ -614,21 +675,25 @@ const description = '旅行足迹';
         attributionControl: true,
       });
 
-      const voyager = Leaflet.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-        maxZoom: 19,
-      });
-      let tileFallbackAdded = false;
-      voyager.on('tileerror', () => {
-        if (tileFallbackAdded) return;
-        map.removeLayer(voyager);
-        Leaflet.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      const addOsmFallback = () => {
+        Leaflet.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
           maxZoom: 19,
         }).addTo(map);
-        tileFallbackAdded = true;
-      });
-      voyager.addTo(map);
+      };
+
+      if (typeof Leaflet.maplibreGL === 'function') {
+        try {
+          Leaflet.maplibreGL({
+            style: 'https://tiles.openfreemap.org/styles/positron',
+            attribution: '&copy; <a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+          }).addTo(map);
+        } catch {
+          addOsmFallback();
+        }
+      } else {
+        addOsmFallback();
+      }
       Leaflet.control.scale({ imperial: false, maxWidth: 96 }).addTo(map);
 
       let activeBoundary: any = null;
@@ -638,7 +703,7 @@ const description = '旅行足迹';
       const lngs = places.map((place) => place.lng);
       const browseTipOptions = {
         direction: 'top',
-        offset: [0, -8],
+        offset: [0, -22],
         className: 'travel-map-tip',
         opacity: 1,
       };
@@ -647,16 +712,27 @@ const description = '旅行足迹';
         if (articleCount < 1) return;
         marker.bindTooltip(`${place.name} · ${articleCount} 篇`, browseTipOptions);
       };
+      const createPinIcon = (emphasized: boolean) => {
+        const width = emphasized ? 20 : 17;
+        const height = emphasized ? 26 : 22;
+        return Leaflet.divIcon({
+          className: 'travel-marker-icon',
+          html:
+            `<svg class="travel-marker-pin" width="${width}" height="${height}" viewBox="0 0 22 28" aria-hidden="true">` +
+            '<path d="M11 1.5C5.75 1.5 1.5 5.75 1.5 11c0 6.5 9.5 15.2 9.5 15.2S20.5 17.5 20.5 11C20.5 5.75 16.25 1.5 11 1.5Z" />' +
+            '<circle cx="11" cy="11" r="3.1" />' +
+            '</svg>',
+          iconSize: [width, height],
+          iconAnchor: [width / 2, height - 1.5],
+        });
+      };
       const markers = places.map((place, index) => {
         const isHome = place.status === 'living' || place.status === 'hometown';
         const hasArticles = (place.articleCount ?? 0) > 0;
-        const marker = Leaflet.circleMarker([place.lat, getFittedLng(place.lng, lngs)], {
-          radius: isHome ? 6 : hasArticles ? 5.2 : 4.5,
-          color: accent,
-          weight: isHome ? 2 : hasArticles ? 1.7 : 1.4,
-          opacity: 0.9,
-          fillColor: accent,
-          fillOpacity: isHome ? 0.38 : hasArticles ? 0.32 : 0.22,
+        const marker = Leaflet.marker([place.lat, getFittedLng(place.lng, lngs)], {
+          icon: createPinIcon(isHome || hasArticles),
+          title: place.name,
+          alt: place.name,
         }).addTo(map);
         bindBrowseTip(marker, place);
         marker.on('click', () => void selectPlace(index));
@@ -719,7 +795,7 @@ const description = '旅行足迹';
         markers[index]?.unbindTooltip().bindTooltip(getSelectionLabel(place.name, place.date, place.articleCount), {
           permanent: true,
           direction: 'top',
-          offset: [0, -10],
+          offset: [0, -24],
           className: 'travel-map-tip',
           opacity: 1,
         }).openTooltip();
@@ -860,10 +936,15 @@ const description = '旅行足迹';
       requestAnimationFrame(() => fitWorld());
     };
 
-    const leafletScript = document.querySelector<HTMLScriptElement>('script[src*="leaflet.js"]');
-    if ((window as typeof window & { L?: any }).L) {
+    const mapPluginScript =
+      document.querySelector<HTMLScriptElement>('script[src*="leaflet-maplibre-gl.js"]') ||
+      document.querySelector<HTMLScriptElement>('script[src*="leaflet.js"]');
+    const leafletGlobal = (window as typeof window & { L?: any }).L;
+    if (leafletGlobal && typeof leafletGlobal.maplibreGL === 'function') {
       initializeTravelMap();
-    } else {
-      leafletScript?.addEventListener('load', initializeTravelMap, { once: true });
+    } else if (mapPluginScript) {
+      mapPluginScript.addEventListener('load', initializeTravelMap, { once: true });
+    } else if (leafletGlobal) {
+      initializeTravelMap();
     }
   </script>
