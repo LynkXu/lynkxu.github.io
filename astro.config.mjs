@@ -9,6 +9,7 @@ import { defineConfig, sharpImageService } from 'astro/config';
 import rehypeCodeBlocks from './src/plugins/rehype-code-blocks.mjs';
 import rehypeLinkCard from './src/plugins/rehype-link-card.mjs';
 import rehypeLocalImages from './src/plugins/rehype-local-images.mjs';
+import rehypeTables from './src/plugins/rehype-tables.mjs';
 
 // Convert `<slug>.html/index.html` directories into standalone `<slug>.html` files
 // so `.html` routes serve 200 OK directly without 301 trailing-slash redirects.
@@ -72,13 +73,13 @@ export default defineConfig({
 	},
 
 	markdown: {
-		rehypePlugins: [rehypeLinkCard, rehypeLocalImages, rehypeCodeBlocks],
+		rehypePlugins: [rehypeLinkCard, rehypeLocalImages, rehypeCodeBlocks, rehypeTables],
 		shikiConfig: {
 			themes: {
 				light: 'github-light',
-				dark: 'material-theme-darker',
+				dark: 'github-dark-dimmed',
 			},
-			wrap: true,
+			wrap: false,
 		},
 	},
 	vite: {
