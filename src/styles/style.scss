@@ -238,10 +238,10 @@ body {
   /*
     减轻“看起来像加粗”的观感：
     - 明确正文用常规字重
-    - 禁止浏览器合成粗体/斜体（避免 fallback 字体缺字重时被“合成加粗”）
+    - 仅允许合成斜体（中文衬线字体无独立斜体字形，需保留 Markdown *em* 表现），仍禁止合成粗体
     - macOS 下全局使用更轻的抗锯齿方式
   */
-  font-synthesis: none;
+  font-synthesis: style;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
@@ -437,7 +437,7 @@ textarea:focus-visible {
   }
 }
 
-pre,
+pre:not(.md-theme pre),
 .highlight {
   overflow: auto;
   margin: 20px 0;
@@ -455,7 +455,7 @@ code {
   font-family: var(--code-font);
 }
 
-code {
+code:not(.md-theme code) {
   padding: 0.12em 0.35em;
   margin: 0 0.1em;
   background-color: var(--code-background-color);
@@ -467,7 +467,7 @@ code {
   border: none;
 }
 
-pre {
+pre:not(.md-theme pre) {
   padding: 10px;
 }
 
@@ -481,8 +481,8 @@ pre code {
   border: none;
 }
 
-/* 优化正文中链接包含代码块的样式（用于延伸阅读/引用文章标题） */
-.post-content a code {
+/* 优化正文中链接包含代码块的样式（非 md-theme 历史容器；md-theme 由 markdown-theme.css 统一管理） */
+.post-content:not(.md-theme) a code {
   font-family: var(--code-font);
   background: rgba(0, 0, 0, 0.04);
   color: inherit;
@@ -493,23 +493,23 @@ pre code {
   transition: all 0.2s ease;
 }
 
-.post-content a:hover code {
+.post-content:not(.md-theme) a:hover code {
   background: rgba(0, 0, 0, 0.08);
 }
 
-:root[data-theme="dark"] .post-content a code {
+:root[data-theme="dark"] .post-content:not(.md-theme) a code {
   background: rgba(255, 255, 255, 0.1);
 }
 
-:root[data-theme="dark"] .post-content a:hover code {
+:root[data-theme="dark"] .post-content:not(.md-theme) a:hover code {
   background: rgba(255, 255, 255, 0.15);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .post-content a code {
+  :root:not([data-theme]) .post-content:not(.md-theme) a code {
     background: rgba(255, 255, 255, 0.1);
   }
-  :root:not([data-theme]) .post-content a:hover code {
+  :root:not([data-theme]) .post-content:not(.md-theme) a:hover code {
     background: rgba(255, 255, 255, 0.15);
   }
 }
@@ -687,14 +687,14 @@ h6 {
   display: inherit;
 }
 
-a {
+a:not(.md-theme a) {
   color: var(--link-color);
   cursor: pointer;
   @include link-underline.text-link-underline;
 }
 
-a:hover,
-a[aria-current*="page"] {
+a:not(.md-theme a):hover,
+a:not(.md-theme a)[aria-current*="page"] {
   border-bottom: 0;
   text-decoration-color: var(--link-underline-color);
 }
@@ -734,7 +734,7 @@ time,
   color: var(--gray-color);
 }
 
-blockquote {
+blockquote:not(.md-theme blockquote) {
   margin: 1.75em 0;
   border-left: 1px solid var(--accent-soft-border);
   color: var(--blockquote-color);
@@ -939,9 +939,11 @@ ul.posts li a:visited {
     font-weight: var(--weight-semibold);
   }
 
-  ol,
-  ul {
-    padding-left: 30px;
+  &:not(.md-theme) {
+    ol,
+    ul {
+      padding-left: 30px;
+    }
   }
 
   /* 文字环绕图片的样式 */
@@ -1005,7 +1007,7 @@ ul.posts li a:visited {
 .post-content .img-grid img {
   width: 100%;
   display: block;
-  border-radius: 0;
+  border-radius: var(--paper-card-radius);
   object-fit: cover;
   aspect-ratio: 4 / 3;
 }
@@ -1014,7 +1016,7 @@ ul.posts li a:visited {
   margin: 0;
 }
 
-.post-content .img-grid figcaption {
+.post-content:not(.md-theme) .img-grid figcaption {
   margin-top: 0.35rem;
   font-size: 0.9em;
   line-height: 1.45;
@@ -1022,13 +1024,13 @@ ul.posts li a:visited {
   text-align: center;
 }
 
-.post-content a {
+.post-content:not(.md-theme) a {
   @include link-underline.text-link-underline;
   transition: background-color 0.1s linear, color 0.2s ease, text-decoration-color 0.2s ease;
   color: var(--link-color);
 }
 
-.post-content a:hover {
+.post-content:not(.md-theme) a:hover {
   color: var(--link-color);
   background: color-mix(in oklab, var(--link-color) 7%, transparent);
   text-decoration-color: var(--link-underline-color);
@@ -1347,8 +1349,8 @@ ul.posts li a:visited {
   }
 }
 
-/* 优化文章表格样式（简洁版） */
-.post-content table {
+/* 优化文章表格样式（仅用于非 md-theme 历史容器；md-theme 由 markdown-theme.css 统一管理） */
+.post-content:not(.md-theme) table {
   width: 100%;
   max-width: 100%;
   border-collapse: collapse;
@@ -1359,43 +1361,43 @@ ul.posts li a:visited {
   font-variant-numeric: tabular-nums; /* 数字等宽对齐 */
 }
 
-.post-content th,
-.post-content td {
+.post-content:not(.md-theme) th,
+.post-content:not(.md-theme) td {
   padding: 0.6em 0.8em; /* 适当的内边距 */
   text-align: left;
   line-height: 1.6;
-font-size: 0.90em; /* 稍微缩小字号，比正文显得更紧凑精致 */
+  font-size: 0.90em; /* 稍微缩小字号，比正文显得更紧凑精致 */
 }
 
-.post-content th {
+.post-content:not(.md-theme) th {
   font-weight: 600;
   color: var(--heading-color);
   border-bottom: 2px solid rgba(0, 0, 0, 0.08); /* 表头下划线稍粗 */
   white-space: nowrap;
 }
 
-.post-content tr {
+.post-content:not(.md-theme) tr {
   border-bottom: 1px solid rgba(0, 0, 0, 0.05); /* 普通行细下划线 */
 }
 
-.post-content tr:last-child {
+.post-content:not(.md-theme) tr:last-child {
   border-bottom: none; /* 最后一行不需要下划线 */
 }
 
 /* 暗色模式适配 */
-:root[data-theme="dark"] .post-content th {
+:root[data-theme="dark"] .post-content:not(.md-theme) th {
   border-bottom-color: rgba(255, 255, 255, 0.12);
 }
 
-:root[data-theme="dark"] .post-content tr {
+:root[data-theme="dark"] .post-content:not(.md-theme) tr {
   border-bottom-color: rgba(255, 255, 255, 0.06);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .post-content th {
+  :root:not([data-theme]) .post-content:not(.md-theme) th {
     border-bottom-color: rgba(255, 255, 255, 0.12);
   }
-  :root:not([data-theme]) .post-content tr {
+  :root:not([data-theme]) .post-content:not(.md-theme) tr {
     border-bottom-color: rgba(255, 255, 255, 0.06);
   }
 }

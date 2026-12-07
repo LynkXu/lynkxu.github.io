@@ -1,124 +1,436 @@
-/* Shared Markdown theme, explicitly enabled on prose containers. Semantic aliases reuse the site's type, space and palette.
-   The reading layer still supplies the shell, TOC and embedded card styles. */
+/* Shared Markdown theme, explicitly enabled on prose containers (.r-prose.md-theme).
+   Semantic aliases reuse the site's type, spacing, and palette tokens.
+   The reading shell supplies page margins, TOC, and embedded card styles. */
 @layer base {
   /* Standalone section headings share the theme without styling their widgets. */
   body.reading-surface :is(.r-prose.md-theme, .md-section-heading) {
-    --md-section-gap: clamp(var(--space-lg), 3.5vw, var(--space-xl));
+    --md-section-gap: clamp(1.9rem, 4.2vw, 2.5rem);
   }
+
   body.reading-surface .r-prose.md-theme {
-    --md-paragraph-gap: var(--space-md);
+    --md-paragraph-gap: 1.2em;
     --md-block-gap: var(--space-lg);
     --md-mark-bg: color-mix(in oklab, var(--r-selection-bg) 58%, var(--r-card-bg, var(--r-bg)));
+    --md-inline-code-bg: color-mix(in oklab, var(--r-ink) 5.5%, var(--r-card-bg, var(--r-bg)));
     --r-prose-emphasis: var(--r-link);
     font-size: 1.03rem !important;
     line-height: var(--lh-body) !important;
     letter-spacing: 0;
     word-break: normal;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 
+  :root[data-theme="dark"] body.reading-surface .r-prose.md-theme {
+    --md-inline-code-bg: color-mix(in oklab, var(--r-ink) 11%, var(--r-card-bg, var(--r-bg)));
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) body.reading-surface .r-prose.md-theme {
+      --md-inline-code-bg: color-mix(in oklab, var(--r-ink) 11%, var(--r-card-bg, var(--r-bg)));
+    }
+  }
+
+  /* ── Headings (distinct scale above and below 1.03rem body) ── */
   body.reading-surface .r-prose.md-theme :is(h1, h2, h3, h4, h5, h6):not(:where(.link-card *)),
-  body.reading-surface .r-about__extras > h3.md-section-heading {
-    margin: var(--md-block-gap, var(--space-lg)) 0 var(--space-xs) !important;
+  body.reading-surface .r-about__extras > :is(h2, h3).md-section-heading {
+    margin: var(--md-block-gap) 0 var(--space-sm) !important;
+    font-family: var(--r-font-body) !important;
     font-weight: 600 !important;
     line-height: 1.35 !important;
+    letter-spacing: -0.01em !important;
     color: var(--r-ink-strong, var(--r-ink)) !important;
     scroll-margin-top: var(--space-lg);
     text-wrap: pretty;
   }
-  body.reading-surface .r-prose.md-theme h1 { font-size: var(--text-2xl) !important; }
+
+  body.reading-surface .r-prose.md-theme h1 {
+    font-size: clamp(1.55rem, 3vw, 1.85rem) !important;
+    margin: var(--md-section-gap) 0 var(--space-sm) !important;
+  }
+
   body.reading-surface .r-prose.md-theme h2,
   body.reading-surface .r-about__extras > h2.md-section-heading {
-    font-size: var(--text-xl) !important;
+    font-size: clamp(1.26rem, 2.3vw, 1.4rem) !important;
     margin: var(--md-section-gap) 0 var(--space-sm) !important;
-    font-family: var(--r-font-body) !important;
-    font-weight: 600 !important;
-    line-height: 1.35 !important;
-    color: var(--r-ink-strong, var(--r-ink)) !important;
   }
+
   body.reading-surface .r-prose.md-theme h3:not(:where(.link-card *)),
-  body.reading-surface .r-about__extras > h3.md-section-heading { font-size: var(--text-lg) !important; }
-  body.reading-surface .r-prose.md-theme :is(h4, h5, h6) { font-size: var(--text-md) !important; }
-  body.reading-surface .r-prose.md-theme h6 { color: var(--r-ink-soft) !important; }
+  body.reading-surface .r-about__extras > h3.md-section-heading {
+    font-size: clamp(1.12rem, 1.8vw, 1.18rem) !important;
+    margin: 1.75rem 0 var(--space-sm) !important;
+  }
+
+  body.reading-surface .r-prose.md-theme h4 {
+    font-size: 1.04rem !important;
+    margin: var(--md-block-gap) 0 var(--space-sm) !important;
+  }
+
+  body.reading-surface .r-prose.md-theme h5 {
+    font-size: 0.98rem !important;
+    margin: var(--md-block-gap) 0 var(--space-xs) !important;
+    color: var(--r-ink-soft) !important;
+  }
+
+  body.reading-surface .r-prose.md-theme h6 {
+    font-family: var(--r-font-ui) !important;
+    font-size: 0.9rem !important;
+    letter-spacing: 0.02em !important;
+    margin: var(--md-block-gap) 0 var(--space-xs) !important;
+    color: var(--r-ink-faint) !important;
+  }
+
   body.reading-surface .r-prose.md-theme :is(h1, h2, h3, h4, h5, h6) :is(a, code) {
     color: inherit !important;
   }
+
   body.reading-surface .r-prose.md-theme :is(h1, h2, h3, h4, h5, h6) + :is(h2, h3, h4, h5, h6) {
     margin-top: var(--space-sm) !important;
   }
+
+  /* Keep blocks visually attached to the heading that introduces them */
+  body.reading-surface .r-prose.md-theme :is(h1, h2, h3, h4, h5, h6) + :is(pre, .code-wrapper, .table-wrapper, table, figure, .img-grid, blockquote, details) {
+    margin-top: var(--space-sm) !important;
+  }
+
+  /* ── Paragraphs & Lists ── */
   body.reading-surface .r-prose.md-theme :is(p, ul, ol):not(:where(.link-card *)) {
     margin: 0 0 var(--md-paragraph-gap) !important;
   }
-  body.reading-surface .r-prose.md-theme :is(ul, ol) { padding-inline-start: var(--space-lg); }
-  body.reading-surface .r-prose.md-theme li + li { margin-top: var(--space-2xs); }
-  body.reading-surface .r-prose.md-theme li > :is(p, ul, ol) { margin: var(--space-xs) 0 !important; }
-  body.reading-surface .r-prose.md-theme li::marker { color: var(--r-ink-soft); }
-  body.reading-surface .r-prose.md-theme input[type='checkbox'] {
-    display: inline-block !important;
-    width: auto !important;
-    height: auto !important;
-    margin: 0 var(--space-xs) 0 0 !important;
-    vertical-align: baseline;
-    accent-color: var(--link-color);
+
+  body.reading-surface .r-prose.md-theme :is(ul, ol) {
+    padding-inline-start: 1.6em;
   }
+
+  body.reading-surface .r-prose.md-theme ul.contains-task-list {
+    list-style: none;
+    padding-inline-start: 0 !important;
+  }
+
+  body.reading-surface .r-prose.md-theme li + li {
+    margin-top: var(--space-2xs);
+  }
+
+  body.reading-surface .r-prose.md-theme li > :is(p, ul, ol) {
+    margin: var(--space-xs) 0 !important;
+  }
+
+  body.reading-surface .r-prose.md-theme li > p:last-child {
+    margin-bottom: 0 !important;
+  }
+
+  body.reading-surface .r-prose.md-theme li::marker {
+    color: var(--r-ink-soft);
+  }
+
+  /* Paper-styled GFM task checkboxes (keeps accent color even when disabled) */
+  body.reading-surface .r-prose.md-theme input[type='checkbox'] {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    display: inline-block !important;
+    width: 0.95em !important;
+    height: 0.95em !important;
+    margin: 0 var(--space-xs) 0 0 !important;
+    padding: 0 !important;
+    vertical-align: -0.14em;
+    border: 1.5px solid color-mix(in oklab, var(--r-ink-soft) 55%, var(--r-rule));
+    border-radius: 3px;
+    background: transparent;
+    cursor: default;
+  }
+
+  body.reading-surface .r-prose.md-theme input[type='checkbox']:checked {
+    border-color: var(--r-link);
+    background: var(--r-link);
+  }
+
+  body.reading-surface .r-prose.md-theme input[type='checkbox']:checked::after {
+    content: "";
+    position: absolute;
+    left: 0.25em;
+    top: 0.06em;
+    width: 0.27em;
+    height: 0.52em;
+    border: solid var(--r-card-bg, var(--r-bg));
+    border-width: 0 1.7px 1.7px 0;
+    transform: rotate(42deg);
+  }
+
+  /* ── Inline Typography & Links ── */
   body.reading-surface .r-prose.md-theme :is(strong, b) {
     color: var(--r-ink-strong, var(--r-ink)) !important;
     font-weight: 600 !important;
   }
-  body.reading-surface .r-prose.md-theme del { color: var(--r-ink-soft); }
-  body.reading-surface .r-prose.md-theme mark { background: var(--md-mark-bg); color: inherit; }
+
+  body.reading-surface .r-prose.md-theme :is(em, i) {
+    font-style: italic;
+    font-synthesis-style: auto;
+  }
+
+  body.reading-surface .r-prose.md-theme del {
+    color: var(--r-ink-soft);
+  }
+
+  body.reading-surface .r-prose.md-theme mark {
+    background: var(--md-mark-bg);
+    color: inherit;
+    padding: 0.04em 0.22em;
+    border-radius: 2px;
+  }
+
+  body.reading-surface .r-prose.md-theme :is(sub, sup) {
+    font-size: 0.75em;
+    line-height: 0;
+    position: relative;
+    vertical-align: baseline;
+  }
+
+  body.reading-surface .r-prose.md-theme sup {
+    top: -0.45em;
+  }
+
+  body.reading-surface .r-prose.md-theme sub {
+    bottom: -0.25em;
+  }
+
+  body.reading-surface .r-prose.md-theme a:not(:where(.link-card *, .location-note *)):not(.no-link):not(.footnote-ref):not([data-footnote-ref]):not([data-footnote-backref]) {
+    color: var(--r-link) !important;
+    text-decoration-line: underline;
+    text-decoration-color: color-mix(in oklab, var(--r-link) 62%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: var(--r-link-underline-offset, 0.22em);
+    text-decoration-skip-ink: auto;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+
+  body.reading-surface .r-prose.md-theme a:not(:where(.link-card *, .location-note *)):not(.no-link):not(.footnote-ref):not([data-footnote-ref]):not([data-footnote-backref]):hover {
+    color: var(--r-link) !important;
+    text-decoration-color: var(--r-link);
+    background: color-mix(in oklab, var(--r-link) 8%, transparent);
+  }
+
+  body.reading-surface .r-prose.md-theme a:is(.footnote-ref, [data-footnote-ref]) {
+    font-family: var(--r-font-ui);
+    padding-inline: 0.12em;
+    color: var(--r-link) !important;
+    text-decoration: none !important;
+  }
+
+  body.reading-surface .r-prose.md-theme a:is(.footnote-ref, [data-footnote-ref]):hover {
+    text-decoration: underline !important;
+    text-decoration-color: var(--r-link);
+  }
+
   body.reading-surface .r-prose.md-theme a:focus-visible,
   body.reading-surface .r-prose.md-theme summary:focus-visible {
     outline: 2px solid var(--link-color);
     outline-offset: var(--space-2xs);
   }
+
+  /* ── Blockquotes ── */
   body.reading-surface .r-prose.md-theme blockquote {
     margin: var(--md-paragraph-gap) 0 !important;
-    padding: 0 var(--space-md) !important;
-    border-left: 2px solid var(--r-rule) !important;
+    padding: 0.12em 0 0.12em var(--space-md) !important;
+    border-left: 2px solid color-mix(in oklab, var(--r-link) 55%, transparent) !important;
     color: var(--r-ink-soft) !important;
+    font-style: normal !important;
+    opacity: 1;
   }
-  body.reading-surface .r-prose.md-theme blockquote p { margin-bottom: var(--space-xs) !important; }
-  body.reading-surface .r-prose.md-theme :is(pre, .code-wrapper, table, figure, details) {
+
+  body.reading-surface .r-prose.md-theme blockquote p {
+    margin-bottom: var(--space-xs) !important;
+  }
+
+  body.reading-surface .r-prose.md-theme blockquote blockquote {
+    margin-top: var(--space-sm) !important;
+  }
+
+  /* ── Block Spacing ── */
+  body.reading-surface .r-prose.md-theme :is(pre, .code-wrapper, .table-wrapper, figure:not(:where(.img-grid *)), .img-grid, details) {
     margin-block: var(--md-block-gap) !important;
   }
-  body.reading-surface .r-prose.md-theme :is(code, kbd) { font-family: var(--r-font-code); }
+
+  /* ── Inline Code, Kbd & Code Blocks ── */
+  body.reading-surface .r-prose.md-theme :is(code, kbd) {
+    font-family: var(--r-font-code);
+  }
+
+  body.reading-surface .r-prose.md-theme :not(pre) > code {
+    font-size: 0.86em;
+    font-weight: 430;
+    padding: 0.12em 0.36em;
+    margin: 0 0.08em;
+    background: var(--md-inline-code-bg);
+    color: var(--r-code-ink);
+    border-radius: 3px;
+    border: 0;
+  }
+
+  body.reading-surface .r-prose.md-theme a code {
+    color: inherit;
+    background: color-mix(in oklab, var(--r-link) 9%, var(--md-inline-code-bg));
+    transition: background-color 0.2s ease;
+  }
+
+  body.reading-surface .r-prose.md-theme a:hover code {
+    background: color-mix(in oklab, var(--r-link) 15%, var(--md-inline-code-bg));
+  }
+
   body.reading-surface .r-prose.md-theme kbd {
     font-size: 0.85em;
     padding: 0.1em var(--space-2xs);
     border: 1px solid var(--r-rule);
     border-radius: var(--paper-card-radius);
   }
-  body.reading-surface .r-prose.md-theme .code-header {
-    padding: var(--space-2xs) var(--space-sm);
-    gap: var(--space-xs);
-    background: transparent;
-    border-bottom: 0;
+
+  body.reading-surface .r-prose.md-theme .code-wrapper {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--r-code-border);
+    border-radius: var(--paper-card-radius);
+    background: var(--r-code-bg);
+    box-shadow: none;
   }
-  body.reading-surface .r-prose.md-theme .code-wrapper { border-radius: var(--paper-card-radius); }
+
+  body.reading-surface .r-prose.md-theme .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs);
+    min-height: 1.9rem;
+    padding: var(--space-2xs) var(--space-sm) var(--space-2xs) var(--space-md);
+    background: transparent;
+    border-bottom: 1px solid color-mix(in oklab, var(--r-code-border) 60%, transparent);
+  }
+
+  body.reading-surface .r-prose.md-theme .code-lang {
+    font-family: var(--r-font-ui);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    color: var(--r-ink-faint);
+    text-transform: lowercase;
+  }
+
+  body.reading-surface .r-prose.md-theme .code-lang:empty {
+    display: none;
+  }
+
+  body.reading-surface .r-prose.md-theme .copy-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+    padding: 0.15rem;
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    color: var(--r-ink-faint);
+    cursor: pointer;
+    opacity: 0.72;
+    transition: color 0.2s ease, opacity 0.2s ease, background-color 0.2s ease;
+  }
+
+  body.reading-surface .r-prose.md-theme .copy-btn:hover,
+  body.reading-surface .r-prose.md-theme .copy-btn:focus-visible {
+    color: var(--r-ink-soft);
+    opacity: 1;
+    background: color-mix(in oklab, var(--r-rule-soft) 55%, transparent);
+  }
+
   body.reading-surface .r-prose.md-theme pre,
   body.reading-surface .r-prose.md-theme .code-wrapper pre {
-    padding: var(--space-sm) var(--space-md) !important;
+    padding: var(--space-sm) var(--space-md) var(--space-md) !important;
     font-size: var(--text-sm);
     line-height: 1.6;
     white-space: pre !important;
+    overflow-x: auto;
     overflow-wrap: normal;
     word-break: normal;
   }
-  body.reading-surface .r-prose.md-theme .code-wrapper pre { margin: 0 !important; }
-  body.reading-surface .r-prose.md-theme pre code { white-space: inherit; }
-  body.reading-surface .r-prose.md-theme .astro-code span { background-color: transparent !important; }
-  body.reading-surface .r-prose.md-theme table { font-size: var(--text-sm); }
+
+  body.reading-surface .r-prose.md-theme .code-wrapper pre {
+    margin: 0 !important;
+    background: transparent !important;
+    color: var(--r-code-ink) !important;
+  }
+
+  body.reading-surface .r-prose.md-theme pre code {
+    white-space: inherit;
+    background: none !important;
+    padding: 0;
+    margin: 0;
+    border-radius: 0;
+    font-size: inherit;
+    color: inherit;
+  }
+
+  body.reading-surface .r-prose.md-theme .astro-code span {
+    background-color: transparent !important;
+  }
+
+  /* ── Tables (full-width inside scrollable .table-wrapper) ── */
+  body.reading-surface .r-prose.md-theme .table-wrapper {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body.reading-surface .r-prose.md-theme table {
+    display: table;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    margin-block: var(--md-block-gap);
+  }
+
+  body.reading-surface .r-prose.md-theme .table-wrapper > table {
+    margin-block: 0 !important;
+  }
+
+  body.reading-surface .r-prose.md-theme table tr {
+    border-bottom: 0;
+  }
+
   body.reading-surface .r-prose.md-theme table :is(th, td) {
     padding: var(--space-xs) var(--space-sm);
     font-size: inherit;
     line-height: 1.6;
-    border-bottom: 1px solid var(--r-rule);
-    min-width: 6em;
+    text-align: left;
+    border-bottom: 1px solid color-mix(in oklab, var(--r-rule) 75%, transparent);
+    word-break: normal;
+    overflow-wrap: break-word;
   }
-  body.reading-surface .r-prose.md-theme table [align='right'] { text-align: right !important; }
-  body.reading-surface .r-prose.md-theme table [align='center'] { text-align: center !important; }
-  body.reading-surface .r-prose.md-theme .footnotes .sr-only { margin: 0 !important; padding: 0 !important; }
+
+  body.reading-surface .r-prose.md-theme table th {
+    background: var(--r-code-bg);
+    color: var(--r-ink-strong, var(--r-ink));
+    font-weight: 600;
+    border-bottom-color: var(--r-rule);
+    white-space: nowrap;
+  }
+
+  body.reading-surface .r-prose.md-theme table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  body.reading-surface .r-prose.md-theme table [align='right'] {
+    text-align: right !important;
+  }
+
+  body.reading-surface .r-prose.md-theme table [align='center'] {
+    text-align: center !important;
+  }
+
+  /* ── Footnotes ── */
+  body.reading-surface .r-prose.md-theme .footnotes .sr-only {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
   body.reading-surface .r-prose.md-theme .footnotes {
     margin-top: var(--md-section-gap) !important;
     padding-top: var(--space-md) !important;
@@ -126,19 +438,46 @@
     font-size: var(--text-sm);
     color: var(--r-ink-soft);
   }
+
   body.reading-surface .r-prose.md-theme hr + .footnotes {
     margin-top: 0 !important;
     padding-top: 0 !important;
     border-top: 0 !important;
   }
-  body.reading-surface .r-prose.md-theme table th {
-    background: var(--r-code-bg);
-    color: var(--r-ink);
-    font-weight: 500;
+
+  /* ── Images, Figures & Multi-Image Grids ── */
+  body.reading-surface .r-prose.md-theme img:not(:where(.link-card *)):not(:where(.img-grid *)) {
+    margin-block: var(--md-block-gap);
+    border-radius: var(--paper-card-radius);
   }
-  body.reading-surface .r-prose.md-theme img:not(:where(.link-card *)) { margin-block: var(--md-block-gap); border-radius: var(--paper-card-radius); }
-  body.reading-surface .r-prose.md-theme figure { margin-inline: 0; }
-  body.reading-surface .r-prose.md-theme figure img { margin: 0 auto; }
+
+  body.reading-surface .r-prose.md-theme p:has(> img:only-child),
+  body.reading-surface .r-prose.md-theme p:has(> a.no-link:only-child > img:only-child) {
+    margin-block: var(--md-block-gap) !important;
+  }
+
+  body.reading-surface .r-prose.md-theme p > img:only-child,
+  body.reading-surface .r-prose.md-theme p > a.no-link:only-child > img:only-child {
+    margin-block: 0;
+  }
+
+  body.reading-surface .r-prose.md-theme figure {
+    margin-inline: 0;
+  }
+
+  body.reading-surface .r-prose.md-theme figure img {
+    margin: 0 auto;
+  }
+
+  body.reading-surface .r-prose.md-theme .img-grid figure {
+    margin: 0 !important;
+  }
+
+  body.reading-surface .r-prose.md-theme .img-grid img {
+    margin: 0 !important;
+    border-radius: var(--paper-card-radius);
+  }
+
   body.reading-surface .r-prose.md-theme figcaption {
     margin-top: var(--space-xs);
     font-family: var(--r-font-ui);
@@ -147,19 +486,55 @@
     text-align: center;
     line-height: 1.6;
   }
-  body.reading-surface .r-prose.md-theme hr { margin-block: var(--md-block-gap); }
-  body.reading-surface .r-prose.md-theme details { border-block: 1px solid var(--r-rule); padding-block: var(--space-sm); }
-  body.reading-surface .r-prose.md-theme summary { cursor: pointer; font-weight: 500; }
-  body.reading-surface .r-prose.md-theme details[open] summary { margin-bottom: var(--space-sm); }
-  body.reading-surface .r-prose.md-theme > :first-child,
-  body.reading-surface .r-prose.md-theme :is(blockquote, li, details) > :first-child { margin-top: 0 !important; }
-  body.reading-surface .r-prose.md-theme > :last-child,
-  body.reading-surface .r-prose.md-theme :is(blockquote, li, details) > :last-child { margin-bottom: 0 !important; }
-  @media (pointer: coarse) {
-    body.reading-surface .r-prose.md-theme .copy-btn { min-width: 44px; min-height: 44px; }
+
+  /* ── Dividers & Details ── */
+  body.reading-surface .r-prose.md-theme hr {
+    border: 0 !important;
+    border-top: 1px solid var(--r-rule) !important;
+    height: 0;
+    margin-block: var(--md-block-gap) !important;
   }
+
+  body.reading-surface .r-prose.md-theme details {
+    border-block: 1px solid var(--r-rule);
+    padding-block: var(--space-sm);
+  }
+
+  body.reading-surface .r-prose.md-theme summary {
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  body.reading-surface .r-prose.md-theme details[open] summary {
+    margin-bottom: var(--space-sm);
+  }
+
+  /* ── Edge Margin Trim ── */
+  body.reading-surface .r-prose.md-theme > :first-child,
+  body.reading-surface .r-prose.md-theme :is(blockquote, li, details) > :first-child {
+    margin-top: 0 !important;
+  }
+
+  body.reading-surface .r-prose.md-theme > :last-child,
+  body.reading-surface .r-prose.md-theme :is(blockquote, li, details) > :last-child {
+    margin-bottom: 0 !important;
+  }
+
+  @media (pointer: coarse) {
+    body.reading-surface .r-prose.md-theme .copy-btn {
+      min-width: 44px;
+      min-height: 44px;
+    }
+  }
+
   @media print {
-    body.reading-surface .r-prose.md-theme .copy-btn { display: none; }
-    body.reading-surface .r-prose.md-theme pre { white-space: pre-wrap !important; overflow-wrap: anywhere; }
+    body.reading-surface .r-prose.md-theme .copy-btn {
+      display: none;
+    }
+
+    body.reading-surface .r-prose.md-theme pre {
+      white-space: pre-wrap !important;
+      overflow-wrap: anywhere;
+    }
   }
 }

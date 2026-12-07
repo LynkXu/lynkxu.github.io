@@ -48,7 +48,9 @@ const topicLabels = tags?.length
 		: [];
 const topicLinksEnabled = Boolean(tags?.length);
 
-const tocHeadings = headings.filter((h) => h.depth >= tocMinLevel && h.depth <= tocMaxLevel);
+const tocHeadings = headings.filter(
+	(h) => h.depth >= tocMinLevel && h.depth <= tocMaxLevel && h.slug !== 'footnote-label',
+);
 const topLevelCount = tocHeadings.filter((h) => h.depth === tocMinLevel).length;
 const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 ---
