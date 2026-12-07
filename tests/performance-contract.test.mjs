@@ -21,9 +21,7 @@ test('remaining avatar usage keeps compact WebP sources', async () => {
 		assert.ok(statSync(url).size < 20 * 1024);
 	}
 
-	assert.match(memos, /class="r-memo-group__avatar"[\s\S]*src="\/avatar-112\.webp"/);
-	assert.match(memos, /width="112"/);
-	assert.match(memos, /height="112"/);
+	assert.doesNotMatch(memos, /r-memo-group__avatar/);
 	assert.match(about, /src="\/avatar-224\.webp"/);
 
 	assert.match(mockupGenerator, /imageData\(['"]public\/avatar-224\.webp['"]\)/);
