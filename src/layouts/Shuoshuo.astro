@@ -39,6 +39,58 @@ function getDateParts(date: Date) {
 
 const DAY_MS = 86_400_000;
 
+function measureLineUnits(line: string): number {
+	const cleaned = line
+		.replace(/^>\s?/, '')
+		.replace(/^\s*(?:[-*+]|\d+\.)\s+/, '')
+		.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+		.replace(/https?:\/\/\S+/g, (url) => (url.length > 26 ? url.slice(0, 26) : url))
+		.trim();
+	let units = 0;
+	for (const ch of cleaned) {
+		units += /[\u3000-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(ch) ? 1 : 0.56;
+	}
+	return units;
+}
+
+function estimateCardMetrics(body: string, attachmentCount: number) {
+	const lines = (body || '')
+		.split(/\r?\n/)
+		.map((line) => line.trim())
+		.filter(Boolean);
+	const lineUnits = lines.map(measureLineUnits);
+	const totalUnits = lineUnits.reduce((sum, u) => sum + u, 0);
+	const isLongSolo = totalUnits >= 48 || lines.length >= 3 || attachmentCount >= 2;
+
+	let weight: number;
+	if (attachmentCount >= 2) {
+		weight = 1.05;
+	} else if (attachmentCount === 1) {
+		weight = 1.0;
+	} else if (totalUnits <= 22 && lines.length <= 1) {
+		weight = 0.68;
+	} else if (totalUnits <= 36 && lines.length <= 2) {
+		weight = 0.82;
+	} else if (totalUnits <= 72) {
+		weight = 1.05;
+	} else {
+		weight = 1.25;
+	}
+
+	return { weight, isLongSolo };
+}
+
+function computeColRatio(items: Array<{ weight: number }>): number {
+	if (items.length !== 2) return 0.5;
+	const [a, b] = items;
+	const diff = (a.weight - b.weight) / (a.weight + b.weight);
+	if (diff >= 0.14) return 0.58;
+	if (diff <= -0.14) return 0.42;
+	if (diff >= 0.06) return 0.54;
+	if (diff <= -0.06) return 0.46;
+	return 0.5;
+}
+
 const memoItems = gossips.map((gossip: any, index) => {
 	const pubDate: Date = gossip.data.pubDate;
 	const { day, monthNum, year, time } = getDateParts(pubDate);
@@ -48,6 +100,8 @@ const memoItems = gossips.map((gossip: any, index) => {
 		pubDate.getUTCSeconds() === 0 &&
 		pubDate.getUTCMilliseconds() === 0;
 	const hasExactTime = Boolean(gossip._raw?.created_at) || !isUtcMidnight;
+	const attachments = gossip._raw?.media_attachments || [];
+	const { weight, isLongSolo } = estimateCardMetrics(gossip.body || '', attachments.length);
 
 	return {
 		gossip,
@@ -60,10 +114,12 @@ const memoItems = gossips.map((gossip: any, index) => {
 		monthKey: `${year}-${monthNum}`,
 		day,
 		dateLabel: `${year}.${monthNum}.${day}`,
-		shortStamp: hasExactTime ? `${monthNum}.${day} · ${time}` : `${monthNum}.${day}`,
+		shortDate: `${monthNum}.${day}`,
 		time,
 		hasExactTime,
-		attachments: gossip._raw?.media_attachments || [],
+		attachments,
+		weight,
+		isLongSolo,
 	};
 });
 
@@ -77,6 +133,8 @@ type MonthCluster = {
 	items: MemoItem[];
 	isYearChange: boolean;
 	gapTier: 'normal' | 'medium' | 'wide';
+	layoutMode: 'single-half' | 'single-full' | 'pair' | 'multi';
+	colRatio: number;
 };
 
 const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
@@ -114,10 +172,22 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 		const gapTier: 'normal' | 'medium' | 'wide' =
 			cIdx === 0 ? 'normal' : gapDays >= 90 ? 'wide' : gapDays >= 40 ? 'medium' : 'normal';
 
+		const layoutMode: 'single-half' | 'single-full' | 'pair' | 'multi' =
+			cluster.items.length <= 1
+				? cluster.items[0]?.isLongSolo
+					? 'single-full'
+					: 'single-half'
+				: cluster.items.length === 2
+					? 'pair'
+					: 'multi';
+		const colRatio = computeColRatio(cluster.items);
+
 		return {
 			...cluster,
 			isYearChange,
 			gapTier,
+			layoutMode,
+			colRatio,
 		};
 	});
 
@@ -166,14 +236,24 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 								>
 									<div class="r-memo-month__head">
 										<span class="r-memo-month__label">
-											{cluster.year} · {cluster.monthLabel}
+											<span>{cluster.year}</span>
+											<span class="r-memo-month__sep" aria-hidden="true">·</span>
+											<span>{cluster.monthLabel}</span>
 										</span>
 										<span class="r-memo-month__rule" aria-hidden="true"></span>
 									</div>
 
 									<div
-										class="r-memo-month__grid"
-										data-masonry={cluster.items.length >= 3 ? 'true' : undefined}
+										class:list={[
+											'r-memo-month__grid',
+											`is-${cluster.layoutMode}`,
+										]}
+										style={
+											cluster.layoutMode === 'pair'
+												? `--memo-col-a: ${cluster.colRatio}fr; --memo-col-b: ${Number((1 - cluster.colRatio).toFixed(2))}fr;`
+												: undefined
+										}
+										data-masonry={cluster.layoutMode === 'multi' ? 'true' : undefined}
 										role="list"
 									>
 										{cluster.items.map((item) => {
@@ -181,7 +261,7 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 												gossip,
 												attachments,
 												dateLabel,
-												shortStamp,
+												shortDate,
 												time,
 												hasExactTime,
 												index,
@@ -233,7 +313,13 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 																datetime={gossip.data.pubDate.toISOString()}
 																title={fullStamp}
 															>
-																{shortStamp}
+																<span class="r-memo-card__date">{shortDate}</span>
+																{hasExactTime && (
+																	<>
+																		<span class="r-memo-card__sep" aria-hidden="true">·</span>
+																		<span class="r-memo-card__clock">{time}</span>
+																	</>
+																)}
 															</time>
 															{hasTag && (
 																<span class="r-memo__tag">
@@ -533,15 +619,22 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 	}
 
 	.r-memo-month__label {
+		display: inline-flex;
+		align-items: baseline;
 		margin: 0 !important;
 		flex-shrink: 0;
-		font-family: var(--r-font-code) !important;
-		font-size: 0.75rem !important;
+		font-family: var(--r-font-body) !important;
+		font-size: 0.8rem !important;
 		font-weight: 500 !important;
 		line-height: 1.3 !important;
-		letter-spacing: 0.04em !important;
+		letter-spacing: 0.015em !important;
 		color: var(--r-ink-soft) !important;
-		font-variant-numeric: tabular-nums;
+		font-variant-numeric: tabular-nums lining-nums;
+	}
+
+	.r-memo-month__sep {
+		margin: 0 0.28rem;
+		opacity: 0.45;
 	}
 
 	.r-memo-month__rule {
@@ -551,11 +644,17 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 	}
 
 	.r-memo-month__grid {
+		--memo-col-a: 1fr;
+		--memo-col-b: 1fr;
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-columns: minmax(0, var(--memo-col-a)) minmax(0, var(--memo-col-b));
 		column-gap: var(--memo-grid-gap);
 		row-gap: var(--memo-grid-gap);
 		align-items: start;
+	}
+
+	.r-memo-month__grid.is-single-full {
+		grid-template-columns: minmax(0, 1fr);
 	}
 
 	@media (min-width: 641px) {
@@ -571,7 +670,8 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 		flex-direction: column;
 		justify-content: space-between;
 		min-width: 0;
-		padding: 1.05rem 1.18rem 0.88rem;
+		width: 100%;
+		padding: 1.05rem 1.18rem 0.9rem;
 		border: 1px solid var(--r-card-border, var(--r-memo-border));
 		border-radius: var(--r-card-radius, 6px);
 		background: var(--r-card-bg, var(--r-memo-surface));
@@ -625,22 +725,38 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.4rem;
+		gap: 0.42rem;
 		min-width: 0;
 	}
 
 	.r-memo-card__stamp {
-		font-family: var(--r-font-code);
-		font-size: 0.73rem;
-		line-height: 1.3;
+		display: inline-flex;
+		align-items: baseline;
+		font-family: var(--r-font-body);
+		font-size: 0.78rem;
+		font-weight: 400;
+		line-height: 1.25;
+		letter-spacing: 0.015em;
 		color: var(--r-ink-faint);
-		font-variant-numeric: tabular-nums;
+		font-variant-numeric: tabular-nums lining-nums;
 		white-space: nowrap;
 	}
 
+	.r-memo-card__sep {
+		margin: 0 0.24rem;
+		opacity: 0.55;
+	}
+
 	.r-memo-card__like {
+		display: flex;
+		align-items: center;
 		flex-shrink: 0;
 		margin-right: -0.25rem;
+	}
+
+	.r-memo-card__like :global(.like-btn.gossip) {
+		min-height: 1.25rem;
+		padding: 0.1rem 0.28rem;
 	}
 
 	@media (hover: hover) {
@@ -667,7 +783,8 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 			margin-top: 2.1rem;
 		}
 
-		.r-memo-month__grid {
+		.r-memo-month__grid,
+		.r-memo-month__grid.is-single-full {
 			display: flex;
 			flex-direction: column;
 			align-items: stretch;
