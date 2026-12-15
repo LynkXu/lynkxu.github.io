@@ -13,6 +13,7 @@ export type TravelPlace = {
 export const travelPlaces: TravelPlace[] = [
 	{ id: 'cn-shanghai', name: '上海', lat: 31.2304, lng: 121.4737, date: '2020 - 至今', status: 'living', country: 'CN', adminCode: '310000', location: '上海, 中国' },
 	{ id: 'cn-luan', name: '六安', lat: 31.73, lng: 116.43, date: '1998', status: 'hometown', country: 'CN', adminCode: '341500', location: '安徽, 中国' },
+	{ id: 'my-kuala-lumpur', name: '吉隆坡', lat: 3.139, lng: 101.6869, date: '2026-12', country: 'MY', location: '马来西亚' },
 	{ id: 'cn-chengdu', name: '成都', lat: 30.65, lng: 104.07, date: '2026-09', country: 'CN', adminCode: '510100', location: '四川, 中国' },
 	{ id: 'cn-chongqing', name: '重庆', lat: 29.59, lng: 106.55, date: '2026-09', country: 'CN', adminCode: '500000', location: '重庆, 中国' },
 	{ id: 'jp-osaka', name: '大阪', lat: 34.6937, lng: 135.5023, date: '2026-05', country: 'JP', location: '日本' },
