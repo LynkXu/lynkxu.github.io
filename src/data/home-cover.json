@@ -1,14 +1,14 @@
 {
-  "date": "2026-12-14",
+  "date": "2026-12-15",
   "isFallback": false,
   "image": "/home-cover/daily.webp",
   "width": 1400,
-  "height": 1004,
+  "height": 932,
   "position": "center 48%",
-  "filename": "Castillo de Hohenwerfen, Werfen, Austria, 2019-05-17, DD 119.jpg",
-  "description": "Corridor inside of castle Hohenwerfen, Werfen, near Salzburg, Austria. The medieval rock castle, situated on a 623 metres (2,044 ft) precipice overlooking the town of Werfen in the Salzach valley. The fortress is a \"sister\" of Hohensalzburg Fortress, both built by the Archbishops of Salzburg in the 11th century.",
-  "author": "Diego Delso",
-  "license": "CC BY-SA 4.0",
+  "filename": "Ice tube.jpg",
+  "description": "Polar scientific diver at French scientific base in Antarctica. In an ice tube.",
+  "author": "Erwan AMICE",
+  "license": "CC BY 4.0",
   "sourceName": "Wikimedia POTD",
-  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Castillo_de_Hohenwerfen,_Werfen,_Austria,_2019-05-17,_DD_119.jpg"
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ice_tube.jpg"
 }
