@@ -3,6 +3,7 @@ import type { CollectionEntry } from 'astro:content';
 import ReadingShell from './ReadingShell.astro';
 import { marked } from 'marked';
 import LikeButton from '../components/LikeButton.astro';
+import { SITE_AUTHOR } from '../consts';
 import { INCLUDE_DRAFTS } from '../utils/drafts';
 import { getAllGossips } from '../utils/gossips';
 
@@ -37,58 +38,22 @@ function getDateParts(date: Date) {
 	return { day, monthNum, year, time };
 }
 
-const DAY_MS = 86_400_000;
-
-function measureLineUnits(line: string): number {
-	const cleaned = line
-		.replace(/^>\s?/, '')
-		.replace(/^\s*(?:[-*+]|\d+\.)\s+/, '')
-		.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-		.replace(/https?:\/\/\S+/g, (url) => (url.length > 26 ? url.slice(0, 26) : url))
-		.trim();
-	let units = 0;
-	for (const ch of cleaned) {
-		units += /[\u3000-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(ch) ? 1 : 0.56;
+function extractTags(gossip: any): string[] {
+	const tags: string[] = [];
+	const localTag = gossip.data?.tag;
+	if (typeof localTag === 'string' && localTag.trim() && localTag !== 'mastodon') {
+		tags.push(localTag.trim());
 	}
-	return units;
-}
-
-function estimateCardMetrics(body: string, attachmentCount: number) {
-	const lines = (body || '')
-		.split(/\r?\n/)
-		.map((line) => line.trim())
-		.filter(Boolean);
-	const lineUnits = lines.map(measureLineUnits);
-	const totalUnits = lineUnits.reduce((sum, u) => sum + u, 0);
-	const isLongSolo = totalUnits >= 48 || lines.length >= 3 || attachmentCount >= 2;
-
-	let weight: number;
-	if (attachmentCount >= 2) {
-		weight = 1.05;
-	} else if (attachmentCount === 1) {
-		weight = 1.0;
-	} else if (totalUnits <= 22 && lines.length <= 1) {
-		weight = 0.68;
-	} else if (totalUnits <= 36 && lines.length <= 2) {
-		weight = 0.82;
-	} else if (totalUnits <= 72) {
-		weight = 1.05;
-	} else {
-		weight = 1.25;
+	const rawTags = gossip._raw?.tags;
+	if (Array.isArray(rawTags)) {
+		for (const entry of rawTags) {
+			const name = typeof entry === 'string' ? entry : entry?.name;
+			if (typeof name === 'string' && name.trim() && !tags.includes(name.trim())) {
+				tags.push(name.trim());
+			}
+		}
 	}
-
-	return { weight, isLongSolo };
-}
-
-function computeColRatio(items: Array<{ weight: number }>): number {
-	if (items.length !== 2) return 0.5;
-	const [a, b] = items;
-	const diff = (a.weight - b.weight) / (a.weight + b.weight);
-	if (diff >= 0.14) return 0.58;
-	if (diff <= -0.14) return 0.42;
-	if (diff >= 0.06) return 0.54;
-	if (diff <= -0.06) return 0.46;
-	return 0.5;
+	return tags;
 }
 
 const memoItems = gossips.map((gossip: any, index) => {
@@ -100,102 +65,23 @@ const memoItems = gossips.map((gossip: any, index) => {
 		pubDate.getUTCSeconds() === 0 &&
 		pubDate.getUTCMilliseconds() === 0;
 	const hasExactTime = Boolean(gossip._raw?.created_at) || !isUtcMidnight;
-	const attachments = gossip._raw?.media_attachments || [];
-	const { weight, isLongSolo } = estimateCardMetrics(gossip.body || '', attachments.length);
+	const dateIso = `${year}-${monthNum}-${day}`;
+	const displayStamp = hasExactTime ? `${dateIso} ${time}` : dateIso;
 
 	return {
 		gossip,
 		index,
-		ts: pubDate.valueOf(),
 		page: Math.floor(index / pageSize) + 1,
-		year,
-		monthNum,
-		monthLabel: `${Number(monthNum)}月`,
-		monthKey: `${year}-${monthNum}`,
-		day,
-		dateLabel: `${year}.${monthNum}.${day}`,
-		shortDate: `${monthNum}.${day}`,
-		time,
-		hasExactTime,
-		attachments,
-		weight,
-		isLongSolo,
+		displayStamp,
+		tags: extractTags(gossip),
+		attachments: gossip._raw?.media_attachments || [],
 	};
 });
-
-type MemoItem = (typeof memoItems)[number];
-
-type MonthCluster = {
-	monthKey: string;
-	year: string;
-	monthNum: string;
-	monthLabel: string;
-	items: MemoItem[];
-	isYearChange: boolean;
-	gapTier: 'normal' | 'medium' | 'wide';
-	layoutMode: 'single-half' | 'single-full' | 'pair' | 'multi';
-	colRatio: number;
-};
 
 const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 	const page = pageIndex + 1;
 	const items = memoItems.filter((item) => item.page === page);
-
-	const rawClusters: Array<{
-		monthKey: string;
-		year: string;
-		monthNum: string;
-		monthLabel: string;
-		items: MemoItem[];
-	}> = [];
-
-	for (const item of items) {
-		const last = rawClusters[rawClusters.length - 1];
-		if (!last || last.monthKey !== item.monthKey) {
-			rawClusters.push({
-				monthKey: item.monthKey,
-				year: item.year,
-				monthNum: item.monthNum,
-				monthLabel: item.monthLabel,
-				items: [item],
-			});
-		} else {
-			last.items.push(item);
-		}
-	}
-
-	const clusters: MonthCluster[] = rawClusters.map((cluster, cIdx) => {
-		const prev = cIdx > 0 ? rawClusters[cIdx - 1] : null;
-		const prevLastTs = prev ? prev.items[prev.items.length - 1].ts : null;
-		const gapDays = prevLastTs ? Math.round((prevLastTs - cluster.items[0].ts) / DAY_MS) : 0;
-		const isYearChange = Boolean(prev && prev.year !== cluster.year);
-		const gapTier: 'normal' | 'medium' | 'wide' =
-			cIdx === 0 ? 'normal' : gapDays >= 90 ? 'wide' : gapDays >= 40 ? 'medium' : 'normal';
-
-		const layoutMode: 'single-half' | 'single-full' | 'pair' | 'multi' =
-			cluster.items.length <= 1
-				? cluster.items[0]?.isLongSolo
-					? 'single-full'
-					: 'single-half'
-				: cluster.items.length === 2
-					? 'pair'
-					: 'multi';
-		const colRatio = computeColRatio(cluster.items);
-
-		return {
-			...cluster,
-			isYearChange,
-			gapTier,
-			layoutMode,
-			colRatio,
-		};
-	});
-
-	return {
-		page,
-		items,
-		clusters,
-	};
+	return { page, items };
 });
 ---
 
@@ -217,130 +103,83 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 			</p>
 		</header>
 
-		<div id="shuoshuo" class="r-memos__stage">
+		<div id="shuoshuo" class="r-card r-moments-sheet">
 			{gossips.length === 0 ? (
 				<p class="r-memos__empty">还没有碎语。</p>
 			) : (
-				pagedMemoPages.map(({ page, clusters }) => (
+				pagedMemoPages.map(({ page, items }) => (
 					<div class="memos-page" data-page={page} hidden={page !== 1}>
-						<div class="r-memos__clusters">
-							{clusters.map((cluster) => (
-								<section
-									class:list={[
-										'r-memo-month',
-										`gap-${cluster.gapTier}`,
-										{ 'is-year-change': cluster.isYearChange },
-									]}
-									data-month-key={cluster.monthKey}
-									aria-label={`${cluster.year}年${cluster.monthLabel}`}
-								>
-									<div class="r-memo-month__head">
-										<span class="r-memo-month__label">
-											<span>{cluster.year}</span>
-											<span class="r-memo-month__sep" aria-hidden="true">·</span>
-											<span>{cluster.monthLabel}</span>
-										</span>
-										<span class="r-memo-month__rule" aria-hidden="true"></span>
-									</div>
+						<div class="r-moments-feed" role="list">
+							{items.map((item) => {
+								const { gossip, attachments, displayStamp, tags, index } = item;
+								const hasDraft = Boolean(INCLUDE_DRAFTS && gossip.data.draft);
 
-									<div
-										class:list={[
-											'r-memo-month__grid',
-											`is-${cluster.layoutMode}`,
-										]}
-										style={
-											cluster.layoutMode === 'pair'
-												? `--memo-col-a: ${cluster.colRatio}fr; --memo-col-b: ${Number((1 - cluster.colRatio).toFixed(2))}fr;`
-												: undefined
-										}
-										data-masonry={cluster.layoutMode === 'multi' ? 'true' : undefined}
-										role="list"
-									>
-										{cluster.items.map((item) => {
-											const {
-												gossip,
-												attachments,
-												dateLabel,
-												shortDate,
-												time,
-												hasExactTime,
-												index,
-											} = item;
-											const fullStamp = hasExactTime ? `${dateLabel} ${time}` : dateLabel;
-											const hasTag = Boolean(
-												gossip.data.tag && gossip.data.tag !== 'mastodon',
-											);
-											const hasDraft = Boolean(INCLUDE_DRAFTS && gossip.data.draft);
+								return (
+									<article class="r-moment" data-index={index} role="listitem">
+										<img
+											class="r-moment__avatar"
+											src="/avatar-112.webp"
+											srcset="/avatar-112.webp 1x, /avatar-224.webp 2x"
+											width="40"
+											height="40"
+											alt={`${SITE_AUTHOR} 的头像`}
+											loading="lazy"
+											decoding="async"
+										/>
 
-											return (
-												<article
-													class="r-memo-card"
-													data-index={index}
-													role="listitem"
+										<div class="r-moment__main">
+											<div class="r-moment__author">{SITE_AUTHOR}</div>
+
+											<div
+												class="r-moment__body"
+												set:html={marked.parse(gossip.body || '')}
+											/>
+
+											{attachments.length > 0 && (
+												<div
+													class={`media-grid r-moment__media grid-${Math.min(attachments.length, 4)}`}
 												>
-													<div class="r-memo-card__main">
-														<div
-															class="r-prose r-memo__body"
-															set:html={marked.parse(gossip.body || '')}
-														/>
+													{attachments.slice(0, 4).map((media: any) => (
+														<a
+															href={media.url}
+															class="media-item"
+															data-src={media.url}
+															data-sub-html={media.description}
+														>
+															<img
+																src={media.preview_url || media.url}
+																alt={media.description || ''}
+																loading="lazy"
+															/>
+														</a>
+													))}
+												</div>
+											)}
 
-														{attachments.length > 0 && (
-															<div
-																class={`media-grid grid-${Math.min(attachments.length, 4)}`}
-															>
-																{attachments.slice(0, 4).map((media: any) => (
-																	<a
-																		href={media.url}
-																		class="media-item"
-																		data-src={media.url}
-																		data-sub-html={media.description}
-																	>
-																		<img
-																			src={media.preview_url || media.url}
-																			alt={media.description || ''}
-																			loading="lazy"
-																		/>
-																	</a>
-																))}
-															</div>
-														)}
-													</div>
+											<div class="r-moment__foot">
+												<div class="r-moment__meta">
+													<time
+														class="r-moment__time"
+														datetime={gossip.data.pubDate.toISOString()}
+													>
+														{displayStamp}
+													</time>
+													{tags.map((tag) => (
+														<span class="r-moment__tag">#{tag}</span>
+													))}
+													{hasDraft && (
+														<span class="r-draft !ml-0">草稿</span>
+													)}
+												</div>
 
-													<div class="r-memo-card__foot">
-														<div class="r-memo-card__meta">
-															<time
-																class="r-memo-card__stamp"
-																datetime={gossip.data.pubDate.toISOString()}
-																title={fullStamp}
-															>
-																<span class="r-memo-card__date">{shortDate}</span>
-																{hasExactTime && (
-																	<>
-																		<span class="r-memo-card__sep" aria-hidden="true">·</span>
-																		<span class="r-memo-card__clock">{time}</span>
-																	</>
-																)}
-															</time>
-															{hasTag && (
-																<span class="r-memo__tag">
-																	#{gossip.data.tag}
-																</span>
-															)}
-															{hasDraft && (
-																<span class="r-draft !ml-0">草稿</span>
-															)}
-														</div>
-
-														<div class="r-memo-card__like">
-															<LikeButton id={gossip.data.slug} type="gossip" />
-														</div>
-													</div>
-												</article>
-											);
-										})}
-									</div>
-								</section>
-							))}
+												<div class="r-moment__actions">
+													<LikeButton id={gossip.data.slug} type="gossip" />
+												</div>
+											</div>
+										</div>
+									</article>
+								);
+							})}
 						</div>
 					</div>
 				))
@@ -487,83 +326,6 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 		});
 	}
 
-	function initMemoMasonry() {
-		const desktopQuery = window.matchMedia('(min-width: 641px)');
-		const grids = Array.from(
-			document.querySelectorAll<HTMLElement>('.r-memo-month__grid[data-masonry="true"]'),
-		);
-		if (grids.length === 0) return;
-
-		const layoutGrid = (grid: HTMLElement) => {
-			const cards = Array.from(grid.children).filter(
-				(el): el is HTMLElement => el instanceof HTMLElement,
-			);
-			if (!desktopQuery.matches || grid.closest('[hidden]')) {
-				grid.classList.remove('is-masonry');
-				cards.forEach((card) => {
-					card.style.removeProperty('grid-row-end');
-				});
-				return;
-			}
-
-			const gap = parseFloat(getComputedStyle(grid).columnGap) || 14;
-			grid.classList.add('is-masonry');
-			cards.forEach((card) => {
-				const height = card.getBoundingClientRect().height;
-				const nextSpan = `span ${Math.max(1, Math.ceil(height + gap))}`;
-				if (card.style.gridRowEnd !== nextSpan) {
-					card.style.gridRowEnd = nextSpan;
-				}
-			});
-		};
-
-		const layoutVisible = () => {
-			grids.forEach(layoutGrid);
-		};
-
-		const pendingGrids = new Set<HTMLElement>();
-		let rafId = 0;
-
-		const scheduleGridLayout = (grid: HTMLElement) => {
-			pendingGrids.add(grid);
-			if (rafId) return;
-			rafId = requestAnimationFrame(() => {
-				rafId = 0;
-				const toLayout = Array.from(pendingGrids);
-				pendingGrids.clear();
-				toLayout.forEach(layoutGrid);
-			});
-		};
-
-		const observer =
-			typeof ResizeObserver !== 'undefined'
-				? new ResizeObserver((entries) => {
-						entries.forEach((entry) => {
-							const target = entry.target instanceof HTMLElement ? entry.target : null;
-							const grid = target?.closest<HTMLElement>(
-								'.r-memo-month__grid[data-masonry="true"]',
-							);
-							if (grid) scheduleGridLayout(grid);
-						});
-					})
-				: null;
-
-		grids.forEach((grid) => {
-			if (!observer) return;
-			observer.observe(grid);
-			Array.from(grid.children).forEach((child) => observer.observe(child));
-		});
-
-		desktopQuery.addEventListener('change', layoutVisible);
-		window.addEventListener('shuoshuo:page-change', () => {
-			requestAnimationFrame(layoutVisible);
-		});
-		if (document.fonts?.ready) {
-			void document.fonts.ready.then(layoutVisible);
-		}
-		layoutVisible();
-	}
-
 	window.addEventListener('shuoshuo:page-change', () => {
 		void initGallery();
 	});
@@ -573,235 +335,342 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 			'DOMContentLoaded',
 			() => {
 				initShuoshuoPagination();
-				initMemoMasonry();
 				void initGallery();
 			},
 			{ once: true },
 		);
 	} else {
 		initShuoshuoPagination();
-		initMemoMasonry();
 		void initGallery();
 	}
 </script>
 
 <style>
-	.r-memos__stage {
-		--memo-grid-gap: 0.875rem;
-		margin: 0;
-	}
-
-	.r-memos__clusters {
+	.r-moments-feed {
 		display: flex;
 		flex-direction: column;
 	}
 
-	/* Proportional vertical rhythm between monthly sections */
-	.r-memo-month + .r-memo-month.gap-normal {
-		margin-top: 1.75rem;
-	}
-
-	.r-memo-month + .r-memo-month.gap-medium {
-		margin-top: 2.15rem;
-	}
-
-	.r-memo-month + .r-memo-month.gap-wide,
-	.r-memo-month + .r-memo-month.is-year-change {
-		margin-top: 2.5rem;
-	}
-
-	.r-memo-month__head {
-		display: flex;
-		align-items: center;
-		gap: 0.65rem;
-		padding: 0 0.1rem;
-		margin-bottom: 0.65rem;
-	}
-
-	.r-memo-month__label {
-		display: inline-flex;
-		align-items: baseline;
-		margin: 0 !important;
-		flex-shrink: 0;
-		font-family: var(--r-font-body) !important;
-		font-size: 0.8rem !important;
-		font-weight: 500 !important;
-		line-height: 1.3 !important;
-		letter-spacing: 0.015em !important;
-		color: var(--r-ink-soft) !important;
-		font-variant-numeric: tabular-nums lining-nums;
-	}
-
-	.r-memo-month__sep {
-		margin: 0 0.28rem;
-		opacity: 0.45;
-	}
-
-	.r-memo-month__rule {
-		flex: 1 1 auto;
-		height: 1px;
-		background: var(--r-divider);
-	}
-
-	.r-memo-month__grid {
-		--memo-col-a: 1fr;
-		--memo-col-b: 1fr;
+	.r-moment {
 		display: grid;
-		grid-template-columns: minmax(0, var(--memo-col-a)) minmax(0, var(--memo-col-b));
-		column-gap: var(--memo-grid-gap);
-		row-gap: var(--memo-grid-gap);
+		grid-template-columns: 2.5rem minmax(0, 1fr);
+		column-gap: 0.85rem;
 		align-items: start;
+		padding: 1.5rem 0;
+		border-bottom: 1px solid var(--r-divider);
 	}
 
-	.r-memo-month__grid.is-single-full {
-		grid-template-columns: minmax(0, 1fr);
+	.r-moment:first-child {
+		padding-top: 0.1rem;
 	}
 
-	@media (min-width: 641px) {
-		.r-memo-month__grid.is-masonry {
-			grid-auto-rows: 1px;
-			row-gap: 0;
-			margin-bottom: calc(var(--memo-grid-gap) * -1);
+	.r-moment:last-child {
+		padding-bottom: 0.1rem;
+		border-bottom: 0;
+	}
+
+	.r-moment__avatar {
+		display: block;
+		width: 2.5rem;
+		height: 2.5rem;
+		margin-top: 0.08rem;
+		border-radius: var(--r-card-radius, 6px);
+		border: 1px solid color-mix(in oklab, var(--r-ink) 12%, transparent);
+		box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+		background: var(--r-bg);
+		object-fit: cover;
+	}
+
+	:global(:root[data-theme='dark']) .r-moment__avatar {
+		background: var(--r-code-bg);
+		filter: brightness(0.88) contrast(1.04);
+		border-color: color-mix(in oklab, var(--r-ink) 18%, transparent);
+		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+	}
+
+	@media (prefers-color-scheme: dark) {
+		:global(:root:not([data-theme])) .r-moment__avatar {
+			background: var(--r-code-bg);
+			filter: brightness(0.88) contrast(1.04);
+			border-color: color-mix(in oklab, var(--r-ink) 18%, transparent);
+			box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 		}
 	}
 
-	.r-memo-card {
-		display: flex;
-		flex-direction: column;
-		justify-content: space-between;
-		min-width: 0;
-		width: 100%;
-		padding: 1.05rem 1.18rem 0.9rem;
-		border: 1px solid var(--r-card-border, var(--r-memo-border));
-		border-radius: var(--r-card-radius, 6px);
-		background: var(--r-card-bg, var(--r-memo-surface));
-		box-shadow: var(--r-card-shadow);
-		transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.22s ease;
-	}
-
-	.r-memo-card:hover {
-		border-color: color-mix(in oklab, var(--r-ink) 16%, var(--r-card-bg, var(--r-memo-surface)));
-		transform: translateY(-1px);
-	}
-
-	.r-memo-card__main {
+	.r-moment__main {
 		min-width: 0;
 	}
 
-	.media-grid {
-		--memo-media-radius: calc(var(--r-card-radius, 6px) - 2px);
+	.r-moment__author {
+		font-family: var(--r-font-ui);
+		font-size: 0.9rem;
+		font-weight: 600;
+		line-height: 1.3;
+		letter-spacing: -0.005em;
+		color: var(--r-link);
+	}
+
+	.r-moment__body {
+		margin-top: 0.42rem;
+		font-family: var(--r-font-ui);
+		font-size: 0.94rem;
+		font-weight: 400;
+		line-height: 1.66;
+		color: var(--r-ink);
+		overflow-wrap: break-word;
+		word-break: break-word;
+		text-autospace: ideograph-alpha ideograph-numeric;
+	}
+
+	.r-moment__body :global(a) {
+		color: var(--r-link);
+		overflow-wrap: anywhere;
+		text-decoration: underline;
+		text-decoration-color: var(--r-link-underline-color);
+		text-underline-offset: var(--r-link-underline-offset);
+	}
+
+	.r-moment__body :global(p),
+	.r-moment__body :global(ul),
+	.r-moment__body :global(ol) {
+		margin: 0 0 0.42em;
+	}
+
+	.r-moment__body :global(ul) {
+		list-style: disc;
+		padding-left: 1.25em;
+	}
+
+	.r-moment__body :global(ol) {
+		list-style: decimal;
+		padding-left: 1.35em;
+	}
+
+	.r-moment__body :global(blockquote) {
+		margin: 0.48em 0;
+		padding: 0.05em 0 0.05em 0.82em;
+		border-left: 2px solid var(--r-rule);
+		background: transparent;
+		font-family: var(--r-font-ui);
+		font-size: 0.86rem;
+		line-height: 1.58;
+		font-style: normal;
+		color: var(--r-ink-soft);
+	}
+
+	.r-moment__body :global(blockquote p) {
+		margin: 0 0 0.3em;
+	}
+
+	.r-moment__body :global(blockquote p:last-child) {
+		margin-bottom: 0;
+	}
+
+	.r-moment__body > :global(:first-child) {
+		margin-top: 0;
+	}
+
+	.r-moment__body > :global(:last-child) {
+		margin-bottom: 0;
+	}
+
+	.r-moment__media {
+		--memo-media-radius: 4px;
 		display: grid;
 		gap: 4px;
 		margin-top: 0.65rem;
-		width: 100%;
+		width: min(100%, 330px);
 		border-radius: var(--memo-media-radius);
 		overflow: hidden;
 	}
 
-	.media-grid.grid-1 {
+	.r-moment__media.grid-1 {
 		display: block;
 		width: fit-content;
-		max-width: 100%;
+		max-width: min(100%, 280px);
 		border-radius: 0;
 		overflow: visible;
 	}
 
-	.media-grid:not(.grid-1) .media-item img {
+	.r-moment__media.grid-1 :global(.media-item img) {
+		max-height: 260px;
+		border-radius: 4px;
+		border: 1px solid color-mix(in oklab, var(--r-ink) 8%, transparent);
+	}
+
+	.r-moment__media.grid-2,
+	.r-moment__media.grid-4 {
+		width: min(100%, 296px);
+	}
+
+	.r-moment__media.grid-2 :global(.media-item),
+	.r-moment__media.grid-4 :global(.media-item) {
+		aspect-ratio: 1 / 1;
+	}
+
+	.r-moment__media.grid-3 {
+		width: min(100%, 340px);
+	}
+
+	.r-moment__media:not(.grid-1) :global(.media-item) {
+		border-radius: 2px;
+	}
+
+	.r-moment__media:not(.grid-1) :global(.media-item img) {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+		transition: transform 0.25s ease;
 	}
 
-	.r-memo-card__foot {
+	.r-moment__media:not(.grid-1) :global(.media-item:hover img) {
+		transform: scale(1.02);
+	}
+
+	.r-moment__foot {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 0.5rem;
-		margin-top: 0.72rem;
+		gap: 0.75rem;
+		margin-top: 0.6rem;
+		line-height: 1;
 		min-width: 0;
 	}
 
-	.r-memo-card__meta {
+	.r-moment__media + .r-moment__foot {
+		margin-top: 0.72rem;
+	}
+
+	.r-moment__meta {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.42rem;
+		gap: 0.45rem;
 		min-width: 0;
 	}
 
-	.r-memo-card__stamp {
-		display: inline-flex;
-		align-items: baseline;
-		font-family: var(--r-font-body);
-		font-size: 0.78rem;
+	.r-moment__time {
+		font-family: var(--r-font-ui);
+		font-size: 0.74rem;
 		font-weight: 400;
-		line-height: 1.25;
-		letter-spacing: 0.015em;
+		line-height: 1.3;
 		color: var(--r-ink-faint);
-		font-variant-numeric: tabular-nums lining-nums;
-		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0.01em;
 	}
 
-	.r-memo-card__sep {
-		margin: 0 0.24rem;
-		opacity: 0.55;
+	.r-moment__tag {
+		display: inline-flex;
+		align-items: center;
+		padding: 0.06rem 0.42rem;
+		border-radius: 3px;
+		background: color-mix(in oklab, var(--r-ink) 4.5%, var(--r-card-bg));
+		font-family: var(--r-font-ui);
+		font-size: 0.7rem;
+		line-height: 1.4;
+		color: var(--r-ink-soft);
 	}
 
-	.r-memo-card__like {
+	.r-moment__actions {
 		display: flex;
 		align-items: center;
 		flex-shrink: 0;
-		margin-right: -0.25rem;
+		line-height: 1;
 	}
 
-	.r-memo-card__like :global(.like-btn.gossip) {
-		min-height: 1.25rem;
-		padding: 0.1rem 0.28rem;
+	/* 朋友圈右下角轻量灰底胶囊操作按钮 */
+	.r-moment__actions :global(.like-btn.gossip) {
+		min-height: 1.48rem;
+		padding: 0.16rem 0.52rem;
+		gap: 0.28rem;
+		border-radius: 4px;
+		background: color-mix(in oklab, var(--r-ink) 4.5%, var(--r-card-bg));
+		font-size: 0.72rem;
+		color: var(--r-ink-soft);
+		opacity: 0.88;
+	}
+
+	.r-moment__actions :global(.like-btn.gossip.is-empty) {
+		opacity: 0.72;
+	}
+
+	.r-moment__actions :global(.like-btn.gossip:hover) {
+		opacity: 1 !important;
+		color: var(--r-ink);
+		background: color-mix(in oklab, var(--r-ink) 8.5%, var(--r-card-bg));
+	}
+
+	.r-moment__actions :global(.like-btn.gossip.liked) {
+		opacity: 1 !important;
+		background: color-mix(in oklab, #d65c67 10%, var(--r-card-bg));
+		color: color-mix(in oklab, #d65c67 82%, var(--r-ink-soft));
+	}
+
+	.r-moment__actions :global(.like-btn.gossip .post-heart) {
+		width: 13px;
+		height: 13px;
 	}
 
 	@media (hover: hover) {
-		.r-memo-card:hover :global(.like-btn.gossip.is-empty) {
-			opacity: 0.78;
+		.r-moment:hover .r-moment__actions :global(.like-btn.gossip.is-empty) {
+			opacity: 0.95;
 		}
 	}
 
 	@media (max-width: 640px) {
-		.r-memos__stage {
-			--memo-grid-gap: 0.75rem;
+		.r-moment {
+			grid-template-columns: 2.2rem minmax(0, 1fr);
+			column-gap: 0.72rem;
+			padding: 1.25rem 0;
 		}
 
-		.r-memo-month + .r-memo-month.gap-normal {
-			margin-top: 1.45rem;
+		.r-moment__avatar {
+			width: 2.2rem;
+			height: 2.2rem;
 		}
 
-		.r-memo-month + .r-memo-month.gap-medium {
-			margin-top: 1.8rem;
+		.r-moment__author {
+			font-size: 0.88rem;
 		}
 
-		.r-memo-month + .r-memo-month.gap-wide,
-		.r-memo-month + .r-memo-month.is-year-change {
-			margin-top: 2.1rem;
+		.r-moment__body {
+			margin-top: 0.36rem;
+			font-size: 0.92rem;
+			line-height: 1.62;
 		}
 
-		.r-memo-month__grid,
-		.r-memo-month__grid.is-single-full {
-			display: flex;
-			flex-direction: column;
-			align-items: stretch;
-			gap: var(--memo-grid-gap);
+		.r-moment__foot {
+			margin-top: 0.54rem;
 		}
 
-		.r-memo-card {
-			padding: 0.95rem 1.05rem 0.82rem;
+		.r-moment__media + .r-moment__foot {
+			margin-top: 0.66rem;
+		}
+
+		.r-moment__media.grid-1 {
+			max-width: min(100%, 235px);
+		}
+
+		.r-moment__media.grid-1 :global(.media-item img) {
+			max-height: 225px;
+		}
+
+		.r-moment__media.grid-2,
+		.r-moment__media.grid-4 {
+			width: min(100%, 248px);
+		}
+
+		.r-moment__time {
+			font-size: 0.72rem;
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.r-memo-card {
+		.r-moment__media:not(.grid-1) :global(.media-item img) {
 			transition: none !important;
 		}
 
-		.r-memo-card:hover {
+		.r-moment__media:not(.grid-1) :global(.media-item:hover img) {
 			transform: none !important;
 		}
 	}
