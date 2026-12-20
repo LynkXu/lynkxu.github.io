@@ -1,44 +1,44 @@
 /* ==========================================================================
    Reading Surface: Marginalia Flat-Paper Layout (Option C)
-   Single warm paper surface, quiet header, frameless marginalia TOC,
+   Single warm paper surface, unified 44rem (704px) reading measure,
+   unified header across core & topic pages, frameless marginalia TOC,
    and two-column writer's spread on Home.
    ========================================================================== */
 
-:root:has(.portal-surface:not(.portal-surface--wide)),
-body.reading-surface:has(.portal-surface:not(.portal-surface--wide)) {
+/* Keep solid elevated surface tokens (--r-card-bg / --r-card-border / --r-card-radius)
+   intact for floating overlays (NowModal, SearchModal, mobile TOC popover). */
+:root:has(.portal-surface),
+body.reading-surface:has(.portal-surface) {
   --r-bg: oklch(0.985 0.003 85);
-  --r-card-bg: transparent;
-  --r-card-border: transparent;
+  --r-card-bg: #ffffff;
+  --r-card-border: color-mix(in oklab, var(--r-ink) 10%, var(--r-bg));
   --r-card-shadow: none;
-  --r-card-radius: 0px;
+  --r-card-radius: 6px;
 }
 
-:root[data-theme='dark']:has(.portal-surface:not(.portal-surface--wide)),
-:root[data-theme='dark'] body.reading-surface:has(.portal-surface:not(.portal-surface--wide)) {
+:root[data-theme='dark']:has(.portal-surface),
+:root[data-theme='dark'] body.reading-surface:has(.portal-surface) {
   --r-bg: oklch(0.168 0.009 255);
-  --r-card-bg: transparent;
-  --r-card-border: transparent;
+  --r-card-bg: oklch(0.215 0.011 255);
+  --r-card-border: color-mix(in oklab, var(--r-ink) 14%, var(--r-bg));
   --r-card-shadow: none;
-  --r-card-radius: 0px;
+  --r-card-radius: 6px;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]):has(.portal-surface:not(.portal-surface--wide)),
-  :root:not([data-theme]) body.reading-surface:has(.portal-surface:not(.portal-surface--wide)) {
+  :root:not([data-theme]):has(.portal-surface),
+  :root:not([data-theme]) body.reading-surface:has(.portal-surface) {
     --r-bg: oklch(0.168 0.009 255);
-    --r-card-bg: transparent;
-    --r-card-border: transparent;
+    --r-card-bg: oklch(0.215 0.011 255);
+    --r-card-border: color-mix(in oklab, var(--r-ink) 14%, var(--r-bg));
     --r-card-shadow: none;
-    --r-card-radius: 0px;
+    --r-card-radius: 6px;
   }
 }
 
+/* Unified 44rem (704px) reading measure across ALL core pages (Home, Archive, Article, About, Shuoshuo) */
 .portal-surface:not(.portal-surface--wide) {
   --portal-content-width: 44rem;
-}
-
-.portal-surface:not(.portal-surface--wide).reading-home {
-  --portal-content-width: 45rem;
 }
 
 /* Page headers (Archive, Shuoshuo, etc.): flush left alignment and generous breathing room */
@@ -73,14 +73,18 @@ body.reading-surface:has(.portal-surface:not(.portal-surface--wide)) {
   }
 }
 
-/* Header: serif brand, hairline bottom rule, plain-text nav & "近况" */
-.portal-surface:not(.portal-surface--wide) .reading-shell .reading-shell__header {
+/* Unified Header across BOTH core reading pages and wide topic pages */
+.portal-surface .reading-shell .reading-shell__header {
   padding-bottom: 0.85rem;
   border-bottom: 1px solid var(--r-divider);
   margin-bottom: clamp(1.6rem, 3.6vw, 2.4rem);
 }
 
-.portal-surface:not(.portal-surface--wide) .reading-shell__brand {
+.portal-surface.portal-surface--wide .reading-shell .reading-shell__header {
+  margin-bottom: clamp(1.35rem, 2.8vw, 1.9rem);
+}
+
+.portal-surface .reading-shell__brand {
   font-family: var(--r-font-body);
   font-size: 1.38rem;
   font-weight: 600;
@@ -89,12 +93,12 @@ body.reading-surface:has(.portal-surface:not(.portal-surface--wide)) {
 }
 
 @media (max-width: 640px) {
-  .portal-surface:not(.portal-surface--wide) .reading-shell__brand {
+  .portal-surface .reading-shell__brand {
     font-size: 1.26rem;
   }
 }
 
-.portal-surface:not(.portal-surface--wide) .reading-shell__nav-link.active {
+.portal-surface .reading-shell__nav-link.active {
   padding: 0.18rem 0;
   margin-inline: 0;
   border: 0 !important;
@@ -106,7 +110,7 @@ body.reading-surface:has(.portal-surface:not(.portal-surface--wide)) {
   font-weight: 600;
 }
 
-.portal-surface:not(.portal-surface--wide) .reading-shell__now-pill {
+.portal-surface .reading-shell__now-pill {
   height: auto;
   padding: 0.22rem 0.25rem;
   margin-right: 0.15rem;
@@ -119,19 +123,19 @@ body.reading-surface:has(.portal-surface:not(.portal-surface--wide)) {
   color: var(--r-ink-faint);
 }
 
-.portal-surface:not(.portal-surface--wide) .reading-shell__now-pill:hover,
-.portal-surface:not(.portal-surface--wide) .reading-shell__now-pill:focus-visible {
+.portal-surface .reading-shell__now-pill:hover,
+.portal-surface .reading-shell__now-pill:focus-visible {
   color: var(--r-ink);
   border-color: transparent;
   transform: none;
   box-shadow: none;
 }
 
-.portal-surface:not(.portal-surface--wide) .reading-shell__now-dot {
+.portal-surface .reading-shell__now-dot {
   display: none;
 }
 
-/* Flat paper surface: strip outer card containers */
+/* Flat paper surface: strip outer card containers on core reading pages */
 .portal-surface:not(.portal-surface--wide) .r-card,
 .portal-surface:not(.portal-surface--wide) .r-card--reading,
 .portal-surface:not(.portal-surface--wide) .r-home-sheet.r-card,
@@ -143,8 +147,9 @@ body.reading-surface:has(.portal-surface:not(.portal-surface--wide)) {
   padding: 0;
 }
 
+/* Ensure articles WITH cover match the exact 44rem width of articles WITHOUT cover */
 .portal-surface:not(.portal-surface--wide) .r-article--has-cover .r-article__sheet {
-  padding: clamp(1.25rem, 3vw, 1.7rem) 0 0;
+  padding: clamp(1.25rem, 3vw, 1.7rem) 0 0 !important;
 }
 
 .portal-surface:not(.portal-surface--wide) .r-article__cover-frame {
