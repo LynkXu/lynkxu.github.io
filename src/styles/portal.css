@@ -265,27 +265,6 @@ html[data-theme="dark"]:has(.portal-surface:not(.portal-surface--wide)),
   padding-bottom: 0;
 }
 
-/* 当前激活导航以微型白纸胶囊落在暖灰画布上，与下方白卡遥相呼应。 */
-.portal-surface:not(.portal-surface--wide) .reading-shell__nav-link.active {
-  padding: 0.2rem 0.54rem;
-  margin-inline: -0.54rem;
-  border-radius: 4px;
-  border: 1px solid var(--r-card-border) !important;
-  background: var(--r-card-bg);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035);
-  color: var(--r-ink-strong, var(--r-ink)) !important;
-}
-
-:root[data-theme="dark"] .portal-surface:not(.portal-surface--wide) .reading-shell__nav-link.active {
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .portal-surface:not(.portal-surface--wide) .reading-shell__nav-link.active {
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
-  }
-}
-
 .portal-surface:not(.portal-surface--wide) .reading-shell__footer {
   border-top: 1px solid var(--r-divider);
   margin-top: var(--space-xl);

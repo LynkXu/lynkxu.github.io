@@ -73,7 +73,7 @@ body.reading-surface:has(.portal-surface) {
   }
 }
 
-/* Unified Header across BOTH core reading pages and wide topic pages */
+/* Unified Header hairline across BOTH core reading pages and wide topic pages */
 .portal-surface .reading-shell .reading-shell__header {
   padding-bottom: 0.85rem;
   border-bottom: 1px solid var(--r-divider);
@@ -82,57 +82,6 @@ body.reading-surface:has(.portal-surface) {
 
 .portal-surface.portal-surface--wide .reading-shell .reading-shell__header {
   margin-bottom: clamp(1.35rem, 2.8vw, 1.9rem);
-}
-
-.portal-surface .reading-shell__brand {
-  font-family: var(--r-font-body);
-  font-size: 1.38rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-}
-
-@media (max-width: 640px) {
-  .portal-surface .reading-shell__brand {
-    font-size: 1.26rem;
-  }
-}
-
-.portal-surface .reading-shell__nav-link.active {
-  padding: 0.18rem 0;
-  margin-inline: 0;
-  border: 0 !important;
-  border-bottom: 1.5px solid color-mix(in oklab, var(--r-ink) 55%, transparent) !important;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  color: var(--r-ink-strong, var(--r-ink)) !important;
-  font-weight: 600;
-}
-
-.portal-surface .reading-shell__now-pill {
-  height: auto;
-  padding: 0.22rem 0.25rem;
-  margin-right: 0.15rem;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  font-size: var(--r-text-xs);
-  font-weight: 400;
-  color: var(--r-ink-faint);
-}
-
-.portal-surface .reading-shell__now-pill:hover,
-.portal-surface .reading-shell__now-pill:focus-visible {
-  color: var(--r-ink);
-  border-color: transparent;
-  transform: none;
-  box-shadow: none;
-}
-
-.portal-surface .reading-shell__now-dot {
-  display: none;
 }
 
 /* Flat paper surface: strip outer card containers on core reading pages */
