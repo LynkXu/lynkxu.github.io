@@ -6,18 +6,24 @@
    ========================================================================== */
 
 /* Keep solid elevated surface tokens (--r-card-bg / --r-card-border / --r-card-radius)
-   intact for floating overlays (NowModal, SearchModal, mobile TOC popover). */
-:root:has(.portal-surface),
-body.reading-surface:has(.portal-surface) {
-  --r-bg: oklch(0.985 0.003 85);
+   intact for floating overlays (SearchModal, mobile TOC popover).
+   Match portal.css's :not(.portal-surface--wide) specificity so --r-bg overrides cleanly. */
+html:has(.portal-surface),
+html:has(.portal-surface:not(.portal-surface--wide)),
+body.reading-surface:has(.portal-surface),
+body.reading-surface:has(.portal-surface:not(.portal-surface--wide)) {
+  --r-bg: #ffffff;
   --r-card-bg: #ffffff;
   --r-card-border: color-mix(in oklab, var(--r-ink) 10%, var(--r-bg));
   --r-card-shadow: none;
   --r-card-radius: 6px;
+  --r-code-bg: oklch(0.972 0.002 85);
 }
 
 :root[data-theme='dark']:has(.portal-surface),
-:root[data-theme='dark'] body.reading-surface:has(.portal-surface) {
+html[data-theme='dark']:has(.portal-surface:not(.portal-surface--wide)),
+:root[data-theme='dark'] body.reading-surface:has(.portal-surface),
+:root[data-theme='dark'] body.reading-surface:has(.portal-surface:not(.portal-surface--wide)) {
   --r-bg: oklch(0.168 0.009 255);
   --r-card-bg: oklch(0.215 0.011 255);
   --r-card-border: color-mix(in oklab, var(--r-ink) 14%, var(--r-bg));
@@ -26,8 +32,10 @@ body.reading-surface:has(.portal-surface) {
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]):has(.portal-surface),
-  :root:not([data-theme]) body.reading-surface:has(.portal-surface) {
+  html:not([data-theme]):has(.portal-surface),
+  html:not([data-theme]):has(.portal-surface:not(.portal-surface--wide)),
+  :root:not([data-theme]) body.reading-surface:has(.portal-surface),
+  :root:not([data-theme]) body.reading-surface:has(.portal-surface:not(.portal-surface--wide)) {
     --r-bg: oklch(0.168 0.009 255);
     --r-card-bg: oklch(0.215 0.011 255);
     --r-card-border: color-mix(in oklab, var(--r-ink) 14%, var(--r-bg));
