@@ -1,21 +1,30 @@
 ---
 import { type CollectionEntry, render } from 'astro:content';
 import BlogPost from '../../layouts/BlogPost.astro';
-import { getBlogPostSlug, getPublishedBlogPosts } from '../../lib/blog';
+import { getBlogPostHref, getBlogPostSlug, getPublishedBlogPosts } from '../../lib/blog';
+import { fetchTwikooCommentCounts } from '../../lib/twikoo';
 import { toArticleExcerpt } from '../../utils/plain-text';
 import { hasExplicitPubDateTime } from '../../utils/post-date';
 
 export async function getStaticPaths() {
 	const posts = await getPublishedBlogPosts();
+	const commentCounts = await fetchTwikooCommentCounts(posts.map(getBlogPostHref));
 	return posts.map((post) => ({
 		// 添加 .html 后缀，使博客文章以 .html 结尾
 		params: { slug: `${getBlogPostSlug(post)}.html` },
-		props: post,
+		props: {
+			post,
+			initialCommentCount: commentCounts.get(getBlogPostHref(post)),
+		},
 	}));
 }
-type Props = CollectionEntry<'blog'>;
 
-const post = Astro.props;
+interface Props {
+	post: CollectionEntry<'blog'>;
+	initialCommentCount?: number;
+}
+
+const { post, initialCommentCount } = Astro.props;
 const { Content, headings } = await render(post);
 
 // 从 frontmatter 中读取 TOC 配置
@@ -29,6 +38,6 @@ const excerpt = toArticleExcerpt(post.body, 110);
 const showPubTime = hasExplicitPubDateTime(post.filePath);
 ---
 
-<BlogPost {...post.data} excerpt={excerpt} postId={post.id} headings={headings} showTOC={showTOC} tocMinLevel={tocMinLevel} tocMaxLevel={tocMaxLevel} readingTime={readingTime} showPubTime={showPubTime}>
+<BlogPost {...post.data} excerpt={excerpt} postId={post.id} headings={headings} showTOC={showTOC} tocMinLevel={tocMinLevel} tocMaxLevel={tocMaxLevel} readingTime={readingTime} showPubTime={showPubTime} initialCommentCount={initialCommentCount}>
 	<Content />
 </BlogPost>

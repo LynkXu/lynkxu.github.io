@@ -1,9 +1,11 @@
 ---
 import '../styles/twikoo.css';
+import { TWIKOO_ENV } from '../lib/twikoo';
 
 interface Props {
 	collapsible?: boolean;
 	controlled?: boolean;
+	initialCount?: number;
 	title?: string;
 	subtitle?: string;
 	twikooPath?: string;
@@ -14,6 +16,7 @@ interface Props {
 const {
 	collapsible = false,
 	controlled = false,
+	initialCount,
 	title = '留言',
 	subtitle = '',
 	twikooPath,
@@ -22,7 +25,7 @@ const {
 } = Astro.props;
 
 // Twikoo envId（Netlify Function 端点）
-const twikooEnv = 'https://moonlit-mousse-b8e262.netlify.app/.netlify/functions/twikoo';
+const twikooEnv = TWIKOO_ENV;
 const twikooAuthors = ['lynkxu'];
 ---
 
@@ -96,10 +99,11 @@ const twikooAuthors = ['lynkxu'];
 	)
 }
 
-<script is:inline define:vars={{ twikooEnv, twikooAuthors, collapsible, controlled, title, twikooPath: twikooPath || '', anchorId: anchorId || '' }}>
+<script is:inline define:vars={{ twikooEnv, twikooAuthors, collapsible, controlled, initialCount: typeof initialCount === 'number' ? initialCount : null, title, twikooPath: twikooPath || '', anchorId: anchorId || '' }}>
 	(() => {
 		let isLoading = false;
 		let isLoaded = false;
+		let lastKnownCount = initialCount;
 		let twikooObserver;
 		let twikooScriptPromise;
 
@@ -243,15 +247,105 @@ const twikooAuthors = ['lynkxu'];
 			});
 		}
 
+		function getTargetUrl() {
+			return twikooPath || window.TWIKOO_MAGIC_PATH || window.location.pathname;
+		}
+
+		function getCountCacheKey() {
+			return `twikoo:count:${getTargetUrl()}`;
+		}
+
+		function emitCommentCount(count, { persist = true } = {}) {
+			if (typeof count !== 'number' || Number.isNaN(count) || count < 0) return;
+			if (lastKnownCount === count) return;
+			lastKnownCount = count;
+			const surface = document.querySelector('.r-comments-surface');
+			if (surface) {
+				surface.dataset.commentCount = String(count);
+			}
+			if (persist) {
+				try {
+					sessionStorage.setItem(getCountCacheKey(), String(count));
+				} catch {
+					// ignore storage quota errors
+				}
+			}
+			window.dispatchEvent(new CustomEvent('comments:count', { detail: { count } }));
+		}
+
+		function syncCommentCountFromDom() {
+			const container = document.querySelector('#twikoo .tk-comments-container');
+			if (!container || container.classList.contains('tk-loading')) return;
+
+			const countWrap = container.querySelector('.tk-comments-count');
+			const countEl = countWrap?.querySelector('span:first-child');
+			if (!countWrap || !countEl) return;
+
+			// Twikoo 初始挂载但尚未拉回数据时，.tk-comments-count 带 __hidden 且值为 0；
+			// 避免把已知评论数闪回 0，仅在明确出现空态 .tk-comments-no 时才同步为 0。
+			if (countWrap.classList.contains('__hidden')) {
+				if (container.querySelector('.tk-comments-no')) {
+					emitCommentCount(0);
+				}
+				return;
+			}
+
+			const parsed = Number.parseInt(countEl.textContent?.trim() || '', 10);
+			if (!Number.isNaN(parsed)) {
+				emitCommentCount(parsed);
+			}
+		}
+
+		async function fetchCommentCount() {
+			if (!twikooEnv) return;
+			const targetUrl = getTargetUrl();
+			if (lastKnownCount === null) {
+				try {
+					const cached = sessionStorage.getItem(getCountCacheKey());
+					if (cached !== null) {
+						const parsed = Number.parseInt(cached, 10);
+						if (!Number.isNaN(parsed)) {
+							emitCommentCount(parsed, { persist: false });
+						}
+					}
+				} catch {
+					// ignore storage errors
+				}
+			}
+
+			try {
+				const res = await fetch(twikooEnv, {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						event: 'GET_COMMENTS_COUNT',
+						urls: [targetUrl],
+						includeReply: true,
+						envId: twikooEnv,
+					}),
+				});
+				if (!res.ok) return;
+				const json = await res.json();
+				const entry = Array.isArray(json?.data) ? json.data[0] : null;
+				if (typeof entry?.count === 'number') {
+					emitCommentCount(entry.count);
+				}
+			} catch {
+				// 忽略网络错误，按钮保持默认文案或已有预取数
+			}
+		}
+
 		function observeTwikooChanges() {
 			const twikooEl = document.getElementById('twikoo');
 			if (!twikooEl) return;
 			if (twikooObserver) twikooObserver.disconnect();
 			twikooObserver = new MutationObserver(() => {
 				markAuthorComments();
+				syncCommentCountFromDom();
 			});
 			twikooObserver.observe(twikooEl, { childList: true, subtree: true });
 			markAuthorComments();
+			syncCommentCountFromDom();
 		}
 
 		async function initTwikoo() {
@@ -328,6 +422,7 @@ const twikooAuthors = ['lynkxu'];
 				window.addEventListener('comments:load', () => {
 					void initTwikoo();
 				});
+				void fetchCommentCount();
 				return;
 			}
 
