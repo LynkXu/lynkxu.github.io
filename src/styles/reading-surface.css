@@ -36,9 +36,9 @@ body.reading-surface:has(.portal-surface) {
   }
 }
 
-/* Unified 44rem (704px) reading measure across ALL core pages (Home, Archive, Article, About, Shuoshuo) */
+/* Unified 42rem (672px, ~42 CJK chars/line) reading measure across ALL core pages */
 .portal-surface:not(.portal-surface--wide) {
-  --portal-content-width: 44rem;
+  --portal-content-width: 42rem;
 }
 
 /* Page headers (Archive, Shuoshuo, etc.): flush left alignment and generous breathing room */
@@ -124,8 +124,8 @@ body.reading-surface:has(.portal-surface) {
 @media (min-width: 760px) {
   .portal-surface:not(.portal-surface--wide) .r-home-body {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 12.25rem;
-    gap: 2.5rem;
+    grid-template-columns: minmax(0, 1fr) 12rem;
+    gap: 2.25rem;
     align-items: start;
   }
 
