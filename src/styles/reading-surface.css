@@ -1,0 +1,210 @@
+/* ==========================================================================
+   Reading Surface: Marginalia Flat-Paper Layout (Option C)
+   Single warm paper surface, quiet header, frameless marginalia TOC,
+   and two-column writer's spread on Home.
+   ========================================================================== */
+
+:root:has(.portal-surface:not(.portal-surface--wide)),
+body.reading-surface:has(.portal-surface:not(.portal-surface--wide)) {
+  --r-bg: oklch(0.985 0.003 85);
+  --r-card-bg: transparent;
+  --r-card-border: transparent;
+  --r-card-shadow: none;
+  --r-card-radius: 0px;
+}
+
+:root[data-theme='dark']:has(.portal-surface:not(.portal-surface--wide)),
+:root[data-theme='dark'] body.reading-surface:has(.portal-surface:not(.portal-surface--wide)) {
+  --r-bg: oklch(0.168 0.009 255);
+  --r-card-bg: transparent;
+  --r-card-border: transparent;
+  --r-card-shadow: none;
+  --r-card-radius: 0px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]):has(.portal-surface:not(.portal-surface--wide)),
+  :root:not([data-theme]) body.reading-surface:has(.portal-surface:not(.portal-surface--wide)) {
+    --r-bg: oklch(0.168 0.009 255);
+    --r-card-bg: transparent;
+    --r-card-border: transparent;
+    --r-card-shadow: none;
+    --r-card-radius: 0px;
+  }
+}
+
+.portal-surface:not(.portal-surface--wide) {
+  --portal-content-width: 44rem;
+}
+
+/* Header: serif brand, hairline bottom rule, plain-text nav & "近况" */
+.portal-surface:not(.portal-surface--wide) .reading-shell .reading-shell__header {
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--r-divider);
+  margin-bottom: clamp(1.6rem, 3.6vw, 2.4rem);
+}
+
+.portal-surface:not(.portal-surface--wide) .reading-shell__brand {
+  font-family: var(--r-font-body);
+  font-size: 1.38rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+@media (max-width: 640px) {
+  .portal-surface:not(.portal-surface--wide) .reading-shell__brand {
+    font-size: 1.26rem;
+  }
+}
+
+.portal-surface:not(.portal-surface--wide) .reading-shell__nav-link.active {
+  padding: 0.18rem 0;
+  margin-inline: 0;
+  border: 0 !important;
+  border-bottom: 1.5px solid color-mix(in oklab, var(--r-ink) 55%, transparent) !important;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--r-ink-strong, var(--r-ink)) !important;
+  font-weight: 600;
+}
+
+.portal-surface:not(.portal-surface--wide) .reading-shell__now-pill {
+  height: auto;
+  padding: 0.22rem 0.25rem;
+  margin-right: 0.15rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--r-text-xs);
+  font-weight: 400;
+  color: var(--r-ink-faint);
+}
+
+.portal-surface:not(.portal-surface--wide) .reading-shell__now-pill:hover,
+.portal-surface:not(.portal-surface--wide) .reading-shell__now-pill:focus-visible {
+  color: var(--r-ink);
+  border-color: transparent;
+  transform: none;
+  box-shadow: none;
+}
+
+.portal-surface:not(.portal-surface--wide) .reading-shell__now-dot {
+  display: none;
+}
+
+/* Flat paper surface: strip outer card containers */
+.portal-surface:not(.portal-surface--wide) .r-card,
+.portal-surface:not(.portal-surface--wide) .r-card--reading,
+.portal-surface:not(.portal-surface--wide) .r-home-sheet.r-card,
+.portal-surface:not(.portal-surface--wide) .r-article.r-article--has-cover {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+.portal-surface:not(.portal-surface--wide) .r-article--has-cover .r-article__sheet {
+  padding: clamp(1.25rem, 3vw, 1.7rem) 0 0;
+}
+
+.portal-surface:not(.portal-surface--wide) .r-article__cover-frame {
+  border-radius: 2px;
+  border-bottom: 0;
+}
+
+.portal-surface:not(.portal-surface--wide) .r-article__cover-caption {
+  padding: 0.45rem 0 0;
+  border-bottom: 0;
+  background: transparent;
+}
+
+/* Homepage: writer's two-column spread (recent writing left, bio marginalia right) */
+.portal-surface:not(.portal-surface--wide) .r-home-cover {
+  display: none;
+}
+
+.portal-surface:not(.portal-surface--wide) .r-home-body {
+  padding: 0;
+}
+
+@media (min-width: 760px) {
+  .portal-surface:not(.portal-surface--wide) .r-home-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 13.5rem;
+    gap: 2.5rem;
+    align-items: start;
+  }
+
+  .portal-surface:not(.portal-surface--wide) .r-home-writing {
+    grid-column: 1;
+    grid-row: 1;
+    margin-top: 0;
+  }
+
+  .portal-surface:not(.portal-surface--wide) .r-home-intro {
+    grid-column: 2;
+    grid-row: 1;
+    padding-left: 1.25rem;
+    border-left: 1px solid var(--r-divider);
+  }
+
+  .portal-surface:not(.portal-surface--wide) .r-home-intro__title {
+    font-size: 1rem !important;
+  }
+
+  .portal-surface:not(.portal-surface--wide) .r-home-intro__welcome {
+    font-size: 0.84rem;
+    line-height: 1.7;
+  }
+}
+
+/* Desktop TOC: frameless marginalia channel */
+@media (min-width: 1060px) {
+  .portal-surface:not(.portal-surface--wide) .r-article {
+    --dock-gap: 2.25rem;
+  }
+
+  .portal-surface:not(.portal-surface--wide) .reading-dock-rail {
+    justify-content: flex-start;
+  }
+
+  .portal-surface:not(.portal-surface--wide) .reading-dock {
+    top: 2.5rem;
+    bottom: auto;
+  }
+
+  .portal-surface:not(.portal-surface--wide) .reading-dock__popover {
+    padding: 0 0 0 0.85rem;
+    border: 0;
+    border-left: 1px solid var(--r-divider);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none !important;
+  }
+
+  .portal-surface:not(.portal-surface--wide) .reading-dock__popover-head {
+    padding: 0 0 0.45rem;
+    margin-bottom: 0.25rem;
+    border-bottom: 0;
+  }
+
+  .portal-surface:not(.portal-surface--wide) .reading-dock__toc-body {
+    padding: 0;
+  }
+
+  .portal-surface:not(.portal-surface--wide) .reading-dock__toc-body .toc-link {
+    padding: 0.22rem 0.25rem 0.22rem 0;
+    border-left: 0;
+    border-radius: 0;
+    background: transparent !important;
+  }
+
+  .portal-surface:not(.portal-surface--wide) .reading-dock__toc-body .toc-link.active {
+    color: var(--r-ink-strong, var(--r-ink));
+    font-weight: 600;
+  }
+}
