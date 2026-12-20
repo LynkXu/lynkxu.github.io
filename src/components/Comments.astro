@@ -1,103 +1,113 @@
 ---
 import '../styles/twikoo.css';
-// 定义组件属性
+
 interface Props {
-	showLinuxDo?: boolean; // 是否显示 LinuxDo 评论，默认为 true（博客文章显示）
-	manualTwikooLoad?: boolean; // 是否点击后再加载 Twikoo
+	collapsible?: boolean;
+	controlled?: boolean;
+	title?: string;
+	subtitle?: string;
+	twikooPath?: string;
+	anchorId?: string;
+	className?: string;
 }
 
-const { showLinuxDo = true, manualTwikooLoad = false } = Astro.props;
+const {
+	collapsible = false,
+	controlled = false,
+	title = '留言',
+	subtitle = '',
+	twikooPath,
+	anchorId,
+	className = '',
+} = Astro.props;
 
-// 获取当前页面的路径
-const currentPath = Astro.url.pathname;
-const siteOrigin = Astro.site?.origin || 'https://lynkxu.github.io';
-const embedUrl = `${siteOrigin}${currentPath}`;
-// Twikoo envId（直接写死在项目里）
-// 注意：Netlify 部署 Twikoo 时，这里应该指向 Function 端点，而不是站点根路径，否则会触发 CORS 预检失败
-// 形如：https://<your-site>.netlify.app/.netlify/functions/twikoo
+// Twikoo envId（Netlify Function 端点）
 const twikooEnv = 'https://moonlit-mousse-b8e262.netlify.app/.netlify/functions/twikoo';
 const twikooAuthors = ['lynkxu'];
 ---
 
-<!-- <hr class='sep' /> -->
-<!-- <p></p> -->
-<!-- <h2>–</h2> -->
-<!-- <h3>评论</h3> -->
-{showLinuxDo && (
-	<ul class='comment-tabs'>
-		<li>LinuxDo</li>
-		<li>Twikoo</li>
-	</ul>
-)}
-<div class={showLinuxDo ? 'comments' : 'comments single'}>
-	{
-		showLinuxDo && (
-			<div>
-				<div id='discourse-comments' />
-				<meta name='discourse-username' content='lynkxu' />
+{
+	collapsible ? (
+		<div
+			id={anchorId}
+			class:list={['r-comments-card', 'r-card', 'r-comments-surface', className]}
+			data-comments-collapsible="true"
+			data-anchor-id={anchorId || ''}
+			data-open="false"
+		>
+			<div class="r-comments-card__head">
+				<div class="r-comments-card__heading">
+					<h2 class="r-comments-card__title">{title}</h2>
+					{subtitle && <p class="r-comments-card__subtitle">{subtitle}</p>}
+				</div>
+				<button
+					type="button"
+					class="r-comments-card__toggle"
+					data-comments-toggle
+					aria-expanded="false"
+					aria-controls={`${anchorId || 'comments'}-body`}
+				>
+					<span class="r-comments-card__toggle-label">展开{title}</span>
+					<svg
+						class="r-comments-card__toggle-icon"
+						width="14"
+						height="14"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.8"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<polyline points="6 9 12 15 18 9" />
+					</svg>
+				</button>
 			</div>
-		)
-	}
-	<div>
-		<div class='twikoo-shell' data-manual-load={manualTwikooLoad ? 'true' : 'false'}>
-			{
-				manualTwikooLoad && (
-					<div id='twikoo-lazygate' class='twikoo-lazygate'>
-						<p class='twikoo-lazygate__meta'>按需加载留言，减少不必要的评论流量请求。</p>
-						<button id='twikoo-load-button' class='twikoo-load-button' type='button'>
-							加载留言
+
+			<div id={`${anchorId || 'comments'}-body`} class="r-comments-card__body" hidden>
+				<div class="twikoo-shell" data-load-state="idle">
+					<div class="twikoo-status" id="twikoo-status" hidden>
+						<span class="twikoo-status__text">正在连接评论服务…</span>
+						<button type="button" class="twikoo-status__retry" id="twikoo-retry-btn" hidden>
+							重试
 						</button>
 					</div>
-				)
-			}
-			<div id='twikoo' hidden={manualTwikooLoad}></div>
+					<div id="twikoo"></div>
+				</div>
+			</div>
 		</div>
-	</div>
-</div>
-<script is:inline define:vars={{ embedUrl, twikooEnv, twikooAuthors, manualTwikooLoad }}>
+	) : (
+		<div
+			class:list={['r-comments-surface', className]}
+			id={anchorId}
+			data-comments-controlled={controlled ? 'true' : undefined}
+		>
+			<div class="twikoo-shell" data-load-state="idle">
+				<div class="twikoo-status" id="twikoo-status" hidden>
+					<span class="twikoo-status__text">正在连接评论服务…</span>
+					<button type="button" class="twikoo-status__retry" id="twikoo-retry-btn" hidden>
+						重试
+					</button>
+				</div>
+				<div id="twikoo"></div>
+			</div>
+		</div>
+	)
+}
+
+<script is:inline define:vars={{ twikooEnv, twikooAuthors, collapsible, controlled, title, twikooPath: twikooPath || '', anchorId: anchorId || '' }}>
 	(() => {
-		// 防止重复初始化的标志
-		let isInitializing = false;
-		let discourseLoaded = false;
+		let isLoading = false;
+		let isLoaded = false;
 		let twikooObserver;
 		let twikooScriptPromise;
-		let twikooActivated = !manualTwikooLoad;
+
 		const twikooScriptUrls = [
 			'/vendor/twikoo.nocss.js',
 			'https://s4.zstatic.net/npm/twikoo@1.7.14/dist/twikoo.nocss.js',
 			'https://cdn.jsdelivr.net/npm/twikoo@1.7.14/dist/twikoo.nocss.js',
 		];
-
-		function getTwikooManualLoadKey() {
-			return `twikoo:manual-loaded:${window.location.pathname || '/'}`;
-		}
-
-		function hasRememberedTwikooManualLoad() {
-			if (!manualTwikooLoad) return false;
-			try {
-				return window.sessionStorage?.getItem(getTwikooManualLoadKey()) === 'true';
-			} catch {
-				return false;
-			}
-		}
-
-		function rememberTwikooManualLoad() {
-			if (!manualTwikooLoad) return;
-			try {
-				window.sessionStorage?.setItem(getTwikooManualLoadKey(), 'true');
-			} catch {
-				// sessionStorage may be unavailable in strict privacy contexts.
-			}
-		}
-
-		function getTwikooElements() {
-			return {
-				shell: document.querySelector('.twikoo-shell'),
-				twikooEl: document.getElementById('twikoo'),
-				lazyGate: document.getElementById('twikoo-lazygate'),
-				loadButton: document.getElementById('twikoo-load-button'),
-			};
-		}
 
 		function getTwikooClient() {
 			const candidate = window.twikoo;
@@ -106,48 +116,25 @@ const twikooAuthors = ['lynkxu'];
 			return null;
 		}
 
-		function setTwikooLazyState(state, message) {
-			const { shell, lazyGate, loadButton } = getTwikooElements();
-			if (!shell || !lazyGate || !loadButton) return;
-			const messageEl = lazyGate.querySelector('.twikoo-lazygate__meta');
+		function setStatus(state, text) {
+			const shell = document.querySelector('.r-comments-surface .twikoo-shell');
+			const statusEl = document.getElementById('twikoo-status');
+			const textEl = statusEl?.querySelector('.twikoo-status__text');
+			const retryBtn = document.getElementById('twikoo-retry-btn');
+			if (!shell || !statusEl || !textEl || !retryBtn) return;
 
 			shell.dataset.loadState = state;
-			loadButton.disabled = state === 'loading';
-
 			if (state === 'loading') {
-				loadButton.textContent = '加载中...';
-				if (messageEl) messageEl.textContent = '正在连接留言服务...';
-				return;
+				textEl.textContent = text || '正在连接评论服务…';
+				retryBtn.hidden = true;
+				statusEl.hidden = false;
+			} else if (state === 'error') {
+				textEl.textContent = text || '评论服务暂时无法连接。';
+				retryBtn.hidden = false;
+				statusEl.hidden = false;
+			} else {
+				statusEl.hidden = true;
 			}
-
-			if (state === 'loaded') {
-				loadButton.textContent = '已加载';
-				lazyGate.hidden = true;
-				return;
-			}
-
-			if (state === 'error') {
-				loadButton.textContent = message || '重试加载';
-				if (messageEl) messageEl.textContent = '留言服务暂时没有加载成功，可以稍后重试。';
-				return;
-			}
-
-			loadButton.textContent = message || '加载留言';
-			if (messageEl) messageEl.textContent = '按需加载留言，减少不必要的评论流量请求。';
-		}
-
-		function revealTwikoo() {
-			const { twikooEl } = getTwikooElements();
-			if (twikooEl) twikooEl.hidden = false;
-		}
-
-		function focusTwikooEditor() {
-			window.setTimeout(() => {
-				const textarea = document.querySelector('#twikoo .el-textarea__inner');
-				if (textarea instanceof HTMLElement) {
-					textarea.focus();
-				}
-			}, 180);
 		}
 
 		function loadTwikooScript() {
@@ -163,7 +150,6 @@ const twikooAuthors = ['lynkxu'];
 							resolve();
 							return;
 						}
-
 						if (Date.now() - startedAt > 8000) {
 							window.clearInterval(timer);
 							reject(new Error('Twikoo script unavailable'));
@@ -224,7 +210,6 @@ const twikooAuthors = ['lynkxu'];
 						lastError = error;
 					}
 				}
-
 				throw lastError || new Error('Failed to load Twikoo script');
 			})().catch((error) => {
 				twikooScriptPromise = undefined;
@@ -245,13 +230,13 @@ const twikooAuthors = ['lynkxu'];
 				if (!nick) return;
 				if (twikooAuthors.includes(nick)) {
 					comment.classList.add('tk-comment-author');
-					// 将认证图标收进用户名元素，避免与日期共用元信息间距。
 					const nickParent = nickEl.closest('.tk-nick-link') || nickEl;
 					if (!nickParent.querySelector('.tk-author-badge')) {
 						const badge = document.createElement('span');
 						badge.className = 'tk-author-badge';
 						badge.setAttribute('title', '博主');
-						badge.innerHTML = '<svg width="15" height="15" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.855-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.69-.13.635-.08 1.293.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.604-.274 1.26-.144 1.896.13.636.433 1.221.878 1.69.47.447 1.055.752 1.69.883.635.13 1.294.083 1.902-.141.27.587.7 1.086 1.24 1.44.54.354 1.167.551 1.813.568.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.224 1.262.272 1.896.141.636-.13 1.22-.436 1.69-.883.445-.47.75-1.054.88-1.69.131-.635.084-1.292-.139-1.896.587-.273 1.084-.705 1.439-1.246.355-.54.551-1.17.569-1.816zM9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z" fill="currentColor"/></svg>';
+						badge.innerHTML =
+							'<svg width="15" height="15" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.855-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.69-.13.635-.08 1.293.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.604-.274 1.26-.144 1.896.13.636.433 1.221.878 1.69.47.447 1.055.752 1.69.883.635.13 1.294.083 1.902-.141.27.587.7 1.086 1.24 1.44.54.354 1.167.551 1.813.568.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.224 1.262.272 1.896.141.636-.13 1.22-.436 1.69-.883.445-.47.75-1.054.88-1.69.131-.635.084-1.292-.139-1.896.587-.273 1.084-.705 1.439-1.246.355-.54.551-1.17.569-1.816zM9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z" fill="currentColor"/></svg>';
 						nickParent.append(badge);
 					}
 				}
@@ -261,9 +246,7 @@ const twikooAuthors = ['lynkxu'];
 		function observeTwikooChanges() {
 			const twikooEl = document.getElementById('twikoo');
 			if (!twikooEl) return;
-			if (twikooObserver) {
-				twikooObserver.disconnect();
-			}
+			if (twikooObserver) twikooObserver.disconnect();
 			twikooObserver = new MutationObserver(() => {
 				markAuthorComments();
 			});
@@ -271,345 +254,580 @@ const twikooAuthors = ['lynkxu'];
 			markAuthorComments();
 		}
 
-		// 初始化 Twikoo
-		async function initTwikoo(force = false, source = 'history') {
-			if (!twikooEnv) return;
-			if (manualTwikooLoad && !force) return;
+		async function initTwikoo() {
+			if (!twikooEnv || isLoading || isLoaded) return;
+			isLoading = true;
+			setStatus('loading', '正在连接评论服务…');
 
-			await loadTwikooScript();
-
-			const twikooClient = getTwikooClient();
-			if (twikooClient) {
-				const twikooEl = document.getElementById('twikoo');
-				if (twikooEl) {
-					// 清空旧内容
-					twikooEl.innerHTML = '';
-					revealTwikoo();
-					// 重新初始化
-					twikooClient.init({
-						envId: twikooEnv,
-						el: '#twikoo',
-						lang: 'zh-CN',
-					});
-					observeTwikooChanges();
-					twikooActivated = true;
-					rememberTwikooManualLoad();
-					setTwikooLazyState('loaded');
-					if (source === 'compose') {
-						focusTwikooEditor();
-					}
-				}
-			}
-		}
-
-		// 清理 Discourse
-		function cleanupDiscourse() {
-			const discourseEl = document.getElementById('discourse-comments');
-			if (discourseEl) {
-				// 清空内容
-				discourseEl.innerHTML = '';
-			}
-
-			// 移除所有旧的 Discourse 脚本
-			document.querySelectorAll('script[src*="linux.do/javascripts/embed.js"]').forEach((script) => {
-				script.remove();
-			});
-
-			// 清理 Discourse 的全局状态
-			if (window.DiscourseEmbed) {
-				// 如果有 iframe，先移除
-				const discourseIframes = document.querySelectorAll('iframe[id^="discourse-embed-frame"]');
-				discourseIframes.forEach((iframe) => {
-					iframe.remove();
-				});
-
-				// 重置 DiscourseEmbed 对象
-				delete window.DiscourseEmbed;
-			}
-
-			// 移除可能存在的其他 Discourse 相关元素
-			const discourseContainers = document.querySelectorAll('[id^="discourse-"]');
-			discourseContainers.forEach((container) => {
-				if (container.id !== 'discourse-comments') {
-					container.remove();
-				}
-			});
-		}
-
-		// 初始化 LinuxDo (Discourse)
-		function initDiscourse() {
-			const discourseEl = document.getElementById('discourse-comments');
-			if (!discourseEl) return;
-
-			// 先彻底清理旧实例
-			cleanupDiscourse();
-
-			// 重置加载状态
-			discourseLoaded = false;
-
-			// 设置新的 DiscourseEmbed 配置
-			window.DiscourseEmbed = {
-				discourseUrl: 'https://linux.do/',
-				discourseEmbedUrl: embedUrl,
-			};
-
-			// 延迟加载脚本，确保清理完成
-			setTimeout(() => {
-				if (!discourseLoaded && window.DiscourseEmbed) {
-					const d = document.createElement('script');
-					d.type = 'text/javascript';
-					d.async = true;
-					d.src = window.DiscourseEmbed.discourseUrl + 'javascripts/embed.js';
-					d.onload = () => {
-						discourseLoaded = true;
-					};
-					d.onerror = () => {
-						console.error('Failed to load Discourse embed script');
-						discourseLoaded = false;
-					};
-					document.body.appendChild(d);
-				}
-			}, 300);
-		}
-
-		// 统一初始化函数
-		async function initComments() {
-			// 防止重复初始化
-			if (isInitializing) return;
-			isInitializing = true;
-
-			// 延迟初始化，确保 DOM 完全加载
-			setTimeout(async () => {
-				if (manualTwikooLoad) {
-					bindTwikooManualTrigger();
-					if (hasRememberedTwikooManualLoad()) {
-						setTwikooLazyState('loading');
-						try {
-							await initTwikoo(true);
-						} catch (error) {
-							console.error(error);
-							setTwikooLazyState('error', '加载失败，重试');
-						}
-					}
-					isInitializing = false;
-					return;
-				}
-
-				initDiscourse();
-				await initTwikoo();
-				isInitializing = false;
-			}, 100);
-		}
-
-		async function loadTwikooOnDemand(source = 'history') {
-			if (twikooActivated) {
-				if (source === 'compose') {
-					focusTwikooEditor();
-				}
-				return;
-			}
-			setTwikooLazyState('loading');
 			try {
-				await initTwikoo(true, source);
+				await loadTwikooScript();
+				const twikooClient = getTwikooClient();
+				const twikooEl = document.getElementById('twikoo');
+				if (!twikooClient || !twikooEl) {
+					throw new Error('Twikoo container unavailable');
+				}
+
+				twikooEl.innerHTML = '';
+				const options = {
+					envId: twikooEnv,
+					el: '#twikoo',
+					lang: 'zh-CN',
+				};
+				if (twikooPath) {
+					options.path = twikooPath;
+				}
+				await twikooClient.init(options);
+				observeTwikooChanges();
+				isLoaded = true;
+				setStatus('loaded');
 			} catch (error) {
 				console.error(error);
-				setTwikooLazyState('error', '加载失败，重试');
+				setStatus('error', '评论服务暂时无法连接。');
+			} finally {
+				isLoading = false;
 			}
 		}
 
-		function bindTwikooManualTrigger() {
-			if (!manualTwikooLoad) return;
-			const { loadButton, lazyGate, twikooEl } = getTwikooElements();
-			if (!loadButton || !lazyGate || !twikooEl) return;
+		function setCardOpen(card, nextOpen) {
+			const body = card.querySelector('.r-comments-card__body');
+			const toggle = card.querySelector('[data-comments-toggle]');
+			const label = toggle?.querySelector('.r-comments-card__toggle-label');
+			if (!body || !toggle) return;
 
-			lazyGate.hidden = twikooActivated;
-			twikooEl.hidden = !twikooActivated;
-			setTwikooLazyState(twikooActivated ? 'loaded' : 'idle');
-			loadButton.onclick = () => {
-				loadTwikooOnDemand('compose');
-			};
+			card.dataset.open = String(nextOpen);
+			body.hidden = !nextOpen;
+			toggle.setAttribute('aria-expanded', String(nextOpen));
+			if (label) {
+				label.textContent = nextOpen ? '收起' : `展开${title}`;
+			}
+			if (nextOpen && !isLoaded) {
+				void initTwikoo();
+			}
 		}
 
-		// 首次加载时初始化
+		function openIfHashMatches() {
+			if (!collapsible || !anchorId) return;
+			if (window.location.hash !== `#${anchorId}`) return;
+			const card = document.getElementById(anchorId);
+			if (!card) return;
+			setCardOpen(card, true);
+			window.requestAnimationFrame(() => {
+				card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			});
+		}
+
+		function bindEvents() {
+			const retryBtn = document.getElementById('twikoo-retry-btn');
+			if (retryBtn) {
+				retryBtn.onclick = () => {
+					void initTwikoo();
+				};
+			}
+
+			if (controlled) {
+				window.addEventListener('comments:load', () => {
+					void initTwikoo();
+				});
+				return;
+			}
+
+			if (!collapsible) {
+				void initTwikoo();
+				return;
+			}
+
+			const card = document.querySelector('[data-comments-collapsible="true"]');
+			const toggle = card?.querySelector('[data-comments-toggle]');
+			if (!card || !toggle) return;
+
+			toggle.addEventListener('click', () => {
+				const isOpen = card.dataset.open === 'true';
+				setCardOpen(card, !isOpen);
+			});
+
+			openIfHashMatches();
+			window.addEventListener('hashchange', openIfHashMatches);
+		}
+
 		if (document.readyState === 'loading') {
-			document.addEventListener('DOMContentLoaded', initComments, { once: true });
+			document.addEventListener('DOMContentLoaded', bindEvents, { once: true });
 		} else {
-			initComments();
+			bindEvents();
 		}
 	})();
 </script>
 
-<script>
-	// 初始化评论标签切换
-	function initCommentTabs() {
-		const tabs = document.querySelectorAll('.comment-tabs li');
-		const contents = document.querySelectorAll('.comments > div');
-
-		if (tabs.length === 0 || contents.length === 0) return;
-
-		// 移除旧的事件监听器（通过克隆节点）
-		tabs.forEach((tab) => {
-			const newTab = tab.cloneNode(true);
-			if (tab.parentNode) {
-				tab.parentNode.replaceChild(newTab, tab);
-			}
-		});
-
-		// 重新获取新的节点
-		const newTabs = document.querySelectorAll('.comment-tabs li');
-		const newContents = document.querySelectorAll('.comments > div');
-
-		// 设置默认激活第一个标签
-		if (newTabs[0]) {
-			newTabs[0].classList.add('active');
-		}
-		if (newContents[0]) {
-			newContents[0].classList.add('active');
-		}
-
-		// 添加点击事件
-		newTabs.forEach((tab, index) => {
-			tab.addEventListener('click', () => {
-				// 移除所有激活状态
-				newTabs.forEach((sibling) => {
-					sibling.classList.remove('active');
-				});
-				tab.classList.add('active');
-
-				// 切换内容显示
-				newContents.forEach((content) => {
-					content.classList.remove('active');
-				});
-				if (newContents[index]) {
-					newContents[index].classList.add('active');
-				}
-			});
-		});
-	}
-
-	// 首次加载时初始化
-	if (document.readyState === 'loading') {
-		document.addEventListener('DOMContentLoaded', initCommentTabs, { once: true });
-	} else {
-		initCommentTabs();
-	}
-</script>
-
 <style>
-	.comment-tabs {
-		display: flex;
-		padding: 0;
-		gap: 0.8rem;
-	}
-	.comment-tabs li {
-		cursor: pointer;
-		text-align: center;
-		position: relative;
-		padding: 0.4em 1.4em;
-		background: var(--content-bg);
-		border: 1px solid rgba(0, 0, 0, 0.12);
-		border-radius: 0;
-		transition: all 0.2s ease;
-		overflow: hidden;
-		color: var(--text-color);
-	}
-	.comment-tabs li:hover {
-		border-color: rgba(0, 0, 0, 0.3);
-	}
-	.comment-tabs li.active {
-		background: var(--heading-color);
-		color: var(--content-bg);
-		border-color: var(--heading-color);
-	}
-	:global(:root[data-theme="dark"]) .comment-tabs li {
-		border-color: rgba(255, 255, 255, 0.15);
-	}
-	:global(:root[data-theme="dark"]) .comment-tabs li:hover {
-		border-color: rgba(255, 255, 255, 0.35);
-	}
-	.comments > div.active {
-		display: block;
-	}
-	.comments > div {
-		display: none;
-	}
-	.comments.single > div {
-		display: block;
+	.r-comments-surface,
+	.r-comments-surface :global(*) {
+		--accent-color: var(--r-link);
+		--content-bg: var(--r-card-bg, var(--r-bg));
+		--faint-color: var(--r-ink-faint);
+		--field-font: var(--r-font-ui);
+		--gray-color: var(--r-ink-soft);
+		--heading-color: var(--r-ink);
+		--link-color: var(--r-link);
+		--paper-card-bg: transparent;
+		--paper-card-border: var(--r-divider, var(--r-rule));
+		--paper-card-border-soft: var(--r-divider, var(--r-rule));
+		--paper-card-shadow: none;
+		--paper-field-bg: transparent;
+		--paper-hover-bg: color-mix(in oklab, var(--r-ink) 4%, transparent);
+		--paper-hover-border: var(--r-ink-soft);
+		--text-color: var(--r-ink);
 	}
 
-	.twikoo-lazygate {
+	/* 关于页整张留言纸卡 */
+	.r-comments-card {
+		padding: clamp(1.1rem, 2.8vw, 1.45rem) clamp(1.2rem, 4vw, 2.625rem) !important;
+		scroll-margin-top: 1.5rem;
+	}
+
+	.r-comments-card__head {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 0.8rem;
-		padding: 0.45rem 0 0.75rem;
-		border-bottom: 1px solid var(--paper-card-border-soft);
+		gap: var(--r-space-md);
 	}
 
-	.twikoo-lazygate[hidden],
-	#twikoo[hidden] {
+	.r-comments-card__heading {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.22rem;
+	}
+
+	.r-comments-card__title {
+		margin: 0 !important;
+		font-family: var(--r-font-body);
+		font-size: 1.02rem;
+		font-weight: 600;
+		line-height: 1.35;
+		color: var(--r-ink-strong, var(--r-ink));
+	}
+
+	.r-comments-card__subtitle {
+		margin: 0 !important;
+		font-family: var(--r-font-body);
+		font-size: 0.84rem;
+		line-height: 1.6;
+		color: var(--r-ink-faint);
+		text-wrap: pretty;
+	}
+
+	.r-comments-card__toggle {
+		flex-shrink: 0;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		min-height: 34px;
+		padding: 0 0.78rem;
+		border: 1px solid var(--r-card-border, var(--r-rule));
+		border-radius: 5px;
+		background: color-mix(in oklab, var(--r-bg) 55%, var(--r-card-bg));
+		font-family: var(--r-font-ui);
+		font-size: var(--r-text-xs);
+		color: var(--r-ink-soft);
+		cursor: pointer;
+		transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+	}
+
+	.r-comments-card__toggle:hover {
+		color: var(--r-ink);
+		border-color: color-mix(in oklab, var(--r-ink) 20%, var(--r-card-bg));
+		background: color-mix(in oklab, var(--r-bg) 82%, var(--r-card-bg));
+	}
+
+	.r-comments-card__toggle:focus-visible {
+		outline: 2px solid var(--r-ink-faint);
+		outline-offset: 2px;
+	}
+
+	.r-comments-card__toggle-icon {
+		flex-shrink: 0;
+		color: var(--r-ink-faint);
+		transition: transform 0.22s ease, color 0.2s ease;
+	}
+
+	.r-comments-card[data-open="true"] .r-comments-card__toggle-icon {
+		transform: rotate(180deg);
+	}
+
+	.r-comments-card__body {
+		margin-top: 1.15rem;
+		padding-top: 0.25rem;
+	}
+
+	.r-comments-card__body[hidden] {
 		display: none !important;
 	}
 
-	.twikoo-lazygate__meta {
-		margin: 0;
-		color: var(--gray-color);
-		font-family: var(--field-font);
-		font-size: 0.78rem;
-		line-height: 1.6;
-	}
+	@media (max-width: 560px) {
+		.r-comments-card {
+			padding: 1rem 1.05rem !important;
+		}
 
-	.twikoo-load-button {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		min-height: 2.35rem;
-		padding: 0.55rem 0.95rem;
-		border: 1px solid var(--paper-card-border-soft);
-		border-radius: var(--paper-card-radius);
-		background: transparent;
-		color: color-mix(in oklab, var(--text-color) 88%, var(--gray-color));
-		font-family: var(--field-font);
-		font-size: 0.78rem;
-		font-weight: 500;
-		letter-spacing: 0.015em;
-		line-height: 1.2;
-		cursor: pointer;
-		transition:
-			color 0.2s ease,
-			border-color 0.2s ease,
-			background 0.2s ease,
-			transform 0.2s ease;
-	}
-
-	.twikoo-load-button:hover:not(:disabled) {
-		color: var(--heading-color);
-		border-color: var(--paper-hover-border);
-		background: var(--paper-hover-bg);
-		transform: translateY(-1px);
-	}
-
-	.twikoo-load-button:disabled {
-		cursor: wait;
-		opacity: 0.74;
-	}
-
-	.twikoo-shell[data-load-state="error"] .twikoo-lazygate__meta {
-		color: color-mix(in oklab, var(--color-warning) 58%, var(--gray-color));
-	}
-
-	@media (max-width: 600px) {
-		.twikoo-lazygate {
+		.r-comments-card__head {
 			align-items: flex-start;
 			flex-direction: column;
+			gap: 0.7rem;
+		}
+	}
+
+	/* 状态提示 */
+	.twikoo-shell {
+		overflow: visible;
+		border: 0;
+		border-radius: 0;
+		background: transparent;
+		box-shadow: none;
+	}
+
+	.twikoo-status {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 0.65rem 0;
+		font-family: var(--r-font-ui);
+		font-size: var(--r-text-xs);
+		color: var(--r-ink-faint);
+	}
+
+	.twikoo-status[hidden] {
+		display: none !important;
+	}
+
+	.twikoo-status__retry {
+		cursor: pointer;
+		border: 1px solid var(--r-rule);
+		border-radius: 4px;
+		background: transparent;
+		padding: 0.24rem 0.65rem;
+		font-family: var(--r-font-ui);
+		font-size: var(--r-text-xs);
+		color: var(--r-ink-soft);
+		transition: color 0.2s ease, border-color 0.2s ease;
+	}
+
+	.twikoo-status__retry:hover {
+		color: var(--r-ink);
+		border-color: var(--r-ink-soft);
+	}
+
+	/* ==========================================================
+	   极简纸面 Twikoo 风格（单层无套盒、紧凑批注密度，关于页 & 文章页统一）
+	   ========================================================== */
+
+	/* 1. 写作框：透明单层，下划线元信息 + 细框文本域 */
+	.r-comments-surface :global(.tk-submit) {
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: transparent !important;
+		box-shadow: none !important;
+		padding: 0 !important;
+		font-family: var(--r-font-ui);
+		color: var(--r-ink) !important;
+	}
+
+	.r-comments-surface :global(.tk-submit > .tk-row > .tk-avatar) {
+		display: none !important;
+	}
+
+	.r-comments-surface :global(.tk-submit .tk-col) {
+		gap: 0.55rem;
+	}
+
+	/* 昵称 / 邮箱 / 网址：极简下划线，零背景、零胶囊 */
+	.r-comments-surface :global(.tk-meta-input) {
+		gap: 0.85rem;
+		margin-bottom: 0.1rem;
+	}
+
+	.r-comments-surface :global(.tk-meta-input .el-input) {
+		margin-left: 0 !important;
+		border: 0 !important;
+		border-bottom: 1px solid var(--r-divider, var(--r-rule)) !important;
+		border-radius: 0 !important;
+		background: transparent !important;
+		padding: 0 !important;
+		transition: border-color 0.2s ease;
+	}
+
+	.r-comments-surface :global(.tk-meta-input .el-input:focus-within) {
+		border-bottom-color: var(--r-ink-soft) !important;
+	}
+
+	.r-comments-surface :global(.el-input-group__prepend) {
+		border: 0 !important;
+		background: transparent !important;
+		padding: 0 0.4rem 0 0 !important;
+		color: var(--r-ink-faint) !important;
+		font-size: 0.74rem !important;
+		font-weight: 400;
+	}
+
+	.r-comments-surface :global(.tk-meta-input input) {
+		height: 28px !important;
+		line-height: 28px !important;
+		border: 0 !important;
+		background: transparent !important;
+		color: var(--r-ink) !important;
+		box-shadow: none !important;
+		font-family: var(--r-font-ui);
+		font-size: 0.78rem !important;
+		padding: 0 !important;
+	}
+
+	/* 文本域：细框单层，紧凑高度 */
+	.r-comments-surface :global(.tk-input) {
+		border: 0 !important;
+		background: transparent !important;
+	}
+
+	.r-comments-surface :global(.tk-input .el-textarea__inner) {
+		min-height: 4.5rem !important;
+		border: 1px solid var(--r-divider, var(--r-rule)) !important;
+		border-radius: 3px !important;
+		background: transparent !important;
+		color: var(--r-ink) !important;
+		box-shadow: none !important;
+		font-family: var(--r-font-body);
+		font-size: 0.88rem !important;
+		line-height: 1.65 !important;
+		padding: 0.55rem 0.7rem !important;
+		resize: none;
+		transition: border-color 0.2s ease;
+	}
+
+	.r-comments-surface :global(.tk-input .el-textarea__inner:focus) {
+		border-color: var(--r-ink-soft) !important;
+	}
+
+	.r-comments-surface :global(.el-textarea .el-input__count) {
+		background: transparent !important;
+		color: var(--r-ink-faint) !important;
+		font-size: 0.68rem !important;
+		opacity: 0.5;
+		right: 0.45rem !important;
+		bottom: 0.25rem !important;
+	}
+
+	.r-comments-surface :global(textarea::placeholder),
+	.r-comments-surface :global(input::placeholder) {
+		color: var(--r-ink-faint) !important;
+		opacity: 0.65;
+	}
+
+	/* 底部动作栏 */
+	.r-comments-surface :global(.tk-row.actions) {
+		margin-top: 0.5rem !important;
+		margin-left: 0 !important;
+		align-items: center;
+	}
+
+	.r-comments-surface :global(.tk-action-icon),
+	.r-comments-surface :global(.tk-icon.__comments) {
+		color: var(--r-ink-faint) !important;
+		opacity: 0.65;
+		transition: opacity 0.2s ease, color 0.2s ease;
+	}
+
+	.r-comments-surface :global(.tk-action-icon:hover),
+	.r-comments-surface :global(.tk-icon.__comments:hover) {
+		color: var(--r-ink) !important;
+		opacity: 1;
+	}
+
+	.r-comments-surface :global(.el-button) {
+		border-radius: 3px !important;
+		font-family: var(--r-font-ui);
+		font-size: 0.74rem !important;
+		padding: 0.36rem 0.75rem !important;
+		line-height: 1.2 !important;
+		transition: opacity 0.2s ease, border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+	}
+
+	.r-comments-surface :global(.el-button:not(.el-button--primary):not(.el-button--text)) {
+		border-color: var(--r-divider, var(--r-rule)) !important;
+		background: transparent !important;
+		color: var(--r-ink-soft) !important;
+	}
+
+	.r-comments-surface :global(.el-button:not(.el-button--primary):not(.el-button--text):hover) {
+		border-color: var(--r-ink-soft) !important;
+		color: var(--r-ink) !important;
+	}
+
+	.r-comments-surface :global(.el-button--primary) {
+		border-color: var(--r-ink) !important;
+		background: var(--r-ink) !important;
+		color: var(--r-bg) !important;
+	}
+
+	.r-comments-surface :global(.el-button--primary:hover) {
+		opacity: 0.88;
+	}
+
+	.r-comments-surface :global(.el-button--primary.is-disabled) {
+		border-color: transparent !important;
+		background: color-mix(in oklab, var(--r-ink) 20%, var(--r-card-bg)) !important;
+		color: color-mix(in oklab, var(--r-ink) 45%, var(--r-card-bg)) !important;
+	}
+
+	/* 2. 评论列表：紧凑批注节奏、低圆角小头像、极轻层级 */
+	.r-comments-surface :global(.tk-comments-container) {
+		border: 0 !important;
+		background: transparent !important;
+		color: var(--r-ink) !important;
+		box-shadow: none !important;
+		font-family: var(--r-font-ui);
+	}
+
+	.r-comments-surface :global(.tk-comments-title) {
+		margin-top: 0.95rem !important;
+		margin-bottom: 0.2rem !important;
+		font-family: var(--r-font-ui);
+		font-size: 0.74rem !important;
+		font-weight: 500 !important;
+		color: var(--r-ink-faint) !important;
+	}
+
+	.r-comments-surface :global(.tk-comments-container > .tk-comment) {
+		margin-top: 0 !important;
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: transparent !important;
+		box-shadow: none !important;
+		padding: 0.65rem 0 !important;
+	}
+
+	.r-comments-surface :global(.tk-comments-container > .tk-comment + .tk-comment) {
+		border-top: 1px solid color-mix(in oklab, var(--r-ink) 7%, transparent) !important;
+	}
+
+	/* 紧凑低圆角头像，呼应站点整体纸面风格 */
+	.r-comments-surface :global(.tk-avatar) {
+		line-height: 0 !important;
+		box-sizing: border-box;
+		border: 1px solid color-mix(in oklab, var(--r-ink) 8%, transparent);
+	}
+
+	.r-comments-surface :global(.tk-avatar .tk-avatar-img) {
+		display: block !important;
+		width: 100% !important;
+		height: 100% !important;
+		margin: 0 !important;
+		object-fit: cover !important;
+	}
+
+	.r-comments-surface :global(.tk-comment > .tk-avatar) {
+		width: 1.45rem !important;
+		height: 1.45rem !important;
+		border-radius: 3px !important;
+		margin-right: 0.55rem !important;
+		margin-top: 0.08rem;
+	}
+
+	.r-comments-surface :global(.tk-replies .tk-avatar) {
+		width: 1.2rem !important;
+		height: 1.2rem !important;
+		border-radius: 3px !important;
+		margin-right: 0.45rem !important;
+		margin-top: 0.06rem;
+	}
+
+	.r-comments-surface :global(.tk-row .tk-meta) {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 0.38rem;
+		line-height: 1.3;
+	}
+
+	.r-comments-surface :global(.tk-meta .tk-nick) {
+		font-size: 0.8rem !important;
+		font-weight: 600 !important;
+		color: var(--r-ink) !important;
+	}
+
+	.r-comments-surface :global(.tk-meta .tk-time) {
+		font-size: 0.7rem !important;
+		color: var(--r-ink-faint) !important;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.r-comments-surface :global(.tk-action) {
+		opacity: 0.42;
+		transition: opacity 0.2s ease;
+	}
+
+	.r-comments-surface :global(.tk-comment:hover .tk-action) {
+		opacity: 1;
+	}
+
+	.r-comments-surface :global(.tk-content) {
+		margin-top: 0.22rem !important;
+		font-family: var(--r-font-body);
+		font-size: 0.88rem !important;
+		line-height: 1.65 !important;
+		color: var(--r-ink);
+	}
+
+	.r-comments-surface :global(.tk-content p) {
+		margin: 0.18rem 0;
+	}
+
+	/* 嵌套回复：极细 1px 引导线 + 紧凑间距 */
+	.r-comments-surface :global(.tk-replies) {
+		margin-top: 0.42rem !important;
+		padding-left: 0.75rem !important;
+		border-left: 1px solid var(--r-divider, var(--r-rule)) !important;
+	}
+
+	.r-comments-surface :global(.tk-replies .tk-comment) {
+		border: 0 !important;
+		margin-top: 0 !important;
+		padding: 0.32rem 0 !important;
+	}
+
+	/* 排序标签与页脚收轻 */
+	.r-comments-surface :global(.tk-sort-item) {
+		border-radius: 3px !important;
+		font-size: 0.72rem !important;
+	}
+
+	.r-comments-surface :global(.tk-footer) {
+		margin-top: 0.55rem;
+		font-size: 0.68rem;
+		color: var(--r-ink-faint);
+		opacity: 0.5;
+	}
+
+	@media (max-width: 640px) {
+		.r-comments-surface :global(.tk-meta-input) {
+			display: flex !important;
+			flex-direction: column !important;
+			gap: 0.35rem !important;
 		}
 
-		.comment-tabs {
-			justify-content: space-between;
+		.r-comments-surface :global(.tk-meta-input .el-input) {
+			width: 100% !important;
+			margin-left: 0 !important;
+			margin-top: 0 !important;
 		}
-		.comment-tabs li {
-			width: 48%;
-			padding: 0.6em 1.4em;
+
+		.r-comments-surface :global(.tk-replies) {
+			padding-left: 0.65rem !important;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.r-comments-card__toggle,
+		.r-comments-card__toggle-icon,
+		.twikoo-status__retry,
+		.r-comments-surface :global(.tk-submit),
+		.r-comments-surface :global(.tk-action) {
+			transition: none;
 		}
 	}
 </style>

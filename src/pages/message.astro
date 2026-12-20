@@ -1,14 +1,20 @@
 ---
-import { getEntry, render } from 'astro:content';
-import Message from '../layouts/Message.astro';
-
-const page = await getEntry('page', 'message.md');
-if (!page) {
-	throw new Error('Missing content entry: src/content/page/message.md');
-}
-const { Content } = await render(page);
+const target = '/about#message';
 ---
 
-<Message {...page.data}>
-	<Content />
-</Message>
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="utf-8" />
+		<title>留言 · 正在跳转</title>
+		<meta name="robots" content="noindex" />
+		<link rel="canonical" href={target} />
+		<meta http-equiv="refresh" content={`0;url=${target}`} />
+		<script is:inline define:vars={{ target }}>
+			window.location.replace(target);
+		</script>
+	</head>
+	<body>
+		<p>留言已合并至关于页，正在跳转至 <a href={target}>/about#message</a>…</p>
+	</body>
+</html>
