@@ -2,6 +2,7 @@
 import ReadingShell from './ReadingShell.astro';
 import SponsorAbout from '../components/SponsorAbout.astro';
 import AboutTraits from '../components/AboutTraits.astro';
+import Comments from '../components/Comments.astro';
 
 const { title } = Astro.props;
 
@@ -125,6 +126,16 @@ const blogHistory = [
 				</a>
 			</div>
 		</div>
+	</section>
+
+	<section class="r-about-message" aria-label="留言">
+		<Comments
+			collapsible={true}
+			title="留言"
+			subtitle="有什么想说的，或只是路过打个招呼，都可以留在这里。"
+			twikooPath="/message"
+			anchorId="message"
+		/>
 	</section>
 </ReadingShell>
 
@@ -356,5 +367,9 @@ const blogHistory = [
 		.r-about__notbyai {
 			transition: none;
 		}
+	}
+
+	.r-about-message {
+		margin-top: 1.2rem;
 	}
 </style>

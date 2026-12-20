@@ -214,17 +214,9 @@ html[data-theme="dark"]:has(.portal-surface:not(.portal-surface--wide)),
   margin-top: 1.2rem;
 }
 
-/* Shuoshuo & Message cards match the same 700px measure with balanced paper margins. */
+/* Shuoshuo cards match the same 700px measure with balanced paper margins. */
 .portal-surface:not(.portal-surface--wide) .r-memo__panel {
   padding: 0.88rem 1.1rem;
-}
-
-.portal-surface:not(.portal-surface--wide) .r-message__comments #twikoo .tk-submit {
-  padding: 1rem 1.3rem !important;
-}
-
-.portal-surface:not(.portal-surface--wide) .r-message__comments #twikoo .tk-comments-container > .tk-comment {
-  padding: 0.95rem 1.25rem !important;
 }
 
 .portal-surface:not(.portal-surface--wide) .r-card .r-year-block:last-child {

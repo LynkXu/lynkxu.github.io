@@ -16,8 +16,8 @@ const iconClass = 'like-icon shrink-0 transition-transform duration-[180ms]';
 <button type="button" class={`${baseClass} ${typeClass} group`} data-id={id} aria-label="点赞" aria-pressed="false">
 	<svg
 		class={`${iconClass} post-heart`}
-		width={type === 'post' ? '15' : '13'}
-		height={type === 'post' ? '15' : '13'}
+		width={type === 'post' ? '14' : '13'}
+		height={type === 'post' ? '14' : '13'}
 		viewBox="0 0 24 24"
 		fill="none"
 		stroke="currentColor"
@@ -35,21 +35,22 @@ const iconClass = 'like-icon shrink-0 transition-transform duration-[180ms]';
 <style>
 	/* Article & gossip like actions share a quiet paper heart treatment. */
 	.post {
-		min-height: 44px;
-		gap: var(--space-xs);
-		padding-inline: var(--space-sm);
+		min-height: 36px;
+		gap: 0.36rem;
+		padding: 0 0.7rem;
 		border-radius: 4px;
 		font-family: var(--r-font-ui);
 		font-size: 0.8rem;
+		line-height: 1;
 		color: var(--r-ink-soft);
 	}
 	.post:hover { color: var(--r-ink); background: color-mix(in oklab, var(--r-rule-soft) 24%, transparent); }
 	.post:focus-visible,
 	.gossip:focus-visible { outline: 2px solid var(--r-ink-soft); outline-offset: var(--space-2xs); }
-	.post .like-count { color: var(--r-ink-faint); font-variant-numeric: tabular-nums; }
-	.post .like-count::before { content: '·'; margin-right: var(--space-xs); }
+	.post .like-count { color: currentColor; font-variant-numeric: tabular-nums; }
 	.post.is-empty .like-count { display: none; }
-	.post.liked { color: var(--r-ink-soft); }
+	.post:not(.is-empty) .like-label { display: none; }
+	.post.liked { color: var(--r-ink); }
 	.post.liked .post-heart { fill: currentColor; color: color-mix(in oklab, #e06c75 75%, var(--r-ink-soft)); }
 
 	.gossip {
@@ -114,7 +115,7 @@ const iconClass = 'like-icon shrink-0 transition-transform duration-[180ms]';
 			btn.setAttribute('aria-label', liked ? '取消点赞' : '点赞');
 			const label = btn.querySelector('.like-label');
 			if (label) {
-				label.textContent = liked ? '已点赞' : '点赞';
+				label.textContent = '点赞';
 			}
 		};
 
