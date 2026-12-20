@@ -37,6 +37,42 @@ body.reading-surface:has(.portal-surface:not(.portal-surface--wide)) {
   --portal-content-width: 44rem;
 }
 
+.portal-surface:not(.portal-surface--wide).reading-home {
+  --portal-content-width: 45rem;
+}
+
+/* Page headers (Archive, Shuoshuo, etc.): flush left alignment and generous breathing room */
+.portal-surface:not(.portal-surface--wide) .r-page-head {
+  padding: 0;
+  margin-top: 0;
+  margin-bottom: var(--r-space-lg);
+}
+
+/* About guestbook: flush with page column, separated by a crisp hairline */
+.portal-surface:not(.portal-surface--wide) .r-about-message {
+  margin-top: var(--r-space-xl);
+  padding-top: var(--r-space-lg);
+  border-top: 1px solid var(--r-divider);
+}
+
+.portal-surface:not(.portal-surface--wide) .r-comments-card {
+  padding: 0 !important;
+}
+
+:root[data-theme='dark'] .portal-surface:not(.portal-surface--wide) .r-comments-surface,
+:root[data-theme='dark'] .portal-surface:not(.portal-surface--wide) .r-comments-surface * {
+  --paper-card-border: color-mix(in oklab, var(--r-ink) 18%, var(--r-bg));
+  --paper-card-border-soft: color-mix(in oklab, var(--r-ink) 15%, var(--r-bg));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .portal-surface:not(.portal-surface--wide) .r-comments-surface,
+  :root:not([data-theme]) .portal-surface:not(.portal-surface--wide) .r-comments-surface * {
+    --paper-card-border: color-mix(in oklab, var(--r-ink) 18%, var(--r-bg));
+    --paper-card-border-soft: color-mix(in oklab, var(--r-ink) 15%, var(--r-bg));
+  }
+}
+
 /* Header: serif brand, hairline bottom rule, plain-text nav & "近况" */
 .portal-surface:not(.portal-surface--wide) .reading-shell .reading-shell__header {
   padding-bottom: 0.85rem;
@@ -134,7 +170,7 @@ body.reading-surface:has(.portal-surface:not(.portal-surface--wide)) {
 @media (min-width: 760px) {
   .portal-surface:not(.portal-surface--wide) .r-home-body {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 13.5rem;
+    grid-template-columns: minmax(0, 1fr) 12.25rem;
     gap: 2.5rem;
     align-items: start;
   }
@@ -145,20 +181,44 @@ body.reading-surface:has(.portal-surface:not(.portal-surface--wide)) {
     margin-top: 0;
   }
 
+  .portal-surface:not(.portal-surface--wide) .r-home-writing__head {
+    padding-bottom: 0.65rem !important;
+    margin-bottom: 0.75rem !important;
+  }
+
   .portal-surface:not(.portal-surface--wide) .r-home-intro {
     grid-column: 2;
     grid-row: 1;
-    padding-left: 1.25rem;
+    padding-left: 1.35rem;
     border-left: 1px solid var(--r-divider);
   }
 
   .portal-surface:not(.portal-surface--wide) .r-home-intro__title {
-    font-size: 1rem !important;
+    font-size: 0.98rem !important;
+    line-height: 1.35 !important;
   }
 
   .portal-surface:not(.portal-surface--wide) .r-home-intro__welcome {
+    margin-top: 0.55rem;
     font-size: 0.84rem;
-    line-height: 1.7;
+    line-height: 1.72;
+  }
+
+  /* Turn homepage links into a clean vertical marginalia list on desktop */
+  .portal-surface:not(.portal-surface--wide) .r-home-intro .r-connect {
+    margin-top: 1.05rem;
+  }
+
+  .portal-surface:not(.portal-surface--wide) .r-home-intro .r-connect__list {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.42rem;
+  }
+
+  .portal-surface:not(.portal-surface--wide) .r-home-intro .r-connect__divider {
+    width: 1.5rem;
+    height: 1px;
+    margin: 0.28rem 0;
   }
 }
 

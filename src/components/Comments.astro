@@ -456,7 +456,7 @@ const twikooAuthors = ['lynkxu'];
 	.r-comments-surface,
 	.r-comments-surface :global(*) {
 		--accent-color: var(--r-link);
-		--content-bg: var(--r-card-bg, var(--r-bg));
+		--content-bg: var(--r-bg);
 		--faint-color: var(--r-ink-faint);
 		--field-font: var(--r-font-ui);
 		--gray-color: var(--r-ink-soft);
@@ -515,11 +515,11 @@ const twikooAuthors = ['lynkxu'];
 		display: inline-flex;
 		align-items: center;
 		gap: 0.35rem;
-		min-height: 34px;
-		padding: 0 0.78rem;
-		border: 1px solid var(--r-card-border, var(--r-rule));
-		border-radius: 5px;
-		background: color-mix(in oklab, var(--r-bg) 55%, var(--r-card-bg));
+		min-height: 32px;
+		padding: 0 0.72rem;
+		border: 1px solid var(--r-divider, var(--r-rule));
+		border-radius: 4px;
+		background: transparent;
 		font-family: var(--r-font-ui);
 		font-size: var(--r-text-xs);
 		color: var(--r-ink-soft);
@@ -529,8 +529,8 @@ const twikooAuthors = ['lynkxu'];
 
 	.r-comments-card__toggle:hover {
 		color: var(--r-ink);
-		border-color: color-mix(in oklab, var(--r-ink) 20%, var(--r-card-bg));
-		background: color-mix(in oklab, var(--r-bg) 82%, var(--r-card-bg));
+		border-color: color-mix(in oklab, var(--r-ink) 26%, transparent);
+		background: color-mix(in oklab, var(--r-ink) 3.5%, transparent);
 	}
 
 	.r-comments-card__toggle:focus-visible {
