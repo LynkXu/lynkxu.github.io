@@ -1,8 +1,8 @@
 /* ==========================================================================
-   Reading Surface: Marginalia Flat-Paper Layout (Option C)
-   Single warm paper surface, unified 44rem (704px) reading measure,
-   unified header across core & topic pages, frameless marginalia TOC,
-   and two-column writer's spread on Home.
+   Reading Surface: Flat-Paper Marginalia Layout
+   Pure white light surface, unified 42rem (672px) single-column reading flow
+   across Home, Archive, Shuoshuo, About, and Articles, with frameless
+   desktop marginalia TOC on Articles.
    ========================================================================== */
 
 /* Keep solid elevated surface tokens (--r-card-bg / --r-card-border / --r-card-radius)
@@ -56,11 +56,11 @@ html[data-theme='dark']:has(.portal-surface:not(.portal-surface--wide)),
   margin-bottom: var(--r-space-lg);
 }
 
-/* About guestbook: flush with page column, separated by a crisp hairline */
+/* About guestbook: flows directly after 附记 in the same editorial rhythm (no extra horizontal rule) */
 .portal-surface:not(.portal-surface--wide) .r-about-message {
-  margin-top: var(--r-space-xl);
-  padding-top: var(--r-space-lg);
-  border-top: 1px solid var(--r-divider);
+  margin-top: clamp(1.9rem, 4.2vw, 2.5rem);
+  padding-top: 0;
+  border-top: 0;
 }
 
 .portal-surface:not(.portal-surface--wide) .r-comments-card {
@@ -120,7 +120,7 @@ html[data-theme='dark']:has(.portal-surface:not(.portal-surface--wide)),
   background: transparent;
 }
 
-/* Homepage: writer's two-column spread (recent writing left, bio marginalia right) */
+/* Homepage: unified single-column 42rem flow matching Archive, Shuoshuo, and About */
 .portal-surface:not(.portal-surface--wide) .r-home-cover {
   display: none;
 }
@@ -129,59 +129,35 @@ html[data-theme='dark']:has(.portal-surface:not(.portal-surface--wide)),
   padding: 0;
 }
 
-@media (min-width: 760px) {
-  .portal-surface:not(.portal-surface--wide) .r-home-body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 12rem;
-    gap: 2.25rem;
-    align-items: start;
-  }
+.portal-surface:not(.portal-surface--wide) .r-home-intro {
+  margin: 0;
+}
 
-  .portal-surface:not(.portal-surface--wide) .r-home-writing {
-    grid-column: 1;
-    grid-row: 1;
-    margin-top: 0;
-  }
+.portal-surface:not(.portal-surface--wide) .r-home-intro__title {
+  font-size: var(--r-text-lg) !important;
+  line-height: var(--r-lh-tight) !important;
+  letter-spacing: -0.015em !important;
+}
 
-  .portal-surface:not(.portal-surface--wide) .r-home-writing__head {
-    padding-bottom: 0.65rem !important;
-    margin-bottom: 0.75rem !important;
-  }
+.portal-surface:not(.portal-surface--wide) .r-home-intro__welcome {
+  margin-top: 0.55rem;
+  font-size: 0.96rem;
+  line-height: 1.8;
+  color: var(--r-ink-soft);
+}
 
-  .portal-surface:not(.portal-surface--wide) .r-home-intro {
-    grid-column: 2;
-    grid-row: 1;
-    padding-left: 1.35rem;
-    border-left: 1px solid var(--r-divider);
-  }
+.portal-surface:not(.portal-surface--wide) .r-home-intro .r-connect {
+  margin-top: 0.85rem;
+}
 
-  .portal-surface:not(.portal-surface--wide) .r-home-intro__title {
-    font-size: 0.98rem !important;
-    line-height: 1.35 !important;
-  }
+.portal-surface:not(.portal-surface--wide) .r-home-writing {
+  margin-top: clamp(2.1rem, 4.5vw, 2.75rem);
+}
 
-  .portal-surface:not(.portal-surface--wide) .r-home-intro__welcome {
-    margin-top: 0.55rem;
-    font-size: 0.84rem;
-    line-height: 1.72;
-  }
-
-  /* Turn homepage links into a clean vertical marginalia list on desktop */
-  .portal-surface:not(.portal-surface--wide) .r-home-intro .r-connect {
-    margin-top: 1.05rem;
-  }
-
-  .portal-surface:not(.portal-surface--wide) .r-home-intro .r-connect__list {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.42rem;
-  }
-
-  .portal-surface:not(.portal-surface--wide) .r-home-intro .r-connect__divider {
-    width: 1.5rem;
-    height: 1px;
-    margin: 0.28rem 0;
-  }
+.portal-surface:not(.portal-surface--wide) .r-home-writing__head {
+  padding-bottom: 0.65rem !important;
+  margin-bottom: var(--space-md) !important;
+  border-bottom: 1px solid var(--r-divider) !important;
 }
 
 /* Desktop TOC: frameless marginalia channel */
