@@ -138,6 +138,12 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 				<slot />
 			</div>
 
+			{changelog && changelog.length > 0 && (
+				<aside class="r-article__changelog" aria-label="文章修订记录">
+					<Changelog entries={changelog} />
+				</aside>
+			)}
+
 			<footer class="r-article__tail">
 				<div class="r-article__end" aria-hidden="true"></div>
 				<div class="r-article__actions">
@@ -169,7 +175,6 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 						<span class="r-article__comment-count">{hasInitialComments ? String(initialCommentCount) : ''}</span>
 					</button>
 				</div>
-				{changelog && changelog.length > 0 && <Changelog entries={changelog} />}
 				<div id="article-comments-panel" class="r-article__comments" hidden>
 					<Comments controlled={true} initialCount={initialCommentCount} />
 				</div>
@@ -187,7 +192,7 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 
 <style>
 	.cd-article-header {
-		margin-bottom: 24px !important;
+		margin-bottom: 32px !important;
 	}
 
 	.cd-article-header__top {
@@ -201,6 +206,10 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 		margin: 0 !important;
 		flex: 1;
 		min-width: 0;
+		font-size: clamp(1.5625rem, 2.5vw, 1.875rem) !important;
+		line-height: 1.3 !important;
+		letter-spacing: -0.02em !important;
+		color: var(--r-ink-strong, var(--cd-text)) !important;
 	}
 
 	.cd-reader-exit {
@@ -279,6 +288,26 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 		color: var(--cd-muted);
 	}
 
+	.r-article__changelog {
+		margin-top: 24px;
+		margin-bottom: -8px;
+	}
+
+	.r-article__changelog :global(.changelog) {
+		text-align: left;
+		font-family: var(--r-font-ui);
+		color: var(--r-ink-soft);
+		--accent-color: var(--r-link);
+		--ink-accent: var(--r-ink-faint);
+		--serif-font: var(--r-font-ui);
+	}
+
+	.r-article__changelog :global(.changelog *) {
+		--accent-color: var(--r-link);
+		--ink-accent: var(--r-ink-faint);
+		--serif-font: var(--r-font-ui);
+	}
+
 	.r-article__tail {
 		margin-top: 32px !important;
 		padding: 20px 0 0 !important;
@@ -293,22 +322,6 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 		height: 1px;
 		width: 2rem;
 		background: var(--r-rule);
-	}
-
-	.r-article__tail :global(.changelog) {
-		align-self: stretch;
-		text-align: left;
-		font-family: var(--r-font-ui);
-		color: var(--r-ink-soft);
-		--accent-color: var(--r-link);
-		--ink-accent: var(--r-ink-faint);
-		--serif-font: var(--r-font-ui);
-	}
-
-	.r-article__tail :global(.changelog *) {
-		--accent-color: var(--r-link);
-		--ink-accent: var(--r-ink-faint);
-		--serif-font: var(--r-font-ui);
 	}
 
 	.r-article__actions {
@@ -439,6 +452,10 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 	}
 
 	@media (max-width: 640px) {
+		.cd-article-header {
+			margin-bottom: 26px !important;
+		}
+
 		.r-article__cover-frame {
 			aspect-ratio: 16 / 10;
 			max-height: 260px;

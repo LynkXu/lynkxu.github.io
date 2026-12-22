@@ -316,7 +316,7 @@ const coverSourceLine = [coverSourceName ? `来自 ${coverSourceName}` : '', cov
 	}
 
 	.cd-intro {
-		margin: 18px 0 32px;
+		margin: 18px 0 36px;
 	}
 
 	.cd-intro__text {
@@ -334,10 +334,11 @@ const coverSourceLine = [coverSourceName ? `来自 ${coverSourceName}` : '', cov
 		justify-content: space-between;
 		gap: 12px;
 		padding: 0;
+		margin-bottom: 18px;
 	}
 
 	.cd-home-posts__title {
-		margin-bottom: 14px !important;
+		margin: 0 !important;
 	}
 
 	.cd-home-posts__more {
@@ -356,27 +357,17 @@ const coverSourceLine = [coverSourceName ? `来自 ${coverSourceName}` : '', cov
 	.cd-list {
 		display: flex;
 		flex-direction: column;
-		gap: 0;
+		gap: 26px;
 	}
 
 	.cd-list-item {
 		display: block;
-		padding: 16px 0;
+		padding: 0;
 		margin: 0;
 		border-radius: 0;
 		border: 0 !important;
-		border-bottom: 1px solid color-mix(in oklab, var(--cd-border) 65%, transparent) !important;
 		background: transparent !important;
 		text-decoration: none !important;
-	}
-
-	.cd-list-item:first-child {
-		padding-top: 4px;
-	}
-
-	.cd-list-item:last-child {
-		border-bottom: 0 !important;
-		padding-bottom: 4px;
 	}
 
 	.cd-list-item__title {
@@ -445,15 +436,20 @@ const coverSourceLine = [coverSourceName ? `来自 ${coverSourceName}` : '', cov
 		}
 
 		.cd-intro {
-			margin: 14px 0 24px;
+			margin: 14px 0 28px;
 		}
 
 		.cd-home-posts__head {
 			padding: 0;
+			margin-bottom: 16px;
+		}
+
+		.cd-list {
+			gap: 22px;
 		}
 
 		.cd-list-item {
-			padding: 14px 0;
+			padding: 0;
 			margin: 0;
 		}
 
