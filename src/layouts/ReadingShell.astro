@@ -810,7 +810,7 @@ const copyClass = 'reading-shell__copy m-0 shrink-0 text-right text-[0.72rem] te
 
 	.cd-footer {
 		margin-top: auto;
-		padding: 56px 0 12px !important;
+		padding: clamp(72px, 10vh, 96px) 0 12px !important;
 		border-top: 0 !important;
 		text-align: center;
 		font-family: var(--r-font-ui);
@@ -1085,6 +1085,10 @@ const copyClass = 'reading-shell__copy m-0 shrink-0 text-right text-[0.72rem] te
 
 		.cd-content {
 			padding: 16px 18px 32px;
+		}
+
+		.cd-footer {
+			padding: 64px 0 8px !important;
 		}
 
 		:global(body[data-reading="immersive"]) .cd-content {
