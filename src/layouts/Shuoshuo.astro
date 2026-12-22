@@ -87,8 +87,13 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 
 <ReadingShell title={title} description={title}>
 	<section class="r-memos" aria-labelledby="memos-title">
-		<header class="r-memos__head r-page-head">
-			<h1 id="memos-title" class="r-page-title r-memos__title r-page-head__title">碎语</h1>
+		<header class="cd-page-header">
+			<div class="cd-page-heading">
+				<h1 id="memos-title" class="cd-page-title">碎语</h1>
+				<div class="cd-page-subtitle">
+					<span>共 {gossips.length} 条记录</span>
+				</div>
+			</div>
 		</header>
 
 		<div id="shuoshuo" class="r-card r-moments-sheet">
@@ -390,21 +395,21 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 	}
 
 	.r-moment__author {
-		font-family: var(--r-font-ui);
-		font-size: 0.9rem;
+		font-family: var(--r-font-body);
+		font-size: 0.94rem;
 		font-weight: 600;
 		line-height: 1.3;
 		letter-spacing: -0.005em;
-		color: var(--r-link);
+		color: var(--cd-text, var(--r-ink));
 	}
 
 	.r-moment__body {
 		margin-top: 0.42rem;
-		font-family: var(--r-font-ui);
-		font-size: 0.94rem;
+		font-family: var(--r-font-body);
+		font-size: 0.96rem;
 		font-weight: 400;
-		line-height: 1.66;
-		color: var(--r-ink);
+		line-height: 1.75;
+		color: var(--cd-text, var(--r-ink));
 		overflow-wrap: break-word;
 		word-break: break-word;
 		text-autospace: ideograph-alpha ideograph-numeric;
@@ -538,11 +543,11 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 	}
 
 	.r-moment__time {
-		font-family: var(--r-font-ui);
-		font-size: 0.74rem;
+		font-family: var(--cd-font-kai, var(--r-font-ui));
+		font-size: 12.5px;
 		font-weight: 400;
 		line-height: 1.3;
-		color: var(--r-ink-faint);
+		color: var(--cd-faint, var(--r-ink-faint));
 		font-variant-numeric: tabular-nums;
 		letter-spacing: 0.01em;
 	}
@@ -550,13 +555,66 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 	.r-moment__tag {
 		display: inline-flex;
 		align-items: center;
-		padding: 0.06rem 0.42rem;
-		border-radius: 3px;
-		background: color-mix(in oklab, var(--r-ink) 4.5%, var(--r-card-bg));
-		font-family: var(--r-font-ui);
-		font-size: 0.7rem;
+		padding: 1px 8px;
+		border: 1px solid var(--cd-border, var(--r-divider));
+		border-radius: 999px;
+		background: var(--cd-badge-bg, var(--r-card-bg));
+		font-family: var(--cd-font-kai, var(--r-font-ui));
+		font-size: 12px;
 		line-height: 1.4;
-		color: var(--r-ink-soft);
+		color: var(--cd-accent, var(--r-ink-soft));
+	}
+
+	.r-memos__pagination {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		margin-top: 28px;
+	}
+
+	.r-memos__pagination :global(.page-numbers) {
+		display: inline-flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.r-memos__pagination :global(.page-nav),
+	.r-memos__pagination :global(.page-link) {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 36px;
+		min-width: 36px;
+		padding: 0 12px;
+		border: 1px solid var(--cd-border, var(--r-divider));
+		border-radius: 12px;
+		background: var(--cd-code-bg, var(--r-card-bg));
+		font-family: var(--cd-font-kai, var(--r-font-ui));
+		font-size: 13px;
+		color: var(--cd-muted, var(--r-ink-soft)) !important;
+		text-decoration: none !important;
+		cursor: pointer;
+		transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+	}
+
+	.r-memos__pagination :global(.page-nav:hover:not(:disabled)),
+	.r-memos__pagination :global(.page-link:hover) {
+		background: var(--cd-panel, var(--r-code-bg));
+		color: var(--cd-text, var(--r-ink)) !important;
+	}
+
+	.r-memos__pagination :global(.page-link.active) {
+		border-color: var(--cd-accent, var(--r-link));
+		color: var(--cd-accent, var(--r-link)) !important;
+		font-weight: 600;
+	}
+
+	.r-memos__pagination :global(.page-nav:disabled) {
+		opacity: 0.45;
+		cursor: not-allowed;
 	}
 
 	.r-moment__actions {
@@ -566,15 +624,16 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 		line-height: 1;
 	}
 
-	/* 朋友圈右下角轻量灰底胶囊操作按钮 */
+	/* 轻量无边框点赞按钮，与文章页保持一致 */
 	.r-moment__actions :global(.like-btn.gossip) {
 		min-height: 1.48rem;
-		padding: 0.16rem 0.52rem;
+		padding: 0.16rem 0.44rem;
 		gap: 0.28rem;
-		border-radius: 4px;
-		background: color-mix(in oklab, var(--r-ink) 4.5%, var(--r-card-bg));
-		font-size: 0.72rem;
-		color: var(--r-ink-soft);
+		border: 0;
+		border-radius: 6px;
+		background: transparent;
+		font-size: 0.75rem;
+		color: var(--cd-faint, var(--r-ink-faint));
 		opacity: 0.88;
 	}
 
@@ -584,14 +643,14 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 
 	.r-moment__actions :global(.like-btn.gossip:hover) {
 		opacity: 1 !important;
-		color: var(--r-ink);
-		background: color-mix(in oklab, var(--r-ink) 8.5%, var(--r-card-bg));
+		color: var(--cd-text, var(--r-ink));
+		background: var(--cd-panel, color-mix(in oklab, var(--r-ink) 8%, transparent));
 	}
 
 	.r-moment__actions :global(.like-btn.gossip.liked) {
 		opacity: 1 !important;
-		background: color-mix(in oklab, #d65c67 10%, var(--r-card-bg));
-		color: color-mix(in oklab, #d65c67 82%, var(--r-ink-soft));
+		background: transparent;
+		color: var(--cd-accent, #b91c1c);
 	}
 
 	.r-moment__actions :global(.like-btn.gossip .post-heart) {

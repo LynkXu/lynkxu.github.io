@@ -1,219 +1,477 @@
 ---
 import ReadingShell from '../layouts/ReadingShell.astro';
-import FormattedDate from '../components/FormattedDate.astro';
 import HomeConnectLinks from '../components/HomeConnectLinks.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 import { getBlogPostHref, getPublishedBlogPosts } from '../lib/blog';
-import { getAllGossips } from '../utils/gossips';
-import { formatSiteMonthDay } from '../utils/date';
+import { getSiteDateParts } from '../utils/date';
 import { toArticleExcerpt } from '../utils/plain-text';
+import homeCover from '../data/home-cover.json';
 
 const posts = await getPublishedBlogPosts();
-const latestPosts = posts.slice(0, 8);
+const latestPosts = posts.slice(0, 8).map((post) => {
+	const { year, month, day } = getSiteDateParts(post.data.pubDate);
+	const excerpt = post.data.description || toArticleExcerpt(post.body || '', 120);
+	const tags = (post.data.tags?.length ? post.data.tags : post.data.categories || []).slice(0, 4);
+	return {
+		post,
+		href: getBlogPostHref(post),
+		dateStr: `${year}-${month}-${day}`,
+		excerpt,
+		tags,
+	};
+});
 
-const gossips = await getAllGossips();
-const latestGossips = gossips
-	.map((gossip) => ({
-		date: formatSiteMonthDay(gossip.data.pubDate),
-		iso: gossip.data.pubDate.toISOString(),
-		text: toArticleExcerpt(gossip.body || '', 96),
-	}))
-	.filter((item) => Boolean(item.text))
-	.slice(0, 2);
+const coverVersion = homeCover.isFallback ? 'fallback' : homeCover.date;
+const coverImageSrc = coverVersion
+	? `${homeCover.image}?v=${encodeURIComponent(coverVersion)}`
+	: homeCover.image;
 
-const sectionTitleClass =
-	'r-section__title !m-0 ![font-family:var(--r-font-ui)] ![font-size:var(--r-text-sm)] !font-semibold !tracking-[0.03em] !text-[var(--r-ink)]';
+const coverDateLabel = homeCover.date ? homeCover.date.replace(/-/g, '.') : '';
+const coverEyebrow = homeCover.isFallback
+	? '默认封面 · 每日一图今日暂歇'
+	: ['每日一图', coverDateLabel].filter(Boolean).join(' · ');
 
-function getPostHref(post: (typeof posts)[number]) {
-	return getBlogPostHref(post);
-}
+const coverSourceName =
+	!homeCover.isFallback && homeCover.sourceName === 'Wikimedia POTD'
+		? 'Wikimedia Commons'
+		: homeCover.sourceName;
+
+const coverAuthorCredit =
+	!homeCover.isFallback && homeCover.author && homeCover.license
+		? `${homeCover.author}（${homeCover.license}）`
+		: [homeCover.author, !homeCover.isFallback ? homeCover.license : ''].filter(Boolean).join(' · ');
+
+const coverSourceLine = [coverSourceName ? `来自 ${coverSourceName}` : '', coverAuthorCredit]
+	.filter(Boolean)
+	.join(' · ');
 ---
 
 <ReadingShell title={SITE_TITLE} description={SITE_DESCRIPTION} className="reading-home">
-	<div class="r-home-sheet r-card">
-		<div class="r-home-body">
-			<section class="r-home-intro" aria-label="简介">
-				<h1 class="r-home-intro__title">你好，我是 Lynk。</h1>
+	<figure class="cd-hero" id="home-cover-figure">
+		<img
+			id="home-cover-image"
+			src={coverImageSrc}
+			alt={homeCover.description}
+			width={homeCover.width ?? 1400}
+			height={homeCover.height ?? 560}
+			loading="eager"
+			decoding="async"
+			fetchpriority="high"
+			class="cd-hero__image"
+			style={`object-position: ${homeCover.position || 'center 48%'};`}
+			onerror="if (!this.dataset.fallback) { this.dataset.fallback = '1'; this.src = '/home-cover/fallback.webp'; }"
+		/>
 
-				<p class="r-home-intro__welcome">
-					很高兴你发现了这里。希望你喜欢我写的内容，也祝你今天过得开心。
+		<div class="cd-hero__info" id="home-cover-info">
+			<figcaption id="home-cover-caption" class="cd-hero__caption" role="region" aria-label="封面说明与来源">
+				<p class="cd-hero__eyebrow">{coverEyebrow}</p>
+				<p class="cd-hero__desc">{homeCover.description}</p>
+				<p class="cd-hero__source">
+					<a
+						href={homeCover.sourceUrl}
+						class="cd-hero__source-link"
+						title={coverSourceLine}
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						<span class="cd-hero__source-text">{coverSourceLine}</span>
+						<span class="cd-hero__source-arrow" aria-hidden="true">↗</span>
+					</a>
 				</p>
+			</figcaption>
 
-				<HomeConnectLinks />
-			</section>
-
-			<section class="r-section r-home-writing" aria-labelledby="home-writing-title">
-				<header class="r-section__head r-home-writing__head">
-					<h2 id="home-writing-title" class={sectionTitleClass}>最近文章</h2>
-					<a class="home-section-more" href="/blog">全部文章</a>
-				</header>
-
-				<ol class="r-post-list">
-					{latestPosts.map((post) => (
-						<li class="r-post-list__item">
-							<a href={getPostHref(post)} class="r-post-list__title">{post.data.title}</a>
-							<span class="r-post-list__date">
-								<FormattedDate date={post.data.pubDate} />
-							</span>
-						</li>
-					))}
-				</ol>
-			</section>
-
-			{latestGossips.length > 0 && (
-				<section class="r-section r-home-section" aria-labelledby="home-gossips-title">
-					<header class="r-section__head r-home-section__head">
-						<h2 id="home-gossips-title" class={sectionTitleClass}>最近碎语</h2>
-						<a class="home-section-more" href="/shuoshuo">全部碎语</a>
-					</header>
-
-					<ol class="r-home-gossips">
-						{latestGossips.map((item) => (
-							<li class="r-home-gossips__item">
-								<p class="r-home-gossips__text">{item.text}</p>
-								<time class="r-home-gossips__date" datetime={item.iso}>{item.date}</time>
-							</li>
-						))}
-					</ol>
-				</section>
-			)}
+			<button
+				type="button"
+				id="home-cover-info-btn"
+				class="cd-hero__trigger"
+				aria-expanded="false"
+				aria-controls="home-cover-caption"
+				aria-label="查看封面说明与来源"
+			>
+				<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
+					<circle cx="8" cy="4.5" r="1.05" fill="currentColor"></circle>
+					<path d="M7.25 7.2h1.5v4.55h-1.5z" fill="currentColor"></path>
+				</svg>
+			</button>
 		</div>
-	</div>
+	</figure>
+
+	<section class="cd-intro" aria-label="简介">
+		<p class="cd-intro__text">
+			你好，我是 Lynk。很高兴你发现了这里。希望你喜欢我写的内容，也祝你今天过得开心。
+		</p>
+		<HomeConnectLinks />
+	</section>
+
+	<section class="cd-home-posts" aria-labelledby="home-writing-title">
+		<div class="cd-home-posts__head">
+			<h2 id="home-writing-title" class="cd-section-title cd-home-posts__title">索引</h2>
+			<a href="/blog" class="cd-home-posts__more">全部文章 →</a>
+		</div>
+
+		<div class="cd-list">
+			{latestPosts.map(({ post, href, dateStr, excerpt, tags }) => (
+				<a href={href} class="cd-list-item">
+					<h3 class="cd-list-item__title">{post.data.title}</h3>
+					{excerpt && <p class="cd-list-item__excerpt">{excerpt}</p>}
+					<div class="cd-list-item__meta">
+						<time datetime={post.data.pubDate.toISOString()}>发布于：{dateStr}</time>
+						{tags.length > 0 && (
+							<>
+								<span class="cd-list-item__sep" aria-hidden="true">·</span>
+								<span class="cd-list-item__tags">
+									{tags.map((tag) => (
+										<span class="cd-list-item__tag">#{tag}</span>
+									))}
+								</span>
+							</>
+						)}
+					</div>
+				</a>
+			))}
+		</div>
+	</section>
+
+	<script>
+		const figureEl = document.getElementById('home-cover-figure');
+		const infoEl = document.getElementById('home-cover-info');
+		const infoBtn = document.getElementById('home-cover-info-btn');
+		if (figureEl && infoEl && infoBtn) {
+			const setCaptionOpen = (open: boolean) => {
+				figureEl.classList.toggle('is-caption-open', open);
+				infoBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+			};
+
+			infoBtn.addEventListener('click', (e) => {
+				e.stopPropagation();
+				const nextOpen = !figureEl.classList.contains('is-caption-open');
+				setCaptionOpen(nextOpen);
+				if (!nextOpen && document.activeElement === infoBtn) {
+					infoBtn.blur();
+				}
+			});
+
+			document.addEventListener('click', (e) => {
+				if (!figureEl.classList.contains('is-caption-open')) return;
+				if (e.target instanceof Node && !infoEl.contains(e.target)) setCaptionOpen(false);
+			});
+
+			document.addEventListener('keydown', (e) => {
+				if (e.key === 'Escape' && (figureEl.classList.contains('is-caption-open') || infoEl.contains(document.activeElement))) {
+					setCaptionOpen(false);
+					if (document.activeElement instanceof HTMLElement && infoEl.contains(document.activeElement)) {
+						document.activeElement.blur();
+					}
+				}
+			});
+		}
+	</script>
 </ReadingShell>
 
 <style>
-	.r-home-intro {
+	.cd-hero {
+		position: relative;
+		width: 100%;
 		margin: 0;
-		padding: clamp(0.35rem, 1vw, 0.75rem) 0 clamp(0.25rem, 0.8vw, 0.5rem);
+		overflow: hidden;
+		border: 1px solid var(--cd-border);
+		border-radius: 6px;
+		background: var(--cd-panel);
 	}
 
-	.r-home-intro__title {
-		margin: 0 !important;
-		font-family: var(--r-font-body) !important;
-		font-size: var(--r-text-lg) !important;
-		font-weight: 600 !important;
-		line-height: var(--r-lh-tight) !important;
-		letter-spacing: -0.015em !important;
-		color: var(--r-ink-strong, var(--r-ink)) !important;
+	.cd-hero__image {
+		display: block;
+		width: 100%;
+		height: 260px;
+		object-fit: cover;
+		object-position: center 48%;
 	}
 
-	.r-home-intro__welcome {
-		margin: 0.65rem 0 0;
-		font-family: var(--r-font-body);
-		font-size: 0.95rem;
-		font-weight: 400;
-		line-height: 1.82;
-		color: var(--r-ink-soft);
-		text-wrap: pretty;
+	.cd-hero__info {
+		position: absolute;
+		right: 10px;
+		bottom: 10px;
+		z-index: 2;
+		display: inline-flex;
+		align-items: center;
+		justify-content: flex-end;
 	}
 
-	.r-home-intro :global(.r-connect) {
-		margin-top: 1.15rem;
-	}
-
-	.r-home-writing {
-		margin-top: clamp(2.45rem, 5.2vw, 3.2rem);
-		margin-bottom: 0;
-	}
-
-	.r-home-section {
-		margin-top: clamp(2rem, 4.2vw, 2.6rem);
-		margin-bottom: 0;
-	}
-
-	.r-home-writing__head,
-	.r-home-section__head {
-		padding-bottom: 0.68rem !important;
-		margin-bottom: var(--space-md) !important;
-		border-bottom: 1px solid var(--r-divider) !important;
-	}
-
-	.home-section-more {
-		font-family: var(--r-font-ui);
-		font-size: var(--r-text-xs);
-		color: var(--r-link);
-		border-bottom: 0;
-		text-decoration: underline;
-		text-decoration-color: transparent;
-		text-decoration-thickness: 1px;
-		text-underline-offset: var(--r-link-underline-offset);
-		transition: color 0.2s ease, text-decoration-color 0.2s ease;
-	}
-
-	.home-section-more:hover {
-		color: var(--r-link);
-		text-decoration-color: var(--r-link-underline-color);
-	}
-
-	/* 碎语摘录：纯文字笔记本节奏，不带头像与社交按钮 */
-	.r-home-gossips {
-		margin: 0;
+	.cd-hero__trigger {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 24px;
+		height: 24px;
 		padding: 0;
-		list-style: none;
-		display: flex;
-		flex-direction: column;
-		gap: 0.85rem;
+		border: 1px solid rgba(255, 255, 255, 0.28);
+		border-radius: 999px;
+		background: rgba(15, 23, 42, 0.42);
+		backdrop-filter: blur(6px);
+		-webkit-backdrop-filter: blur(6px);
+		color: rgba(255, 255, 255, 0.92);
+		opacity: 0.78;
+		cursor: pointer;
+		transition: opacity 180ms ease, background-color 180ms ease;
 	}
 
-	.r-home-gossips__item {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: baseline;
-		gap: 0.4rem 1.25rem;
+	.cd-hero__info:hover .cd-hero__trigger,
+	.cd-hero__trigger:focus-visible,
+	.cd-hero.is-caption-open .cd-hero__trigger {
+		opacity: 1;
+		background: rgba(15, 23, 42, 0.65);
 	}
 
-	.r-home-gossips__text {
+	.cd-hero__caption {
+		position: absolute;
+		right: 0;
+		bottom: calc(100% + 6px);
+		width: max-content;
+		max-width: min(270px, calc(100vw - 48px));
 		margin: 0;
+		padding: 8px 11px;
+		border: 1px solid rgba(255, 255, 255, 0.14);
+		border-radius: 8px;
+		background: rgba(15, 20, 28, 0.65);
+		backdrop-filter: blur(16px);
+		-webkit-backdrop-filter: blur(16px);
+		color: rgba(255, 255, 255, 0.94);
+		text-align: left;
+		opacity: 0;
+		transform: translateY(3px);
+		pointer-events: none;
+		transition: opacity 180ms ease, transform 180ms ease;
+	}
+
+	.cd-hero__caption::after {
+		content: "";
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: -8px;
+		height: 8px;
+	}
+
+	@media (hover: hover) {
+		.cd-hero__info:hover .cd-hero__caption {
+			opacity: 1;
+			transform: translateY(0);
+			pointer-events: auto;
+		}
+	}
+
+	.cd-hero__info:focus-within .cd-hero__caption,
+	.cd-hero.is-caption-open .cd-hero__caption {
+		opacity: 1;
+		transform: translateY(0);
+		pointer-events: auto;
+	}
+
+	.cd-hero__eyebrow {
+		margin: 0;
+		font-family: var(--r-font-ui);
+		font-size: 10.5px;
+		line-height: 1.3;
+		color: rgba(255, 255, 255, 0.68);
+	}
+
+	.cd-hero__desc {
+		margin: 3px 0 0;
 		font-family: var(--r-font-body);
-		font-size: 0.93rem;
-		line-height: 1.72;
-		color: var(--r-ink-soft);
+		font-size: 12.5px;
+		line-height: 1.45;
+		color: rgba(255, 255, 255, 0.96);
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
 		overflow: hidden;
 	}
 
-	.r-home-gossips__date {
-		font-family: var(--r-font-code, var(--r-font-ui));
-		font-size: var(--r-text-xs);
-		line-height: 1.5;
-		font-variant-numeric: tabular-nums;
-		color: var(--r-ink-faint);
+	.cd-hero__source {
+		margin: 5px 0 0;
+		font-family: var(--r-font-ui);
+		font-size: 11px;
+		line-height: 1.35;
+	}
+
+	.cd-hero__source-link {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 4px;
+		max-width: 100%;
+		color: rgba(255, 255, 255, 0.78) !important;
+		text-decoration: none !important;
+		border: 0 !important;
+	}
+
+	.cd-hero__source-text {
+		overflow: hidden;
+		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
+	.cd-hero__source-link:hover {
+		color: #ffffff !important;
+	}
+
+	.cd-intro {
+		margin: 18px 0 32px;
+	}
+
+	.cd-intro__text {
+		margin: 0;
+		font-family: var(--r-font-body);
+		font-size: 15px;
+		line-height: 1.8;
+		letter-spacing: 0.02em;
+		color: var(--cd-text);
+	}
+
+	.cd-home-posts__head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 0;
+	}
+
+	.cd-home-posts__title {
+		margin-bottom: 14px !important;
+	}
+
+	.cd-home-posts__more {
+		font-family: var(--cd-font-kai);
+		font-size: 13px;
+		color: var(--cd-faint) !important;
+		text-decoration: none !important;
+		border: 0 !important;
+		transition: color 180ms ease;
+	}
+
+	.cd-home-posts__more:hover {
+		color: var(--cd-accent) !important;
+	}
+
+	.cd-list {
+		display: flex;
+		flex-direction: column;
+		gap: 0;
+	}
+
+	.cd-list-item {
+		display: block;
+		padding: 16px 0;
+		margin: 0;
+		border-radius: 0;
+		border: 0 !important;
+		border-bottom: 1px solid color-mix(in oklab, var(--cd-border) 65%, transparent) !important;
+		background: transparent !important;
+		text-decoration: none !important;
+	}
+
+	.cd-list-item:first-child {
+		padding-top: 4px;
+	}
+
+	.cd-list-item:last-child {
+		border-bottom: 0 !important;
+		padding-bottom: 4px;
+	}
+
+	.cd-list-item__title {
+		margin: 0;
+		display: inline;
+		font-family: var(--r-font-body);
+		font-size: 18px;
+		font-weight: 600;
+		line-height: 1.5;
+		color: var(--cd-text);
+		text-decoration: underline;
+		text-decoration-color: transparent;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.24em;
+		transition: color 180ms ease, text-decoration-color 180ms ease;
+	}
+
+	.cd-list-item:hover .cd-list-item__title,
+	.cd-list-item:focus-visible .cd-list-item__title {
+		color: var(--cd-accent);
+		text-decoration-color: color-mix(in oklab, var(--cd-accent) 45%, transparent);
+	}
+
+	.cd-list-item__excerpt {
+		margin: 6px 0 0;
+		font-family: var(--r-font-body);
+		font-size: 14.5px;
+		line-height: 1.72;
+		color: var(--cd-excerpt);
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		overflow: hidden;
+	}
+
+	.cd-list-item__meta {
+		margin-top: 8px;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 4px 7px;
+		font-family: var(--cd-font-kai);
+		font-size: 12.5px;
+		line-height: 1.5;
+		color: var(--cd-faint);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.cd-list-item__sep {
+		opacity: 0.6;
+	}
+
+	.cd-list-item__tags {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: 0 7px;
+	}
+
+	.cd-list-item__tag {
+		color: var(--cd-accent);
+	}
+
 	@media (max-width: 640px) {
-		.r-home-intro {
-			padding: 0.25rem 0 0.15rem;
+		.cd-hero__image {
+			height: 150px;
 		}
 
-		.r-home-intro__welcome {
-			margin-top: 0.6rem;
-			font-size: 0.95rem;
-			line-height: 1.78;
+		.cd-intro {
+			margin: 14px 0 24px;
 		}
 
-		.r-home-intro :global(.r-connect) {
-			margin-top: 0.95rem;
+		.cd-home-posts__head {
+			padding: 0;
 		}
 
-		.r-home-writing {
-			margin-top: 2rem;
+		.cd-list-item {
+			padding: 14px 0;
+			margin: 0;
 		}
 
-		.r-home-section {
-			margin-top: 1.65rem;
+		.cd-list-item__title {
+			font-size: 17px;
 		}
 
-		.r-home-gossips__item {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 0.2rem;
+		.cd-list-item__excerpt {
+			font-size: 14.5px;
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.home-section-more {
+		.cd-hero__trigger,
+		.cd-hero__caption,
+		.cd-list-item,
+		.cd-list-item__title,
+		.cd-home-posts__more {
 			transition: none;
 		}
 	}

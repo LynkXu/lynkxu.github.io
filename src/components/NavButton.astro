@@ -127,7 +127,7 @@ const hasToc = headings.length > 0;
 		let animationFrame = 0;
 
 		function isWideMargin() {
-			return wideMarginQuery.matches;
+			return !document.querySelector('.cd-surface') && wideMarginQuery.matches;
 		}
 
 		function setPopoverOpen(nextOpen: boolean, restoreFocus = false) {

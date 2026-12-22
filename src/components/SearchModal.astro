@@ -318,10 +318,10 @@ const texts = {
 		width: 100%;
 		max-width: 620px;
 		max-height: min(76vh, 620px);
-		background: var(--r-card-bg, var(--r-bg, var(--content-bg)));
-		color: var(--r-ink, var(--text-color));
-		border: 1px solid var(--r-card-border, var(--r-rule, var(--paper-card-border)));
-		border-radius: var(--r-card-radius, var(--paper-card-radius, 6px));
+		background: var(--cd-bg, var(--r-card-bg, var(--r-bg, var(--content-bg))));
+		color: var(--cd-text, var(--r-ink, var(--text-color)));
+		border: 1px solid var(--cd-border, var(--r-card-border, var(--r-rule, var(--paper-card-border))));
+		border-radius: var(--r-card-radius, var(--paper-card-radius, 12px));
 		box-shadow: 0 12px 36px rgba(15, 23, 42, 0.14);
 		display: flex;
 		flex-direction: column;
@@ -420,52 +420,7 @@ const texts = {
 		padding: 0.35rem 1.15rem 1.25rem;
 	}
 
-	.search-tips {
-		text-align: center;
-		padding: 2.5rem 1rem 2rem;
-		color: var(--r-ink-faint, var(--gray-color));
-	}
-
-	.search-tips p {
-		margin: 0;
-		font-size: 0.84rem;
-		line-height: 1.6;
-	}
-
-	.search-tips :global(.search-tips__keys) {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: center;
-		gap: 0.35rem 0.45rem;
-		margin-top: 0.65rem;
-		font-size: var(--r-text-xs, 0.75rem);
-		color: var(--r-ink-faint, var(--faint-color));
-	}
-
-	.search-tips :global(.search-key-hint) {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.22rem;
-		white-space: nowrap;
-	}
-
-	.search-tips :global(.search-key-sep) {
-		opacity: 0.55;
-	}
-
-	.search-tips :global(kbd) {
-		display: inline-block;
-		margin: 0 0.12rem;
-		padding: 0.1rem 0.38rem;
-		border: 1px solid var(--r-rule, var(--paper-card-border));
-		border-radius: 3px;
-		background: var(--r-code-bg, var(--code-background-color));
-		color: var(--r-ink-soft, var(--gray-color));
-		font-family: var(--r-font-code, var(--code-font));
-		font-size: 0.7rem;
-		line-height: 1.4;
-	}
+	/* .search-tips moved to <style is:global> so dynamically re-rendered empty state keeps styling */
 
 	@keyframes searchFadeIn {
 		from { opacity: 0; }
@@ -528,6 +483,53 @@ const texts = {
 
 <!-- 全局样式用于动态插入的搜索结果 -->
 <style is:global>
+	.search-modal .search-tips {
+		text-align: center;
+		padding: 2.5rem 1rem 2rem;
+		color: var(--cd-faint, var(--r-ink-faint, var(--gray-color)));
+	}
+
+	.search-modal .search-tips p {
+		margin: 0;
+		font-size: 0.84rem;
+		line-height: 1.6;
+		color: var(--cd-muted, var(--r-ink-faint, var(--gray-color)));
+	}
+
+	.search-modal .search-tips__keys {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0.35rem 0.45rem;
+		margin-top: 0.65rem !important;
+		font-size: var(--r-text-xs, 0.75rem);
+		color: var(--cd-faint, var(--r-ink-faint, var(--faint-color)));
+	}
+
+	.search-modal .search-key-hint {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.22rem;
+		white-space: nowrap;
+	}
+
+	.search-modal .search-key-sep {
+		opacity: 0.55;
+	}
+
+	.search-modal .search-tips kbd {
+		display: inline-block;
+		margin: 0 0.12rem;
+		padding: 0.1rem 0.38rem;
+		border: 1px solid var(--cd-border, var(--r-rule, var(--paper-card-border)));
+		border-radius: 4px;
+		background: var(--cd-panel, var(--r-code-bg, var(--code-background-color)));
+		color: var(--cd-muted, var(--r-ink-soft, var(--gray-color)));
+		font-family: var(--r-font-code, var(--code-font));
+		font-size: 0.7rem;
+		line-height: 1.4;
+	}
 	.search-modal .result-item {
 		display: block;
 		padding: 0.85rem 0.65rem;

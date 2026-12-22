@@ -1,182 +1,541 @@
 /* ==========================================================================
-   Reading Surface: Soft Paper Sheet Layout (Option A)
-   Subtle warm desk canvas + shadowless ivory paper sheet (2px radius),
-   unified 42rem (672px) measure, unified header, static homepage cover
-   caption, and frameless desktop marginalia TOC.
+   Reading Surface: Chen-Di Warm Editorial Theme
+   - Core blog pages (.portal-surface.cd-surface / :not(.portal-surface--wide))
+     adopt the warm paper (#fffefc / #292524) + crimson accent (#b91c1c)
+     sidebar-and-content design system.
+   - Wide topic pages (.portal-surface--wide) remain untouched with their own
+     flat wide reading surface.
    ========================================================================== */
 
-html:has(.portal-surface),
-html:has(.portal-surface:not(.portal-surface--wide)),
-body.reading-surface:has(.portal-surface),
-body.reading-surface:has(.portal-surface:not(.portal-surface--wide)) {
-  --r-bg: oklch(0.966 0.004 85);
-  --r-card-bg: oklch(0.992 0.002 85);
-  --r-card-border: color-mix(in oklab, var(--r-ink) 7.5%, var(--r-card-bg));
+/* --------------------------------------------------------------------------
+   1. Wide Topic Pages (preserved as-is)
+   -------------------------------------------------------------------------- */
+html:has(.portal-surface--wide),
+body.reading-surface:has(.portal-surface--wide) {
+  --r-bg: #ffffff;
+  --r-card-bg: #ffffff;
+  --r-card-border: color-mix(in oklab, var(--r-ink) 10%, var(--r-bg));
   --r-card-shadow: none;
-  --r-card-radius: 2px;
-  --r-code-bg: oklch(0.968 0.003 85);
+  --r-card-radius: 6px;
+  --r-code-bg: oklch(0.972 0.002 85);
 }
 
-:root[data-theme='dark']:has(.portal-surface),
-html[data-theme='dark']:has(.portal-surface:not(.portal-surface--wide)),
-:root[data-theme='dark'] body.reading-surface:has(.portal-surface),
-:root[data-theme='dark'] body.reading-surface:has(.portal-surface:not(.portal-surface--wide)) {
-  --r-bg: oklch(0.164 0.010 255);
-  --r-card-bg: oklch(0.198 0.011 255);
-  --r-card-border: color-mix(in oklab, var(--r-ink) 12%, var(--r-card-bg));
+:root[data-theme='dark']:has(.portal-surface--wide),
+html[data-theme='dark']:has(.portal-surface--wide),
+:root[data-theme='dark'] body.reading-surface:has(.portal-surface--wide) {
+  --r-bg: oklch(0.168 0.009 255);
+  --r-card-bg: oklch(0.215 0.011 255);
+  --r-card-border: color-mix(in oklab, var(--r-ink) 14%, var(--r-bg));
   --r-card-shadow: none;
-  --r-card-radius: 2px;
+  --r-card-radius: 6px;
 }
 
 @media (prefers-color-scheme: dark) {
-  html:not([data-theme]):has(.portal-surface),
-  html:not([data-theme]):has(.portal-surface:not(.portal-surface--wide)),
-  :root:not([data-theme]) body.reading-surface:has(.portal-surface),
-  :root:not([data-theme]) body.reading-surface:has(.portal-surface:not(.portal-surface--wide)) {
-    --r-bg: oklch(0.164 0.010 255);
-    --r-card-bg: oklch(0.198 0.011 255);
-    --r-card-border: color-mix(in oklab, var(--r-ink) 12%, var(--r-card-bg));
+  html:not([data-theme]):has(.portal-surface--wide),
+  :root:not([data-theme]) body.reading-surface:has(.portal-surface--wide) {
+    --r-bg: oklch(0.168 0.009 255);
+    --r-card-bg: oklch(0.215 0.011 255);
+    --r-card-border: color-mix(in oklab, var(--r-ink) 14%, var(--r-bg));
     --r-card-shadow: none;
-    --r-card-radius: 2px;
+    --r-card-radius: 6px;
   }
-}
-
-/* Unified 42rem (672px) reading measure across ALL core pages */
-.portal-surface:not(.portal-surface--wide) {
-  --portal-content-width: 42rem;
-}
-
-/* Page headers (Archive, Shuoshuo, etc.) */
-.portal-surface:not(.portal-surface--wide) .r-page-head {
-  padding: 0;
-  margin-top: 0;
-  margin-bottom: var(--r-space-md);
-}
-
-/* About guestbook: standalone soft paper card separated from the About card */
-.portal-surface:not(.portal-surface--wide) .r-about-message {
-  margin-top: 1.15rem;
-  padding-top: 0;
-  border-top: 0;
-}
-
-.portal-surface:not(.portal-surface--wide) .r-comments-card {
-  padding: clamp(1.25rem, 3vw, 1.65rem) clamp(1.2rem, 3.5vw, 2.25rem) !important;
-  background: var(--r-card-bg);
-  border: 1px solid var(--r-card-border);
-  border-radius: var(--r-card-radius);
-  box-shadow: none;
-}
-
-@media (max-width: 640px) {
-  .portal-surface:not(.portal-surface--wide) .r-comments-card {
-    padding: 1.1rem 1.05rem !important;
-  }
-}
-
-:root[data-theme='dark'] .portal-surface:not(.portal-surface--wide) .r-comments-surface,
-:root[data-theme='dark'] .portal-surface:not(.portal-surface--wide) .r-comments-surface * {
-  --paper-card-border: color-mix(in oklab, var(--r-ink) 18%, var(--r-card-bg));
-  --paper-card-border-soft: color-mix(in oklab, var(--r-ink) 15%, var(--r-card-bg));
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .portal-surface:not(.portal-surface--wide) .r-comments-surface,
-  :root:not([data-theme]) .portal-surface:not(.portal-surface--wide) .r-comments-surface * {
-    --paper-card-border: color-mix(in oklab, var(--r-ink) 18%, var(--r-card-bg));
-    --paper-card-border-soft: color-mix(in oklab, var(--r-ink) 15%, var(--r-card-bg));
-  }
-}
-
-/* Unified Header hairline across BOTH core reading pages and wide topic pages */
-.portal-surface .reading-shell .reading-shell__header {
-  padding-bottom: 0.85rem;
-  border-bottom: 1px solid var(--r-divider);
-  margin-bottom: clamp(1.45rem, 3.2vw, 2rem);
 }
 
 .portal-surface.portal-surface--wide .reading-shell .reading-shell__header {
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--r-divider);
   margin-bottom: clamp(1.35rem, 2.8vw, 1.9rem);
 }
 
-/* Homepage: single continuous soft paper sheet (Intro + Writing + Gossips) */
-.portal-surface:not(.portal-surface--wide) .r-home-sheet.r-card {
-  padding: clamp(1.5rem, 3.6vw, 2.25rem) clamp(1.2rem, 3.5vw, 2.25rem) !important;
+/* --------------------------------------------------------------------------
+   2. Core Blog Pages: LynkXu Pure-Paper & Tea-Ink Palette
+   -------------------------------------------------------------------------- */
+html:has(.portal-surface.cd-surface:not(.portal-surface--wide)),
+body.reading-surface:has(.portal-surface.cd-surface:not(.portal-surface--wide)) {
+  --cd-bg: #ffffff;
+  --cd-text: oklch(0.21 0.01 255);
+  --cd-muted: oklch(0.41 0.008 255);
+  --cd-faint: oklch(0.54 0.007 255);
+  --cd-border: oklch(0.91 0.004 255);
+  --cd-accent: oklch(0.38 0.062 152);
+  --cd-hover-title: oklch(0.35 0.065 152);
+  --cd-panel: oklch(0.968 0.003 245);
+  --cd-code-bg: oklch(0.98 0.002 245);
+  --cd-code-border: oklch(0.915 0.004 255);
+  --cd-code-text: oklch(0.28 0.01 255);
+  --cd-code-action-hover: oklch(0.935 0.005 245);
+  --cd-excerpt: oklch(0.43 0.008 255);
+  --cd-badge-bg: oklch(0.975 0.003 245);
+  --cd-heatmap-0: oklch(0.938 0.004 245);
+  --cd-heatmap-1: oklch(0.84 0.036 152);
+  --cd-heatmap-2: oklch(0.64 0.062 152);
+  --cd-heatmap-3: oklch(0.42 0.068 152);
+  --cd-font-meta: var(--r-font-ui);
+  --cd-font-kai: var(--r-font-ui);
+  --cd-pad-x: 48px;
+
+  /* Map existing --r-* tokens to LynkXu tea-ink palette */
+  --r-bg: var(--cd-bg);
+  --r-ink-strong: oklch(0.17 0.01 255);
+  --r-ink: var(--cd-text);
+  --r-ink-soft: var(--cd-muted);
+  --r-ink-faint: var(--cd-faint);
+  --r-link: var(--cd-accent);
+  --link-color: var(--cd-accent);
+  --accent-color: var(--cd-accent);
+  --r-link-underline-color: color-mix(in oklab, var(--cd-accent) 48%, transparent);
+  --r-divider: var(--cd-border);
+  --r-rule: var(--cd-border);
+  --r-rule-soft: var(--cd-border);
+  --r-card-bg: var(--cd-bg);
+  --r-card-border: var(--cd-border);
+  --r-card-shadow: none;
+  --r-card-radius: 8px;
+  --r-code-bg: var(--cd-code-bg);
+  --r-code-ink: var(--cd-code-text);
+  --r-code-border: var(--cd-code-border);
+  --r-selection-bg: oklch(0.92 0.028 152);
+  --r-memo-surface: var(--cd-bg);
+  --r-memo-border: var(--cd-border);
+
+  background: var(--cd-bg) !important;
+  color: var(--cd-text);
 }
 
-.portal-surface:not(.portal-surface--wide) .r-home-body {
+:root[data-theme='dark']:has(.portal-surface.cd-surface:not(.portal-surface--wide)),
+html[data-theme='dark']:has(.portal-surface.cd-surface:not(.portal-surface--wide)),
+:root[data-theme='dark'] body.reading-surface:has(.portal-surface.cd-surface:not(.portal-surface--wide)) {
+  --cd-bg: oklch(0.168 0.009 255);
+  --cd-text: oklch(0.90 0.006 255);
+  --cd-muted: oklch(0.73 0.008 255);
+  --cd-faint: oklch(0.61 0.008 255);
+  --cd-border: oklch(0.27 0.01 255);
+  --cd-accent: oklch(0.73 0.068 152);
+  --cd-hover-title: oklch(0.78 0.068 152);
+  --cd-panel: oklch(0.215 0.011 255);
+  --cd-code-bg: oklch(0.195 0.01 255);
+  --cd-code-border: oklch(0.275 0.01 255);
+  --cd-code-text: oklch(0.88 0.006 255);
+  --cd-code-action-hover: oklch(0.265 0.012 255);
+  --cd-excerpt: oklch(0.72 0.008 255);
+  --cd-badge-bg: oklch(0.205 0.01 255);
+  --cd-heatmap-0: oklch(0.24 0.01 255);
+  --cd-heatmap-1: oklch(0.36 0.042 152);
+  --cd-heatmap-2: oklch(0.52 0.062 152);
+  --cd-heatmap-3: oklch(0.72 0.072 152);
+
+  --r-bg: var(--cd-bg);
+  --r-ink-strong: oklch(0.94 0.005 255);
+  --r-ink: var(--cd-text);
+  --r-ink-soft: var(--cd-muted);
+  --r-ink-faint: var(--cd-faint);
+  --r-link: var(--cd-accent);
+  --link-color: var(--cd-accent);
+  --accent-color: var(--cd-accent);
+  --r-link-underline-color: color-mix(in oklab, var(--cd-accent) 48%, transparent);
+  --r-divider: var(--cd-border);
+  --r-rule: var(--cd-border);
+  --r-rule-soft: var(--cd-border);
+  --r-card-bg: oklch(0.21 0.011 255);
+  --r-card-border: var(--cd-border);
+  --r-card-shadow: none;
+  --r-code-bg: var(--cd-code-bg);
+  --r-code-ink: var(--cd-code-text);
+  --r-code-border: var(--cd-code-border);
+  --r-selection-bg: oklch(0.31 0.042 152);
+  --r-memo-surface: var(--cd-code-bg);
+  --r-memo-border: var(--cd-border);
+
+  background: var(--cd-bg) !important;
+  color: var(--cd-text);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]):has(.portal-surface.cd-surface:not(.portal-surface--wide)),
+  :root:not([data-theme]) body.reading-surface:has(.portal-surface.cd-surface:not(.portal-surface--wide)) {
+    --cd-bg: oklch(0.168 0.009 255);
+    --cd-text: oklch(0.90 0.006 255);
+    --cd-muted: oklch(0.73 0.008 255);
+    --cd-faint: oklch(0.61 0.008 255);
+    --cd-border: oklch(0.27 0.01 255);
+    --cd-accent: oklch(0.73 0.068 152);
+    --cd-hover-title: oklch(0.78 0.068 152);
+    --cd-panel: oklch(0.215 0.011 255);
+    --cd-code-bg: oklch(0.195 0.01 255);
+    --cd-code-border: oklch(0.275 0.01 255);
+    --cd-code-text: oklch(0.88 0.006 255);
+    --cd-code-action-hover: oklch(0.265 0.012 255);
+    --cd-excerpt: oklch(0.72 0.008 255);
+    --cd-badge-bg: oklch(0.205 0.01 255);
+    --cd-heatmap-0: oklch(0.24 0.01 255);
+    --cd-heatmap-1: oklch(0.36 0.042 152);
+    --cd-heatmap-2: oklch(0.52 0.062 152);
+    --cd-heatmap-3: oklch(0.72 0.072 152);
+
+    --r-bg: var(--cd-bg);
+    --r-ink-strong: oklch(0.94 0.005 255);
+    --r-ink: var(--cd-text);
+    --r-ink-soft: var(--cd-muted);
+    --r-ink-faint: var(--cd-faint);
+    --r-link: var(--cd-accent);
+    --link-color: var(--cd-accent);
+    --accent-color: var(--cd-accent);
+    --r-link-underline-color: color-mix(in oklab, var(--cd-accent) 48%, transparent);
+    --r-divider: var(--cd-border);
+    --r-rule: var(--cd-border);
+    --r-rule-soft: var(--cd-border);
+    --r-card-bg: oklch(0.21 0.011 255);
+    --r-card-border: var(--cd-border);
+    --r-card-shadow: none;
+    --r-code-bg: var(--cd-code-bg);
+    --r-code-ink: var(--cd-code-text);
+    --r-code-border: var(--cd-code-border);
+    --r-selection-bg: oklch(0.31 0.042 152);
+    --r-memo-surface: var(--cd-code-bg);
+    --r-memo-border: var(--cd-border);
+
+    background: var(--cd-bg) !important;
+    color: var(--cd-text);
+  }
+}
+
+/* Signature tea-wash text selection */
+.portal-surface.cd-surface ::selection {
+  background: var(--r-selection-bg);
+  color: var(--r-ink-strong, var(--cd-text));
+}
+
+/* Strip portal-surface outer box on core pages so .cd-shell owns the 1100px 3-col grid */
+.portal-surface.cd-surface {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
   padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  min-height: 100vh;
+}
+
+/* Strip legacy card wrappers on core pages (match portal.css :not() specificity) */
+.portal-surface.cd-surface:not(.portal-surface--wide) .r-card,
+.portal-surface.cd-surface:not(.portal-surface--wide) .r-card--reading,
+.portal-surface.cd-surface:not(.portal-surface--wide) .r-home-sheet.r-card,
+.portal-surface.cd-surface:not(.portal-surface--wide) .r-article.r-article--has-cover {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. Shared Editorial Page Header & Typography Utilities
+   -------------------------------------------------------------------------- */
+.cd-page-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 24px;
+}
+
+.cd-page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  min-width: 0;
+}
+
+.cd-page-title {
+  display: block !important;
+  margin: 0 !important;
+  font-family: var(--r-font-body) !important;
+  font-size: 26px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  letter-spacing: -0.015em !important;
+  color: var(--cd-text) !important;
+}
+
+.cd-page-subtitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-family: var(--cd-font-kai);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--cd-faint);
+}
+
+.cd-page-subtitle__sep {
+  opacity: 0.55;
+  user-select: none;
+}
+
+.cd-page-subtitle a,
+.cd-page-subtitle button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  color: var(--cd-muted) !important;
+  text-decoration: none !important;
+  cursor: pointer;
+  transition: color 180ms ease;
+}
+
+.cd-page-subtitle a:hover,
+.cd-page-subtitle button:hover,
+.cd-page-subtitle .is-accent {
+  color: var(--cd-accent) !important;
+}
+
+.cd-section-title {
+  display: block !important;
+  position: relative;
+  margin: 0 0 18px !important;
+  font-family: var(--r-font-body) !important;
+  font-size: 20px !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+  color: var(--cd-text) !important;
+}
+
+.cd-section-title::after {
+  content: "";
+  display: block;
+  width: 32px;
+  height: 1.5px;
+  margin-top: 7px;
+  background: var(--cd-border);
+}
+
+/* --------------------------------------------------------------------------
+   4. Prose & Markdown Enhancements (Chen-Di Editorial Style)
+   Unlayered high-specificity overrides beat markdown-theme.css @layer base !important rules.
+   -------------------------------------------------------------------------- */
+body.reading-surface .portal-surface.cd-surface :focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--cd-accent) 55%, transparent);
+  outline-offset: 2px;
+}
+
+body.reading-surface .portal-surface.cd-surface .r-prose.md-theme {
+  width: 100%;
+  min-width: 0;
+  max-width: 100% !important;
+  margin-inline: 0 !important;
+  font-size: 16px !important;
+  line-height: 1.85 !important;
+  color: var(--cd-text) !important;
+}
+
+body.reading-surface[data-reading="immersive"] .portal-surface.cd-surface .r-prose.md-theme {
+  font-size: 17px !important;
+  line-height: 1.9 !important;
+}
+
+body.reading-surface .portal-surface.cd-surface .r-prose.md-theme a:not(:where(.link-card *, .location-note *)):not(.no-link):not(.footnote-ref):not([data-footnote-ref]):not([data-footnote-backref]) {
+  color: var(--cd-text) !important;
+  text-decoration: none !important;
+  border-bottom: 1px dashed var(--cd-muted) !important;
+  padding-bottom: 1px;
+  background: transparent !important;
+  transition: border-bottom-style 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+body.reading-surface .portal-surface.cd-surface .r-prose.md-theme a:not(:where(.link-card *, .location-note *)):not(.no-link):not(.footnote-ref):not([data-footnote-ref]):not([data-footnote-backref]):hover {
+  color: var(--cd-accent) !important;
+  border-bottom-style: solid !important;
+  border-bottom-color: var(--cd-accent) !important;
+  background: transparent !important;
+}
+
+body.reading-surface .portal-surface.cd-surface .r-prose.md-theme h2 {
+  font-size: 19px !important;
+  font-weight: 600 !important;
+  margin: 38px 0 12px !important;
+  color: var(--cd-text) !important;
+}
+
+body.reading-surface .portal-surface.cd-surface .r-prose.md-theme h3:not(:where(.link-card *)) {
+  font-size: 16.5px !important;
+  font-weight: 600 !important;
+  margin: 26px 0 10px !important;
+  color: var(--cd-text) !important;
+}
+
+body.reading-surface .portal-surface.cd-surface .r-prose.md-theme blockquote {
+  margin: 20px 0 !important;
+  padding: 12px 18px !important;
+  border-left: 2.5px solid color-mix(in oklab, var(--cd-accent) 45%, var(--cd-border)) !important;
+  border-radius: 0 6px 6px 0;
+  background: var(--cd-code-bg) !important;
+  font-family: var(--r-font-body);
+  font-size: 0.95em;
+  color: var(--cd-muted) !important;
+}
+
+body.reading-surface .portal-surface.cd-surface .r-prose.md-theme :not(pre) > code {
+  padding: 2px 6px !important;
+  border-radius: 4px !important;
+  border: 1px solid var(--cd-code-border) !important;
+  background: var(--cd-code-bg) !important;
+  color: var(--cd-code-text) !important;
+  font-size: 0.86em !important;
+}
+
+body.reading-surface .portal-surface.cd-surface .r-prose.md-theme .code-wrapper {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--cd-code-border) !important;
+  border-radius: 8px !important;
+  overflow: hidden;
+  background: var(--cd-code-bg) !important;
+}
+
+body.reading-surface .portal-surface.cd-surface .r-prose.md-theme .code-header {
+  min-height: 36px;
+  background: var(--cd-panel) !important;
+  border-bottom: 1px solid var(--cd-code-border) !important;
+}
+
+/* Unlabeled code blocks: avoid an awkward empty header bar by floating the copy button cleanly */
+body.reading-surface .portal-surface.cd-surface .r-prose.md-theme .code-header:has(.code-lang:empty),
+body.reading-surface .portal-surface.cd-surface .r-prose.md-theme .code-header:not(:has(.code-lang)) {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  left: auto;
+  z-index: 2;
+  min-height: 0;
+  padding: 0;
+  background: transparent !important;
+  border-bottom: 0 !important;
+}
+
+body.reading-surface .portal-surface.cd-surface .r-prose.md-theme .code-wrapper pre {
+  background: var(--cd-code-bg) !important;
+}
+
+body.reading-surface .portal-surface.cd-surface .r-prose.md-theme table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  border: 1px solid var(--cd-border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--cd-code-bg);
+}
+
+body.reading-surface .portal-surface.cd-surface .r-prose.md-theme thead th {
+  background: var(--cd-panel);
+  color: var(--cd-text);
+  font-weight: 600;
+}
+
+body.reading-surface .portal-surface.cd-surface .r-prose.md-theme tbody tr:nth-child(2n) {
+  background: color-mix(in oklab, var(--cd-panel) 45%, var(--cd-code-bg));
+}
+
+body.reading-surface .portal-surface.cd-surface .r-prose.md-theme img:not(.link-card img) {
+  border-radius: 6px;
+}
+
+/* Override NavButton desktop marginalia to stay cleanly tucked as a floating button in 3-col layout */
+.cd-surface .r-article .reading-dock-rail {
+  position: static;
+  width: auto;
+  height: auto;
+  pointer-events: auto;
+}
+
+.cd-surface .r-article .reading-dock {
+  position: fixed !important;
+  left: auto !important;
+  right: 24px !important;
+  bottom: 78px !important;
+  top: auto !important;
+  align-items: flex-end !important;
+  z-index: 39;
+}
+
+.cd-surface .r-article .reading-dock__toc-btn {
+  display: inline-flex !important;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--cd-border);
+  background: var(--cd-panel);
+  color: var(--cd-muted);
+  box-shadow: none;
+}
+
+.cd-surface .r-article .reading-dock__toc-btn:hover {
+  color: var(--cd-text);
+}
+
+.portal-surface.cd-surface .r-article .reading-dock__popover {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: min(260px, calc(100vw - 36px));
+  padding: 12px 14px;
+  border: 1px solid var(--cd-border);
+  border-radius: 12px;
+  background: var(--cd-bg) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+}
+
+.cd-surface .r-article .reading-dock__popover[hidden] {
+  display: none !important;
+}
+
+/* Comments surface harmonization */
+.cd-surface .r-comments-card {
+  padding: 0 !important;
+}
+
+.cd-surface .r-page-head {
+  padding: 0;
+  margin-top: 0;
+  margin-bottom: 24px;
+}
+
+@media (max-width: 900px) {
+  .cd-surface {
+    --cd-pad-x: 20px;
+  }
+
+  .cd-surface .r-article .reading-dock {
+    right: 16px !important;
+    bottom: 68px !important;
+  }
+
+  .cd-surface .r-article .reading-dock__toc-btn {
+    width: 40px;
+    height: 40px;
+  }
 }
 
 @media (max-width: 640px) {
-  .portal-surface:not(.portal-surface--wide) .r-home-sheet.r-card {
-    padding: 1.2rem 1.05rem !important;
-  }
-}
-
-/* Article cover inside soft sheet: full-bleed top cover matching Homepage */
-.portal-surface:not(.portal-surface--wide) .r-article.r-article--has-cover {
-  padding: 0 !important;
-}
-
-.portal-surface:not(.portal-surface--wide) .r-article--has-cover .r-article__sheet {
-  padding: clamp(1.45rem, 3.6vw, 2.2rem) var(--r-article-pad-x) var(--r-article-pad-bottom) !important;
-}
-
-.portal-surface:not(.portal-surface--wide) .r-article__cover-frame {
-  border-radius: calc(var(--r-card-radius, 2px) - 1px) calc(var(--r-card-radius, 2px) - 1px) 0 0;
-  border-bottom: 1px solid var(--r-divider);
-}
-
-.portal-surface:not(.portal-surface--wide) .r-article__cover-caption {
-  padding: 0.48rem var(--r-article-pad-x) 0;
-  border-bottom: 0;
-  background: transparent;
-}
-
-/* Desktop TOC: frameless marginalia channel */
-@media (min-width: 1060px) {
-  .portal-surface:not(.portal-surface--wide) .r-article {
-    --dock-gap: 2.25rem;
+  .cd-surface {
+    --cd-pad-x: 18px;
   }
 
-  .portal-surface:not(.portal-surface--wide) .reading-dock-rail {
-    justify-content: flex-start;
+  .cd-page-title {
+    font-size: 24px !important;
   }
 
-  .portal-surface:not(.portal-surface--wide) .reading-dock {
-    top: 2.5rem;
-    bottom: auto;
-  }
-
-  .portal-surface:not(.portal-surface--wide) .reading-dock__popover {
-    padding: 0 0 0 0.85rem;
-    border: 0;
-    border-left: 1px solid var(--r-divider);
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none !important;
-  }
-
-  .portal-surface:not(.portal-surface--wide) .reading-dock__popover-head {
-    padding: 0 0 0.45rem;
-    margin-bottom: 0.25rem;
-    border-bottom: 0;
-  }
-
-  .portal-surface:not(.portal-surface--wide) .reading-dock__toc-body {
-    padding: 0;
-  }
-
-  .portal-surface:not(.portal-surface--wide) .reading-dock__toc-body .toc-link {
-    padding: 0.22rem 0.25rem 0.22rem 0;
-    border-left: 0;
-    border-radius: 0;
-    background: transparent !important;
-  }
-
-  .portal-surface:not(.portal-surface--wide) .reading-dock__toc-body .toc-link.active {
-    color: var(--r-ink-strong, var(--r-ink));
-    font-weight: 600;
+  .cd-page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
   }
 }

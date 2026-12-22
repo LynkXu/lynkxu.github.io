@@ -3,59 +3,651 @@ import ReadingShell from '../../layouts/ReadingShell.astro';
 import { SITE_DESCRIPTION } from '../../consts';
 import { getBlogPostHref, getPublishedBlogPosts } from '../../lib/blog';
 import { INCLUDE_DRAFTS } from '../../utils/drafts';
-import { formatSiteMonthDay, getSiteYear } from '../../utils/date';
+import { getSiteDateParts, getSiteYear } from '../../utils/date';
 
 const posts = await getPublishedBlogPosts();
 
 const postsByYear: Record<number, typeof posts> = {};
+const tagCountMap = new Map<string, number>();
+
 posts.forEach((post) => {
 	const year = getSiteYear(post.data.pubDate);
 	if (!postsByYear[year]) {
 		postsByYear[year] = [];
 	}
 	postsByYear[year].push(post);
+
+	(post.data.tags || []).forEach((tag) => {
+		tagCountMap.set(tag, (tagCountMap.get(tag) || 0) + 1);
+	});
 });
 
 const years = Object.keys(postsByYear)
 	.map(Number)
 	.sort((a, b) => b - a);
 
-function getArchiveDate(date: Date) {
-	return formatSiteMonthDay(date);
-}
+const allTags = Array.from(tagCountMap.entries())
+	.map(([name, count]) => ({
+		name,
+		count,
+		href: `/tags/${name}/`,
+	}))
+	.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 
-function getPostHref(post: (typeof posts)[number]) {
-	return getBlogPostHref(post);
+function getDateStrings(date: Date) {
+	const { year, month, day } = getSiteDateParts(date);
+	return {
+		md: `${month}/${day}`,
+		full: `${year}-${month}-${day}`,
+	};
 }
 ---
 
 <ReadingShell title="归档" description={SITE_DESCRIPTION}>
-	<header class="r-page-head">
-		<h1 class="r-page-title r-page-head__title">全部文章</h1>
+	<header class="cd-page-header cd-archive-header">
+		<div class="cd-page-heading">
+			<h1 class="cd-page-title">归档</h1>
+			<div class="cd-page-subtitle">
+				<span>共 {posts.length} 篇内容</span>
+				<span class="cd-page-subtitle__sep" aria-hidden="true">·</span>
+				<a href="/index.xml">RSS</a>
+				{allTags.length > 0 && (
+					<>
+						<span class="cd-page-subtitle__sep" aria-hidden="true">·</span>
+						<button type="button" id="cd-open-tags" class="is-accent" aria-haspopup="dialog" aria-controls="cd-tags-dialog">
+							#标签
+						</button>
+					</>
+				)}
+			</div>
+		</div>
+
+		<div class="cd-archive-search" id="cd-archive-search">
+			<div class="cd-archive-search__panel">
+				<input
+					type="search"
+					id="cd-archive-search-input"
+					class="cd-archive-search__input"
+					placeholder="筛选标题或标签…"
+					autocomplete="off"
+					aria-label="筛选归档文章"
+				/>
+			</div>
+			<button
+				type="button"
+				id="cd-archive-search-toggle"
+				class="cd-archive-search__btn"
+				aria-label="筛选文章"
+				aria-expanded="false"
+				title="筛选文章"
+			>
+				<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<circle cx="11" cy="11" r="7.5"></circle>
+					<path d="m20 20-3.8-3.8"></path>
+				</svg>
+			</button>
+		</div>
 	</header>
 
-	<div class="r-card">
+	<p id="cd-archive-feedback" class="cd-archive-feedback" hidden></p>
+
+	<div class="cd-archive-list" id="cd-archive-list">
 		{years.map((year) => (
-			<section class="r-year-block" aria-labelledby={`archive-year-${year}`}>
-				<h2 id={`archive-year-${year}`} class="r-year-block__label">
+			<section class="cd-archive-year-block" data-year={year} aria-labelledby={`archive-year-${year}`}>
+				<h2 id={`archive-year-${year}`} class="cd-archive-year">
 					{year}
 				</h2>
-				<ol class="r-post-list">
-					{postsByYear[year].map((post) => (
-						<li class="r-post-list__item">
-							<div class="r-post-list__main">
-								<a href={getPostHref(post)} class="r-post-list__title">{post.data.title}</a>
-								{INCLUDE_DRAFTS && post.data.draft && (
-									<span class="r-draft">草稿</span>
+				<ol class="cd-archive-rows">
+					{postsByYear[year].map((post) => {
+						const { md, full } = getDateStrings(post.data.pubDate);
+						const primaryTag = post.data.tags?.[0] || post.data.categories?.[0] || '';
+						const searchText = [
+							post.data.title,
+							...(post.data.tags || []),
+							...(post.data.categories || []),
+							full,
+						]
+							.join(' ')
+							.toLowerCase();
+
+						return (
+							<li class="cd-archive-row" data-search={searchText}>
+								<time class="cd-archive-date-md" datetime={post.data.pubDate.toISOString()}>
+									{md}
+								</time>
+								<div class="cd-archive-main">
+									<a href={getBlogPostHref(post)} class="cd-archive-title">
+										{post.data.title}
+									</a>
+									{INCLUDE_DRAFTS && post.data.draft && (
+										<span class="r-draft">草稿</span>
+									)}
+									<div class="cd-archive-mobile-meta">
+										<time datetime={post.data.pubDate.toISOString()}>{full}</time>
+										{primaryTag && (
+											<>
+												<span>·</span>
+												<a href={`/tags/${primaryTag}/`} class="cd-archive-tag">#{primaryTag}</a>
+											</>
+										)}
+									</div>
+								</div>
+								{primaryTag ? (
+									<a href={`/tags/${primaryTag}/`} class="cd-archive-tag cd-archive-tag--desktop">
+										#{primaryTag}
+									</a>
+								) : (
+									<span class="cd-archive-tag cd-archive-tag--desktop" aria-hidden="true"></span>
 								)}
-							</div>
-							<span class="r-post-list__date">
-								<time datetime={post.data.pubDate.toISOString()}>{getArchiveDate(post.data.pubDate)}</time>
-							</span>
-						</li>
-					))}
+							</li>
+						);
+					})}
 				</ol>
 			</section>
 		))}
 	</div>
+
+	{allTags.length > 0 && (
+		<dialog id="cd-tags-dialog" class="cd-tags-dialog" aria-labelledby="cd-tags-dialog-title">
+			<div class="cd-tags-dialog__handle" aria-hidden="true"></div>
+			<header class="cd-tags-dialog__head">
+				<div class="cd-tags-dialog__title-wrap">
+					<h2 id="cd-tags-dialog-title" class="cd-tags-dialog__title">全部标签</h2>
+					<span class="cd-tags-dialog__count">共 {allTags.length} 个</span>
+				</div>
+				<button type="button" id="cd-close-tags" class="cd-tags-dialog__close" aria-label="关闭标签弹窗">
+					<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<line x1="18" y1="6" x2="6" y2="18"></line>
+						<line x1="6" y1="6" x2="18" y2="18"></line>
+					</svg>
+				</button>
+			</header>
+			<div class="cd-tags-dialog__body">
+				<ul class="cd-tags-grid">
+					{allTags.map((tag) => (
+						<li>
+							<a href={tag.href} class="cd-tag-pill">
+								<span class="cd-tag-pill__name">#{tag.name}</span>
+								<span class="cd-tag-pill__count">{tag.count}</span>
+							</a>
+						</li>
+					))}
+				</ul>
+			</div>
+		</dialog>
+	)}
+
+	<script>
+		function initArchiveControls() {
+			const dialog = document.getElementById('cd-tags-dialog') as HTMLDialogElement | null;
+			const openBtn = document.getElementById('cd-open-tags');
+			const closeBtn = document.getElementById('cd-close-tags');
+
+			if (dialog && openBtn && openBtn.dataset.bound !== 'true') {
+				openBtn.dataset.bound = 'true';
+				openBtn.addEventListener('click', () => {
+					dialog.showModal();
+				});
+				closeBtn?.addEventListener('click', () => {
+					dialog.close();
+				});
+				dialog.addEventListener('click', (event) => {
+					if (event.target === dialog) {
+						dialog.close();
+					}
+				});
+			}
+
+			const searchWrap = document.getElementById('cd-archive-search');
+			const searchToggle = document.getElementById('cd-archive-search-toggle');
+			const searchInput = document.getElementById('cd-archive-search-input') as HTMLInputElement | null;
+			const feedback = document.getElementById('cd-archive-feedback');
+			const yearBlocks = Array.from(document.querySelectorAll<HTMLElement>('.cd-archive-year-block'));
+
+			if (searchWrap && searchToggle && searchInput && searchToggle.dataset.bound !== 'true') {
+				searchToggle.dataset.bound = 'true';
+
+				const applyFilter = (raw: string) => {
+					const query = raw.trim().toLowerCase();
+					let matched = 0;
+
+					yearBlocks.forEach((block) => {
+						const rows = Array.from(block.querySelectorAll<HTMLElement>('.cd-archive-row'));
+						let blockMatched = 0;
+						rows.forEach((row) => {
+							const text = row.dataset.search || '';
+							const hit = !query || text.includes(query);
+							row.hidden = !hit;
+							if (hit) {
+								matched += 1;
+								blockMatched += 1;
+							}
+						});
+						block.hidden = blockMatched === 0;
+					});
+
+					if (feedback) {
+						if (!query) {
+							feedback.hidden = true;
+							feedback.textContent = '';
+						} else {
+							feedback.hidden = false;
+							feedback.textContent = matched > 0 ? `找到 ${matched} 篇匹配内容` : '没有找到匹配的文章';
+						}
+					}
+				};
+
+				searchToggle.addEventListener('click', () => {
+					const nextOpen = !searchWrap.classList.contains('is-open');
+					searchWrap.classList.toggle('is-open', nextOpen);
+					searchToggle.setAttribute('aria-expanded', String(nextOpen));
+					if (nextOpen) {
+						window.setTimeout(() => searchInput.focus(), 40);
+					} else if (searchInput.value) {
+						searchInput.value = '';
+						applyFilter('');
+					}
+				});
+
+				searchInput.addEventListener('input', () => {
+					applyFilter(searchInput.value);
+				});
+
+				searchInput.addEventListener('keydown', (event) => {
+					if (event.key === 'Escape') {
+						event.preventDefault();
+						searchInput.value = '';
+						applyFilter('');
+						searchWrap.classList.remove('is-open');
+						searchToggle.setAttribute('aria-expanded', 'false');
+						searchInput.blur();
+					}
+				});
+			}
+		}
+
+		if (document.readyState === 'loading') {
+			document.addEventListener('DOMContentLoaded', initArchiveControls, { once: true });
+		} else {
+			initArchiveControls();
+		}
+	</script>
 </ReadingShell>
+
+<style>
+	.cd-archive-header {
+		align-items: center;
+	}
+
+	.cd-archive-search {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		flex-shrink: 0;
+	}
+
+	.cd-archive-search__panel {
+		width: 0;
+		min-width: 0;
+		max-width: 0;
+		overflow: hidden;
+		opacity: 0;
+		visibility: hidden;
+		transition: width 220ms ease, max-width 220ms ease, opacity 180ms ease;
+	}
+
+	.cd-archive-search.is-open .cd-archive-search__panel {
+		width: min(196px, 42vw);
+		max-width: min(196px, 42vw);
+		opacity: 1;
+		visibility: visible;
+	}
+
+	.cd-archive-search__input {
+		width: 100%;
+		padding: 4px 2px;
+		border: 0;
+		border-bottom: 1px solid var(--cd-border);
+		border-radius: 0;
+		background: transparent;
+		font-family: var(--cd-font-kai);
+		font-size: 14px;
+		color: var(--cd-text);
+		outline: none;
+	}
+
+	.cd-archive-search__input:focus {
+		border-bottom-color: var(--cd-accent);
+	}
+
+	.cd-archive-search__input::-webkit-search-cancel-button {
+		-webkit-appearance: none;
+		appearance: none;
+	}
+
+	.cd-archive-search__btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 32px;
+		height: 32px;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: transparent;
+		color: var(--cd-muted);
+		cursor: pointer;
+		transition: background-color 180ms ease, color 180ms ease;
+	}
+
+	.cd-archive-search__btn:hover {
+		background: var(--cd-panel);
+		color: var(--cd-text);
+	}
+
+	.cd-archive-feedback {
+		margin: -10px 0 18px;
+		font-family: var(--cd-font-kai);
+		font-size: 13px;
+		color: var(--cd-faint);
+	}
+
+	.cd-archive-year-block {
+		margin-bottom: 28px;
+	}
+
+	.cd-archive-year-block:last-child {
+		margin-bottom: 0;
+	}
+
+	.cd-archive-year {
+		margin: 0 0 10px !important;
+		font-family: var(--r-font-body) !important;
+		font-size: 20px !important;
+		font-weight: 600 !important;
+		line-height: 1.35 !important;
+		color: var(--cd-text) !important;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.cd-archive-rows {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+
+	.cd-archive-row {
+		display: grid;
+		grid-template-columns: 56px minmax(0, 1fr) auto;
+		align-items: baseline;
+		gap: 14px;
+		padding: 7px 0;
+		margin: 0;
+		border-radius: 0;
+		background: transparent;
+	}
+
+	.cd-archive-row[hidden] {
+		display: none;
+	}
+
+	.cd-archive-date-md {
+		font-family: var(--cd-font-kai);
+		font-size: 13.5px;
+		color: var(--cd-faint);
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+		transition: color 160ms ease;
+	}
+
+	.cd-archive-row:hover .cd-archive-date-md {
+		color: var(--cd-muted);
+	}
+
+	.cd-archive-main {
+		min-width: 0;
+	}
+
+	.cd-archive-title {
+		font-family: var(--r-font-body);
+		font-size: 15.5px;
+		font-weight: 400;
+		line-height: 1.55;
+		color: var(--cd-text) !important;
+		border: 0 !important;
+		text-decoration: underline !important;
+		text-decoration-color: transparent !important;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.24em;
+		transition: color 160ms ease, text-decoration-color 160ms ease;
+	}
+
+	.cd-archive-row:hover .cd-archive-title,
+	.cd-archive-title:focus-visible {
+		color: var(--cd-accent) !important;
+		text-decoration-color: color-mix(in oklab, var(--cd-accent) 45%, transparent) !important;
+	}
+
+	.cd-archive-tag {
+		font-family: var(--cd-font-kai);
+		font-size: 13px;
+		color: var(--cd-faint) !important;
+		text-decoration: none !important;
+		border: 0 !important;
+		white-space: nowrap;
+		transition: color 160ms ease;
+	}
+
+	.cd-archive-tag:hover {
+		color: var(--cd-accent) !important;
+	}
+
+	.cd-archive-mobile-meta {
+		display: none;
+	}
+
+	/* Native Tag Picker Dialog */
+	.cd-tags-dialog {
+		width: min(760px, calc(100vw - 32px));
+		max-height: min(78vh, 640px);
+		margin: auto;
+		padding: 0;
+		border: 1px solid var(--cd-border);
+		border-radius: 18px;
+		background: var(--cd-bg);
+		color: var(--cd-text);
+		box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
+		overflow: hidden;
+	}
+
+	.cd-tags-dialog::backdrop {
+		background: rgba(0, 0, 0, 0.38);
+		backdrop-filter: blur(6px);
+		-webkit-backdrop-filter: blur(6px);
+	}
+
+	.cd-tags-dialog[open] {
+		display: flex;
+		flex-direction: column;
+		animation: cd-dialog-fade 180ms ease-out;
+	}
+
+	@keyframes cd-dialog-fade {
+		from {
+			opacity: 0;
+			transform: translateY(10px) scale(0.992);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0) scale(1);
+		}
+	}
+
+	.cd-tags-dialog__handle {
+		display: none;
+	}
+
+	.cd-tags-dialog__head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 16px 20px;
+		border-bottom: 1px solid var(--cd-border);
+	}
+
+	.cd-tags-dialog__title-wrap {
+		display: flex;
+		align-items: baseline;
+		gap: 10px;
+	}
+
+	.cd-tags-dialog__title {
+		margin: 0 !important;
+		font-family: var(--r-font-body) !important;
+		font-size: 18px !important;
+		font-weight: 600 !important;
+		color: var(--cd-text) !important;
+	}
+
+	.cd-tags-dialog__count {
+		font-family: var(--cd-font-kai);
+		font-size: 13px;
+		color: var(--cd-faint);
+	}
+
+	.cd-tags-dialog__close {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 32px;
+		height: 32px;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: transparent;
+		color: var(--cd-muted);
+		cursor: pointer;
+	}
+
+	.cd-tags-dialog__close:hover {
+		background: var(--cd-panel);
+		color: var(--cd-text);
+	}
+
+	.cd-tags-dialog__body {
+		padding: 18px 20px 22px;
+		overflow-y: auto;
+	}
+
+	.cd-tags-grid {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+	}
+
+	.cd-tag-pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 5px 12px;
+		border: 1px solid var(--cd-border);
+		border-radius: 999px;
+		background: var(--cd-code-bg);
+		font-family: var(--cd-font-kai);
+		font-size: 13.5px;
+		color: var(--cd-text) !important;
+		text-decoration: none !important;
+		transition: transform 160ms ease, border-color 160ms ease, color 160ms ease, background-color 160ms ease;
+	}
+
+	.cd-tag-pill:hover {
+		transform: translateY(-1px);
+		border-color: var(--cd-accent);
+		color: var(--cd-accent) !important;
+		background: var(--cd-panel);
+	}
+
+	.cd-tag-pill__count {
+		font-size: 11.5px;
+		color: var(--cd-faint);
+		font-variant-numeric: tabular-nums;
+	}
+
+	@media (max-width: 640px) {
+		.cd-archive-header {
+			flex-direction: row;
+			align-items: flex-start;
+		}
+
+		.cd-archive-search__input {
+			font-size: 16px;
+		}
+
+		.cd-archive-row {
+			grid-template-columns: 1fr;
+			gap: 2px;
+			padding: 8px 0;
+			margin: 0;
+		}
+
+		.cd-archive-date-md,
+		.cd-archive-tag--desktop {
+			display: none;
+		}
+
+		.cd-archive-mobile-meta {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			gap: 6px;
+			margin-top: 2px;
+			font-family: var(--cd-font-kai);
+			font-size: 12px;
+			color: var(--cd-faint);
+			font-variant-numeric: tabular-nums;
+		}
+
+		/* Bottom sheet on mobile */
+		.cd-tags-dialog {
+			inset: auto 0 0 0;
+			width: 100vw;
+			max-width: 100vw;
+			max-height: 80vh;
+			margin: 0;
+			box-sizing: border-box;
+			border-left: 0;
+			border-right: 0;
+			border-bottom: 0;
+			border-radius: 18px 18px 0 0;
+		}
+
+		.cd-tags-dialog__handle {
+			display: block;
+			width: 36px;
+			height: 4px;
+			margin: 10px auto 2px;
+			border-radius: 999px;
+			background: var(--cd-border);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.cd-archive-search__panel,
+		.cd-archive-row,
+		.cd-archive-title,
+		.cd-tag-pill {
+			transition: none;
+		}
+
+		.cd-tags-dialog[open] {
+			animation: none;
+		}
+	}
+</style>
