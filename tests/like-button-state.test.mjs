@@ -37,36 +37,40 @@ async function setup({ count = 0, liked = false, succeeds = true, post = true } 
 	return { classes, attrs, countSpan, label, events, storage };
 }
 
-test('zero-count article supports liking and cancelling with matching labels and counts', async () => {
+test('zero-count article supports liking and cancelling with matching aria state and counts', async () => {
 	const ui = await setup();
 	assert.equal(ui.classes.has('pending'), false);
 	assert.equal(ui.classes.has('is-empty'), true);
 	assert.equal(ui.label.textContent, '点赞');
+	assert.equal(ui.attrs.get('aria-label'), '点赞');
 	await ui.events.click();
-	assert.equal(ui.label.textContent, '已点赞');
+	assert.equal(ui.label.textContent, '点赞');
+	assert.equal(ui.attrs.get('aria-label'), '取消点赞');
 	assert.equal(ui.attrs.get('aria-pressed'), 'true');
 	assert.equal(ui.countSpan.textContent, 1);
 	assert.equal(ui.classes.has('is-empty'), false);
 	await ui.events.click();
 	assert.equal(ui.label.textContent, '点赞');
+	assert.equal(ui.attrs.get('aria-label'), '点赞');
 	assert.equal(ui.attrs.get('aria-pressed'), 'false');
 	assert.equal(ui.countSpan.textContent, 0);
 	assert.equal(ui.classes.has('is-empty'), true);
 });
 
-test('saved likes restore the pressed state and article label', async () => {
+test('saved likes restore the pressed state and aria label', async () => {
 	const ui = await setup({ count: 12, liked: true });
-	assert.equal(ui.label.textContent, '已点赞');
+	assert.equal(ui.label.textContent, '点赞');
 	assert.equal(ui.attrs.get('aria-label'), '取消点赞');
 	assert.equal(ui.attrs.get('aria-pressed'), 'true');
 	assert.equal(ui.countSpan.textContent, 12);
+	assert.equal(ui.classes.has('is-empty'), false);
 });
 
 test('failed requests restore both article states and allow retrying', async () => {
 	for (const liked of [false, true]) {
 		const ui = await setup({ count: 12, liked, succeeds: false });
 		await ui.events.click();
-		assert.equal(ui.label.textContent, liked ? '已点赞' : '点赞');
+		assert.equal(ui.attrs.get('aria-label'), liked ? '取消点赞' : '点赞');
 		assert.equal(ui.attrs.get('aria-pressed'), String(liked));
 		assert.equal(ui.countSpan.textContent, 12);
 		assert.equal(ui.attrs.has('disabled'), false);

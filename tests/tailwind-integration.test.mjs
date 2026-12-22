@@ -77,23 +77,22 @@ test('archive year labels stay in the meta text scale', () => {
 test('reading shell stays free of the retired reading.scss entry', () => {
   const shell = read('src/layouts/ReadingShell.astro');
 
-  for (const token of ['shellClass', 'headerClass', 'brandClass', 'navClass', 'footerClass']) {
-    assert.match(shell, new RegExp(`const ${token} =`));
+  for (const selector of ['cd-shell', 'cd-sidebar', 'cd-footer', 'reading-shell__header']) {
+    assert.match(shell, new RegExp(`class="[^"]*${selector}`));
   }
   assert.doesNotMatch(shell, /reading\.scss/);
   assert.equal(exists('src/styles/reading.scss'), false);
 });
 
-test('tag page chrome uses Tailwind utilities without duplicate CSS', () => {
+test('tag pages keep scoped editorial classes without legacy tailwind.css duplicates', () => {
   const tagsIndex = read('src/pages/tags/index.astro');
   const tagPage = read('src/pages/tags/[tag].astro');
   const tailwind = read('src/styles/tailwind.css');
 
-  for (const token of ['tagCloudClass', 'tagLinkClass', 'tagCountClass']) {
-    assert.match(tagsIndex, new RegExp(`const ${token} =`));
+  for (const token of ['cd-tags-cloud', 'cd-tag-pill', 'cd-tag-pill__count']) {
+    assert.match(tagsIndex, new RegExp(`\\b${token}\\b`));
   }
-  assert.match(tagPage, /const tagMetaLinkClass =/);
-  assert.doesNotMatch(tagPage, /<style>/);
+  assert.match(tagPage, /\bcd-tag-rows\b/);
   for (const selector of ['r-tag-cloud', 'r-tag-cloud__count']) {
     assert.doesNotMatch(tailwind, new RegExp(`\\.${selector}(?![\\w-])`));
   }
@@ -103,8 +102,8 @@ test('sponsor and changelog components stay present and structured', () => {
   const sponsor = read('src/components/SponsorAbout.astro');
   const changelog = read('src/components/Changelog.astro');
 
-  for (const token of ['sponsorRootClass', 'foldClass', 'summaryClass', 'cryptoItemClass', 'copyButtonClass']) {
-    assert.match(sponsor, new RegExp(`const ${token} =`));
+  for (const token of ['data-sponsor-root', 'sponsor-qr-row', 'sponsor-evm__code', 'addr-copy', 'data-clipboard-text']) {
+    assert.match(sponsor, new RegExp(`\\b${token}\\b`));
   }
   for (const token of ['changelogClass', 'summaryClass', 'labelClass', 'listClass']) {
     assert.match(changelog, new RegExp(`const ${token} =`));

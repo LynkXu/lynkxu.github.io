@@ -11,18 +11,19 @@ test('reading shell exposes the current primary navigation', () => {
 	for (const [href, label] of [
 		['/blog', '归档'],
 		['/shuoshuo', '碎语'],
-		['/message', '留言'],
 		['/about', '关于'],
 	]) {
 		assert.match(source, new RegExp(`\{ href: '${href}', label: '${label}' \}`));
 	}
 
 	assert.match(source, /SHOW_WORKS_NAV \? \[\{ href: '\/works', label: '项目' \}\] : \[\]/);
-	assert.match(source, /<nav class=\{navClass\} aria-label="主导航">/);
+	assert.match(source, /<nav class="cd-nav" aria-label="主导航">/);
+	assert.match(source, /<nav class="reading-shell__nav" aria-label="主导航">/);
 });
 
 test('brand links home and navigation marks nested routes active', () => {
-	assert.match(source, /<a href="\/" class=\{brandClass\} aria-label=\{`\$\{SITE_TITLE\} 首页`\}>/);
+	assert.match(source, /<a href="\/" class="cd-sidebar__title" aria-label=\{`\$\{SITE_TITLE\} 首页`\}>/);
+	assert.match(source, /<a href="\/" class="reading-shell__brand" aria-label=\{`\$\{SITE_TITLE\} 首页`\}>/);
 	assert.match(source, /function normalizePath\(path: string\)/);
 	assert.match(source, /return current === target \|\| current\.startsWith\(`\$\{target\}\/`\);/);
 	assert.match(source, /active: isActive\(item\.href\)/);
@@ -30,7 +31,7 @@ test('brand links home and navigation marks nested routes active', () => {
 
 test('header remains responsive and keeps accessible utility controls', () => {
 	assert.match(source, /@media \(max-width: 640px\)/);
-	assert.match(source, /id="now-modal-fab"[\s\S]*aria-label="查看最近动态"/);
+	assert.match(source, /id="reader-toggle"[\s\S]*aria-label=\{immersiveEnabled \? '切换沉浸阅读模式' : '仅文章页支持沉浸阅读'\}/);
 	assert.match(source, /id="search-fab"[\s\S]*aria-label="搜索文章"/);
 	assert.match(source, /id="theme-toggle-fab"[\s\S]*aria-label="切换深色模式"/);
 });

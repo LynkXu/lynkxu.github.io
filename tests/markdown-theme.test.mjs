@@ -42,7 +42,7 @@ test('markdown theme keeps italic synthesis, clear heading scale, full-width tab
 	assert.match(style, /code:not\(\.md-theme code\)/);
 
 	assert.match(theme, /--md-inline-code-bg:/);
-	assert.match(theme, /h4\s*\{\s*font-size:\s*1\.04rem\s*!important;/);
+	assert.match(theme, /h4\s*\{\s*font-size:\s*1\.03rem\s*!important;/);
 	assert.match(theme, /h5\s*\{\s*font-size:\s*0\.98rem\s*!important;/);
 	assert.match(theme, /h6\s*\{[\s\S]*font-size:\s*0\.9rem\s*!important;/);
 	assert.match(theme, /:is\(sub,\s*sup\)\s*\{[\s\S]*line-height:\s*0;/);

@@ -450,16 +450,6 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 			--dock-gap: var(--space-lg);
 		}
 	}
-
-	/* 881px–1059px：目录按钮仍贴近正文白卡右侧外沿，避免漂到视口角落 */
-	@media (min-width: 881px) and (max-width: 1059px) {
-		.r-article :global(.reading-dock) {
-			left: calc(50% + var(--portal-content-width, 43.75rem) / 2 + var(--dock-gap));
-			right: auto;
-			bottom: var(--r-space-xl);
-			align-items: flex-start;
-		}
-	}
 </style>
 
 <script>

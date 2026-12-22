@@ -1,8 +1,8 @@
 /* ==========================================================================
-   Reading Surface: Chen-Di Warm Editorial Theme
+   Reading Surface: LynkXu Pure-Paper & Tea-Ink Editorial Theme
    - Core blog pages (.portal-surface.cd-surface / :not(.portal-surface--wide))
-     adopt the warm paper (#fffefc / #292524) + crimson accent (#b91c1c)
-     sidebar-and-content design system.
+     use the 3-column sticky sidebar + content layout with Pure-Paper (#ffffff /
+     oklch(0.168 0.009 255)) and Tea-Green accent (oklch(0.38 0.062 152)).
    - Wide topic pages (.portal-surface--wide) remain untouched with their own
      flat wide reading surface.
    ========================================================================== */
@@ -63,14 +63,12 @@ body.reading-surface:has(.portal-surface.cd-surface:not(.portal-surface--wide)) 
   --cd-code-bg: oklch(0.98 0.002 245);
   --cd-code-border: oklch(0.915 0.004 255);
   --cd-code-text: oklch(0.28 0.01 255);
-  --cd-code-action-hover: oklch(0.935 0.005 245);
   --cd-excerpt: oklch(0.43 0.008 255);
   --cd-badge-bg: oklch(0.975 0.003 245);
   --cd-heatmap-0: oklch(0.938 0.004 245);
   --cd-heatmap-1: oklch(0.84 0.036 152);
   --cd-heatmap-2: oklch(0.64 0.062 152);
   --cd-heatmap-3: oklch(0.42 0.068 152);
-  --cd-font-meta: var(--r-font-ui);
   --cd-font-kai: var(--r-font-ui);
   --cd-pad-x: 48px;
 
@@ -116,7 +114,6 @@ html[data-theme='dark']:has(.portal-surface.cd-surface:not(.portal-surface--wide
   --cd-code-bg: oklch(0.195 0.01 255);
   --cd-code-border: oklch(0.275 0.01 255);
   --cd-code-text: oklch(0.88 0.006 255);
-  --cd-code-action-hover: oklch(0.265 0.012 255);
   --cd-excerpt: oklch(0.72 0.008 255);
   --cd-badge-bg: oklch(0.205 0.01 255);
   --cd-heatmap-0: oklch(0.24 0.01 255);
@@ -164,7 +161,6 @@ html[data-theme='dark']:has(.portal-surface.cd-surface:not(.portal-surface--wide
     --cd-code-bg: oklch(0.195 0.01 255);
     --cd-code-border: oklch(0.275 0.01 255);
     --cd-code-text: oklch(0.88 0.006 255);
-    --cd-code-action-hover: oklch(0.265 0.012 255);
     --cd-excerpt: oklch(0.72 0.008 255);
     --cd-badge-bg: oklch(0.205 0.01 255);
     --cd-heatmap-0: oklch(0.24 0.01 255);

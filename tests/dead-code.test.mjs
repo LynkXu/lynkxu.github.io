@@ -35,6 +35,11 @@ test('retired modules and maintenance artifacts stay removed', () => {
     'src/components/HeaderLink.astro',
     'src/components/Footer.astro',
     'src/components/Background.astro',
+    'src/components/AboutTraits.astro',
+    'src/components/NowModal.astro',
+    'src/pages/recent-snapshot.json.ts',
+    'src/lib/recent-activity.ts',
+    'src/lib/recent-activity-format.mjs',
     'src/scripts/reading-progress.mjs',
     '.npm-cache',
   ];

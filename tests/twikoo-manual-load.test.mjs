@@ -9,6 +9,7 @@ const inlineScript = commentsSource.match(/<script is:inline[^>]*>\n([\s\S]*?)\n
 assert.ok(inlineScript, 'Comments.astro inline Twikoo script should be extractable');
 
 function createElementStub() {
+	const listeners = new Map();
 	return {
 		dataset: {},
 		hidden: false,
@@ -16,17 +17,27 @@ function createElementStub() {
 		textContent: '',
 		disabled: false,
 		onclick: null,
+		attrs: new Map(),
+		listeners,
 		focus() {
 			this.focused = true;
 		},
-		addEventListener() {},
-		setAttribute() {},
+		scrollIntoView() {},
+		addEventListener(type, listener) {
+			listeners.set(type, listener);
+		},
+		setAttribute(name, value) {
+			this.attrs.set(name, String(value));
+		},
 		appendChild() {},
 		remove() {
 			this.removed = true;
 		},
 		querySelector(selector) {
-			if (selector === '.twikoo-lazygate__meta') return this.messageEl;
+			if (selector === '.twikoo-status__text') return this.statusTextEl || null;
+			if (selector === '.r-comments-card__body') return this.bodyEl || null;
+			if (selector === '[data-comments-toggle]') return this.toggleEl || null;
+			if (selector === '.r-comments-card__toggle-label') return this.labelEl || null;
 			return null;
 		},
 	};
@@ -50,16 +61,37 @@ function createStorage(initialEntries = []) {
 	};
 }
 
-async function runCommentsScript({ sessionEntries = [], comments = [], manualLoad = true } = {}) {
+async function runCommentsScript({
+	sessionEntries = [],
+	comments = [],
+	collapsible = false,
+	controlled = false,
+	initialCount = null,
+	twikooPath = '/message',
+	anchorId = 'message',
+	fetchedCount = null,
+} = {}) {
 	const initCalls = [];
-	const shell = createElementStub();
-	const lazyGate = createElementStub();
-	const loadButton = createElementStub();
-	const twikooEl = createElementStub();
-	const messageEl = createElementStub();
-	lazyGate.messageEl = messageEl;
+	const countEvents = [];
+	const windowListeners = new Map();
 
-	const listeners = new Map();
+	const shell = createElementStub();
+	const surface = createElementStub();
+	const statusEl = createElementStub();
+	statusEl.statusTextEl = createElementStub();
+	const retryBtn = createElementStub();
+	const twikooEl = createElementStub();
+
+	const card = createElementStub();
+	card.dataset.open = 'false';
+	const bodyEl = createElementStub();
+	bodyEl.hidden = true;
+	const toggleEl = createElementStub();
+	const labelEl = createElementStub();
+	toggleEl.labelEl = labelEl;
+	card.bodyEl = bodyEl;
+	card.toggleEl = toggleEl;
+
 	const sessionStorage = createStorage(sessionEntries);
 	const document = {
 		readyState: 'complete',
@@ -68,23 +100,22 @@ async function runCommentsScript({ sessionEntries = [], comments = [], manualLoa
 				script.onload?.();
 			},
 		},
-		addEventListener(type, listener) {
-			listeners.set(type, listener);
-		},
+		addEventListener() {},
 		createElement() {
 			return createElementStub();
 		},
 		getElementById(id) {
 			return {
 				twikoo: twikooEl,
-				'twikoo-lazygate': lazyGate,
-				'twikoo-load-button': loadButton,
+				'twikoo-status': statusEl,
+				'twikoo-retry-btn': retryBtn,
+				[anchorId]: card,
 			}[id] || null;
 		},
 		querySelector(selector) {
-			if (selector === '.twikoo-shell') return shell;
-			if (selector === '#twikoo .el-textarea__inner') return null;
-			if (selector.startsWith('script[data-twikoo-script=')) return null;
+			if (selector === '.r-comments-surface .twikoo-shell') return shell;
+			if (selector === '.r-comments-surface') return surface;
+			if (selector === '[data-comments-collapsible="true"]') return collapsible ? card : null;
 			return null;
 		},
 		querySelectorAll(selector) {
@@ -95,13 +126,25 @@ async function runCommentsScript({ sessionEntries = [], comments = [], manualLoa
 	const window = {
 		document,
 		location: {
-			pathname: '/message',
+			pathname: twikooPath,
+			hash: '',
 		},
 		sessionStorage,
 		twikoo: {
 			init(options) {
 				initCalls.push(options);
 			},
+		},
+		addEventListener(type, listener) {
+			windowListeners.set(type, listener);
+		},
+		dispatchEvent(event) {
+			if (event.type === 'comments:count') {
+				countEvents.push(event.detail.count);
+			}
+		},
+		requestAnimationFrame(cb) {
+			cb();
 		},
 		clearInterval() {},
 		setInterval() {
@@ -112,27 +155,48 @@ async function runCommentsScript({ sessionEntries = [], comments = [], manualLoa
 			return 1;
 		},
 	};
+
+	const fetch = async () => ({
+		ok: typeof fetchedCount === 'number',
+		json: async () => ({
+			data: typeof fetchedCount === 'number' ? [{ count: fetchedCount }] : [],
+		}),
+	});
+
+	class CustomEvent {
+		constructor(type, init = {}) {
+			this.type = type;
+			this.detail = init.detail;
+		}
+	}
+
 	const context = {
 		console,
 		document,
 		window,
+		sessionStorage,
+		fetch,
+		CustomEvent,
 		HTMLElement: class HTMLElement {},
 		MutationObserver: class MutationObserver {
 			disconnect() {}
 			observe() {}
 		},
 		setTimeout: window.setTimeout,
-		manualTwikooLoad: manualLoad,
 		twikooEnv: 'https://example.com/.netlify/functions/twikoo',
 		twikooAuthors: ['lynkxu'],
-		embedUrl: 'https://lynkxu.github.io/message',
+		collapsible,
+		controlled,
+		initialCount,
+		title: '留言',
+		twikooPath,
+		anchorId,
 	};
 
 	vm.runInNewContext(inlineScript, context);
-	await Promise.resolve();
-	await Promise.resolve();
+	await new Promise((resolve) => setImmediate(resolve));
 
-	return { initCalls, loadButton, sessionStorage };
+	return { initCalls, card, toggleEl, bodyEl, labelEl, windowListeners, countEvents, sessionStorage };
 }
 
 function createAuthorComment() {
@@ -162,29 +226,48 @@ function createAuthorComment() {
 	};
 }
 
-test('manual Twikoo load stores a page-scoped session activation after click', async () => {
-	const { loadButton, sessionStorage } = await runCommentsScript();
+test('collapsible comments defer Twikoo initialization until toggled open', async () => {
+	const { initCalls, card, toggleEl, bodyEl, labelEl } = await runCommentsScript({
+		collapsible: true,
+		twikooPath: '/message',
+	});
 
-	loadButton.onclick();
-	await Promise.resolve();
-	await Promise.resolve();
+	assert.equal(initCalls.length, 0);
+	assert.equal(bodyEl.hidden, true);
 
-	assert.equal(sessionStorage.getItem('twikoo:manual-loaded:/message'), 'true');
+	toggleEl.listeners.get('click')();
+	await new Promise((resolve) => setImmediate(resolve));
+
+	assert.equal(card.dataset.open, 'true');
+	assert.equal(bodyEl.hidden, false);
+	assert.equal(labelEl.textContent, '收起');
+	assert.equal(initCalls.length, 1);
+	assert.equal(initCalls[0].el, '#twikoo');
+	assert.equal(initCalls[0].path, '/message');
 });
 
-test('manual Twikoo load restores page-scoped session activation after refresh', async () => {
-	const { initCalls } = await runCommentsScript({
-		sessionEntries: [['twikoo:manual-loaded:/message', 'true']],
+test('controlled comments restore cached counts and initialize on comments:load', async () => {
+	const { initCalls, windowListeners, countEvents } = await runCommentsScript({
+		controlled: true,
+		twikooPath: '/blog/demo.html',
+		sessionEntries: [['twikoo:count:/blog/demo.html', '4']],
 	});
+
+	assert.equal(initCalls.length, 0);
+	assert.deepEqual(countEvents, [4]);
+
+	windowListeners.get('comments:load')();
+	await new Promise((resolve) => setImmediate(resolve));
 
 	assert.equal(initCalls.length, 1);
 	assert.equal(initCalls[0].el, '#twikoo');
+	assert.equal(initCalls[0].path, '/blog/demo.html');
 });
 
 test('author verification badge stays inside the author name', async () => {
 	const comment = createAuthorComment();
 
-	await runCommentsScript({ comments: [comment], manualLoad: false });
+	await runCommentsScript({ comments: [comment] });
 
 	assert.equal(comment.badgeHost.children.length, 1);
 	assert.equal(comment.badgeHost.afterCalled, false);
