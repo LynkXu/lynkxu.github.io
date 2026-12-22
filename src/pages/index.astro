@@ -4,36 +4,25 @@ import FormattedDate from '../components/FormattedDate.astro';
 import HomeConnectLinks from '../components/HomeConnectLinks.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 import { getBlogPostHref, getPublishedBlogPosts } from '../lib/blog';
-import homeCover from '../data/home-cover.json';
+import { getAllGossips } from '../utils/gossips';
+import { formatSiteMonthDay } from '../utils/date';
+import { toArticleExcerpt } from '../utils/plain-text';
 
 const posts = await getPublishedBlogPosts();
-
 const latestPosts = posts.slice(0, 8);
-const sectionTitleClass = 'r-section__title !m-0 ![font-family:var(--r-font-ui)] ![font-size:var(--r-text-sm)] !font-semibold !tracking-[0.03em] !text-[var(--r-ink)]';
 
-const coverVersion = homeCover.isFallback ? 'fallback' : homeCover.date;
-const coverImageSrc = coverVersion
-	? `${homeCover.image}?v=${encodeURIComponent(coverVersion)}`
-	: homeCover.image;
+const gossips = await getAllGossips();
+const latestGossips = gossips
+	.map((gossip) => ({
+		date: formatSiteMonthDay(gossip.data.pubDate),
+		iso: gossip.data.pubDate.toISOString(),
+		text: toArticleExcerpt(gossip.body || '', 96),
+	}))
+	.filter((item) => Boolean(item.text))
+	.slice(0, 2);
 
-const coverDateLabel = homeCover.date ? homeCover.date.replace(/-/g, '.') : '';
-const coverEyebrow = homeCover.isFallback
-	? '默认封面 · 每日一图今日暂歇'
-	: ['每日一图', coverDateLabel].filter(Boolean).join(' · ');
-
-const coverSourceName =
-	!homeCover.isFallback && homeCover.sourceName === 'Wikimedia POTD'
-		? 'Wikimedia Commons'
-		: homeCover.sourceName;
-
-const coverAuthorCredit =
-	!homeCover.isFallback && homeCover.author && homeCover.license
-		? `${homeCover.author}（${homeCover.license}）`
-		: [homeCover.author, !homeCover.isFallback ? homeCover.license : ''].filter(Boolean).join(' · ');
-
-const coverSourceLine = [coverSourceName ? `来自 ${coverSourceName}` : '', coverAuthorCredit]
-	.filter(Boolean)
-	.join(' · ');
+const sectionTitleClass =
+	'r-section__title !m-0 ![font-family:var(--r-font-ui)] ![font-size:var(--r-text-sm)] !font-semibold !tracking-[0.03em] !text-[var(--r-ink)]';
 
 function getPostHref(post: (typeof posts)[number]) {
 	return getBlogPostHref(post);
@@ -42,55 +31,6 @@ function getPostHref(post: (typeof posts)[number]) {
 
 <ReadingShell title={SITE_TITLE} description={SITE_DESCRIPTION} className="reading-home">
 	<div class="r-home-sheet r-card">
-		<figure class="r-home-cover" id="home-cover-figure">
-			<img
-				id="home-cover-image"
-				src={coverImageSrc}
-				alt={homeCover.description}
-				width={homeCover.width ?? 1400}
-				height={homeCover.height ?? 560}
-				loading="eager"
-				decoding="async"
-				fetchpriority="high"
-				class="r-home-cover__image"
-				style={`object-position: ${homeCover.position || 'center 48%'};`}
-				onerror="if (!this.dataset.fallback) { this.dataset.fallback = '1'; this.src = '/home-cover/fallback.webp'; }"
-			/>
-
-			<div class="r-home-cover__info" id="home-cover-info">
-				<figcaption id="home-cover-caption" class="r-home-cover__caption" role="region" aria-label="封面说明与来源">
-					<p class="r-home-cover__eyebrow">{coverEyebrow}</p>
-					<p class="r-home-cover__desc">{homeCover.description}</p>
-					<p class="r-home-cover__source">
-						<a
-							href={homeCover.sourceUrl}
-							class="r-home-cover__source-link"
-							title={coverSourceLine}
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							<span class="r-home-cover__source-text">{coverSourceLine}</span>
-							<span class="r-home-cover__source-arrow" aria-hidden="true">↗</span>
-						</a>
-					</p>
-				</figcaption>
-
-				<button
-					type="button"
-					id="home-cover-info-btn"
-					class="r-home-cover__trigger"
-					aria-expanded="false"
-					aria-controls="home-cover-caption"
-					aria-label="查看封面说明与来源"
-				>
-					<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
-						<circle cx="8" cy="4.5" r="1.05" fill="currentColor"></circle>
-						<path d="M7.25 7.2h1.5v4.55h-1.5z" fill="currentColor"></path>
-					</svg>
-				</button>
-			</div>
-		</figure>
-
 		<div class="r-home-body">
 			<section class="r-home-intro" aria-label="简介">
 				<h1 class="r-home-intro__title">你好，我是 Lynk。</h1>
@@ -119,273 +59,73 @@ function getPostHref(post: (typeof posts)[number]) {
 					))}
 				</ol>
 			</section>
+
+			{latestGossips.length > 0 && (
+				<section class="r-section r-home-section" aria-labelledby="home-gossips-title">
+					<header class="r-section__head r-home-section__head">
+						<h2 id="home-gossips-title" class={sectionTitleClass}>最近碎语</h2>
+						<a class="home-section-more" href="/shuoshuo">全部碎语</a>
+					</header>
+
+					<ol class="r-home-gossips">
+						{latestGossips.map((item) => (
+							<li class="r-home-gossips__item">
+								<p class="r-home-gossips__text">{item.text}</p>
+								<time class="r-home-gossips__date" datetime={item.iso}>{item.date}</time>
+							</li>
+						))}
+					</ol>
+				</section>
+			)}
 		</div>
 	</div>
-
-	<script>
-		const figureEl = document.getElementById('home-cover-figure');
-		const infoEl = document.getElementById('home-cover-info');
-		const infoBtn = document.getElementById('home-cover-info-btn');
-		if (figureEl && infoEl && infoBtn) {
-			const setCaptionOpen = (open: boolean) => {
-				figureEl.classList.toggle('is-caption-open', open);
-				infoBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-			};
-
-			infoBtn.addEventListener('click', (e) => {
-				e.stopPropagation();
-				const nextOpen = !figureEl.classList.contains('is-caption-open');
-				setCaptionOpen(nextOpen);
-				if (!nextOpen && document.activeElement === infoBtn) {
-					infoBtn.blur();
-				}
-			});
-
-			document.addEventListener('click', (e) => {
-				if (!figureEl.classList.contains('is-caption-open')) return;
-				if (e.target instanceof Node && !infoEl.contains(e.target)) setCaptionOpen(false);
-			});
-
-			document.addEventListener('keydown', (e) => {
-				if (e.key === 'Escape' && (figureEl.classList.contains('is-caption-open') || infoEl.contains(document.activeElement))) {
-					setCaptionOpen(false);
-					if (document.activeElement instanceof HTMLElement && infoEl.contains(document.activeElement)) {
-						document.activeElement.blur();
-					}
-				}
-			});
-		}
-	</script>
 </ReadingShell>
 
 <style>
-	/* 首页扉页单白卡：沿用文章页顶部贴边封面语法（无嵌套内框），纯单轴直下进入文章目录。 */
-	:global(.portal-surface:not(.portal-surface--wide)) .r-home-sheet.r-card {
-		padding: 0;
-		overflow: hidden;
-	}
-
-	.r-home-cover {
-		position: relative;
-		container-type: inline-size;
-		width: 100%;
-		margin: 0;
-		overflow: hidden;
-		aspect-ratio: 16 / 6.4;
-		max-height: 290px;
-		background: color-mix(in oklab, var(--r-bg) 70%, var(--r-card-bg, var(--r-bg)));
-		border-bottom: 1px solid var(--r-divider);
-	}
-
-	.r-home-cover__image {
-		display: block;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		object-position: center 48%;
-	}
-
-	.r-home-cover__info {
-		position: absolute;
-		right: 0.7rem;
-		bottom: 0.68rem;
-		z-index: 2;
-		display: inline-flex;
-		align-items: center;
-		justify-content: flex-end;
-	}
-
-	.r-home-cover__trigger {
-		position: relative;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 1.55rem;
-		height: 1.55rem;
-		padding: 0;
-		border: 1px solid rgba(255, 255, 255, 0.28);
-		border-radius: 999px;
-		background: rgba(15, 23, 42, 0.38);
-		backdrop-filter: blur(6px);
-		-webkit-backdrop-filter: blur(6px);
-		color: rgba(255, 255, 255, 0.92);
-		opacity: 0.76;
-		cursor: pointer;
-		transition: opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
-	}
-
-	.r-home-cover__info:hover .r-home-cover__trigger,
-	.r-home-cover__trigger:focus-visible,
-	.r-home-cover.is-caption-open .r-home-cover__trigger {
-		opacity: 1;
-		background: rgba(15, 23, 42, 0.58);
-		border-color: rgba(255, 255, 255, 0.44);
-	}
-
-	.r-home-cover__caption {
-		position: absolute;
-		right: 0;
-		bottom: calc(100% + 0.42rem);
-		width: max-content;
-		max-width: min(16.5rem, calc(100vw - 3.2rem));
-		max-width: min(16.5rem, calc(100cqi - 1.4rem));
-		margin: 0;
-		padding: 0.52rem 0.72rem;
-		border: 1px solid rgba(255, 255, 255, 0.14);
-		border-radius: var(--r-card-radius, 6px);
-		background: rgba(15, 20, 28, 0.56);
-		backdrop-filter: blur(18px) saturate(1.25);
-		-webkit-backdrop-filter: blur(18px) saturate(1.25);
-		box-shadow:
-			0 6px 20px rgba(0, 0, 0, 0.2),
-			0 1px 2px rgba(0, 0, 0, 0.12);
-		color: rgba(255, 255, 255, 0.94);
-		text-align: left;
-		opacity: 0;
-		transform: translateY(3px);
-		pointer-events: none;
-		transition: opacity 0.2s ease, transform 0.2s ease;
-	}
-
-	/* 透明桥接区：避免鼠标从 i 标志移向浮卡链接时因间隙导致 hover 断开 */
-	.r-home-cover__caption::after {
-		content: "";
-		position: absolute;
-		left: 0;
-		right: 0;
-		bottom: -0.55rem;
-		height: 0.55rem;
-	}
-
-	@media (hover: hover) {
-		.r-home-cover__info:hover .r-home-cover__caption {
-			opacity: 1;
-			transform: translateY(0);
-			pointer-events: auto;
-		}
-	}
-
-	.r-home-cover__info:focus-within .r-home-cover__caption,
-	.r-home-cover.is-caption-open .r-home-cover__caption {
-		opacity: 1;
-		transform: translateY(0);
-		pointer-events: auto;
-	}
-
-	.r-home-cover__eyebrow {
-		margin: 0;
-		font-family: var(--r-font-ui);
-		font-size: 0.65rem;
-		font-weight: 400;
-		line-height: 1.3;
-		letter-spacing: 0.02em;
-		font-variant-numeric: tabular-nums;
-		color: rgba(255, 255, 255, 0.64);
-	}
-
-	.r-home-cover__desc {
-		margin: 0.16rem 0 0;
-		font-family: var(--r-font-body);
-		font-size: 0.8rem;
-		font-weight: 400;
-		line-height: 1.45;
-		color: rgba(255, 255, 255, 0.96);
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		overflow: hidden;
-	}
-
-	.r-home-cover__source {
-		margin: 0.3rem 0 0;
-		font-family: var(--r-font-ui);
-		font-size: 0.67rem;
-		line-height: 1.35;
-		color: rgba(255, 255, 255, 0.74);
-	}
-
-	.r-home-cover__source-link {
-		display: inline-flex;
-		align-items: baseline;
-		gap: 0.28rem;
-		max-width: 100%;
-		color: rgba(255, 255, 255, 0.76) !important;
-		border-bottom: 0 !important;
-		text-decoration: underline;
-		text-decoration-color: transparent;
-		text-decoration-thickness: 1px;
-		text-underline-offset: var(--r-link-underline-offset);
-		transition: color 0.2s ease, text-decoration-color 0.2s ease;
-	}
-
-	.r-home-cover__source-text {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.r-home-cover__source-arrow {
-		flex-shrink: 0;
-		color: rgba(255, 255, 255, 0.54);
-		transition: color 0.2s ease, transform 0.2s ease;
-	}
-
-	.r-home-cover__source-link:hover {
-		color: #ffffff !important;
-		text-decoration-color: rgba(255, 255, 255, 0.55);
-	}
-
-	.r-home-cover__source-link:hover .r-home-cover__source-arrow {
-		color: #ffffff;
-		transform: translate(1px, -1px);
-	}
-
-	@media (pointer: coarse) {
-		.r-home-cover__trigger::after {
-			content: "";
-			position: absolute;
-			inset: -0.6rem;
-		}
-	}
-
-	.r-home-body {
-		padding: clamp(1.5rem, 3.6vw, 2.2rem) clamp(1.2rem, 3.5vw, 2.25rem) clamp(1.65rem, 3.8vw, 2.35rem);
-	}
-
 	.r-home-intro {
 		margin: 0;
+		padding: clamp(0.35rem, 1vw, 0.75rem) 0 clamp(0.25rem, 0.8vw, 0.5rem);
 	}
 
 	.r-home-intro__title {
 		margin: 0 !important;
 		font-family: var(--r-font-body) !important;
-		font-size: var(--text-lg) !important;
+		font-size: var(--r-text-lg) !important;
 		font-weight: 600 !important;
 		line-height: var(--r-lh-tight) !important;
-		letter-spacing: -0.014em !important;
+		letter-spacing: -0.015em !important;
 		color: var(--r-ink-strong, var(--r-ink)) !important;
 	}
 
 	.r-home-intro__welcome {
-		margin: 0.45rem 0 0;
+		margin: 0.65rem 0 0;
 		font-family: var(--r-font-body);
-		font-size: 0.94rem;
+		font-size: 0.95rem;
 		font-weight: 400;
-		line-height: 1.8;
+		line-height: 1.82;
 		color: var(--r-ink-soft);
 		text-wrap: pretty;
 	}
 
+	.r-home-intro :global(.r-connect) {
+		margin-top: 1.15rem;
+	}
+
 	.r-home-writing {
-		margin-top: clamp(1.7rem, 3.8vw, 2.25rem);
+		margin-top: clamp(2.45rem, 5.2vw, 3.2rem);
 		margin-bottom: 0;
 	}
 
-	.r-home-writing__head {
-		padding-bottom: 0.7rem !important;
+	.r-home-section {
+		margin-top: clamp(2rem, 4.2vw, 2.6rem);
+		margin-bottom: 0;
+	}
+
+	.r-home-writing__head,
+	.r-home-section__head {
+		padding-bottom: 0.68rem !important;
 		margin-bottom: var(--space-md) !important;
-		border-bottom: 1px solid var(--r-rule) !important;
+		border-bottom: 1px solid var(--r-divider) !important;
 	}
 
 	.home-section-more {
@@ -405,42 +145,76 @@ function getPostHref(post: (typeof posts)[number]) {
 		text-decoration-color: var(--r-link-underline-color);
 	}
 
+	/* 碎语摘录：纯文字笔记本节奏，不带头像与社交按钮 */
+	.r-home-gossips {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: flex;
+		flex-direction: column;
+		gap: 0.85rem;
+	}
+
+	.r-home-gossips__item {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: baseline;
+		gap: 0.4rem 1.25rem;
+	}
+
+	.r-home-gossips__text {
+		margin: 0;
+		font-family: var(--r-font-body);
+		font-size: 0.93rem;
+		line-height: 1.72;
+		color: var(--r-ink-soft);
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		overflow: hidden;
+	}
+
+	.r-home-gossips__date {
+		font-family: var(--r-font-code, var(--r-font-ui));
+		font-size: var(--r-text-xs);
+		line-height: 1.5;
+		font-variant-numeric: tabular-nums;
+		color: var(--r-ink-faint);
+		white-space: nowrap;
+	}
+
 	@media (max-width: 640px) {
-		.r-home-cover {
-			aspect-ratio: 16 / 8.5;
-			max-height: 220px;
-		}
-
-		.r-home-cover__caption {
-			padding: 0.48rem 0.68rem;
-		}
-
-		.r-home-body {
-			padding: 1.25rem 1.05rem 1.35rem;
+		.r-home-intro {
+			padding: 0.25rem 0 0.15rem;
 		}
 
 		.r-home-intro__welcome {
-			margin-top: 0.5rem;
-			font-size: 0.91rem;
-			line-height: 1.74;
+			margin-top: 0.6rem;
+			font-size: 0.95rem;
+			line-height: 1.78;
+		}
+
+		.r-home-intro :global(.r-connect) {
+			margin-top: 0.95rem;
 		}
 
 		.r-home-writing {
-			margin-top: 1.45rem;
+			margin-top: 2rem;
+		}
+
+		.r-home-section {
+			margin-top: 1.65rem;
+		}
+
+		.r-home-gossips__item {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 0.2rem;
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.r-home-cover__trigger,
-		.r-home-cover__caption,
-		.r-home-cover__source-link,
-		.r-home-cover__source-arrow,
 		.home-section-more {
 			transition: none;
-		}
-
-		.r-home-cover__source-link:hover .r-home-cover__source-arrow {
-			transform: none;
 		}
 	}
 </style>
