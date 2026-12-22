@@ -1,0 +1,197 @@
+---
+import { getPublishedBlogPosts } from '../lib/blog';
+import { getAllGossips } from '../utils/gossips';
+import { getSiteDateParts } from '../utils/date';
+
+const [posts, gossips] = await Promise.all([
+	getPublishedBlogPosts(),
+	getAllGossips(),
+]);
+
+const countByDay = new Map<string, number>();
+
+function addDate(date: Date) {
+	const { year, month, day } = getSiteDateParts(date);
+	const key = `${year}-${month}-${day}`;
+	countByDay.set(key, (countByDay.get(key) || 0) + 1);
+}
+
+for (const post of posts) {
+	addDate(post.data.pubDate);
+}
+for (const gossip of gossips) {
+	addDate(gossip.data.pubDate);
+}
+
+const nowParts = getSiteDateParts(new Date());
+const todayKey = `${nowParts.year}-${nowParts.month}-${nowParts.day}`;
+const currentYear = Number(nowParts.year);
+const currentMonth = Number(nowParts.month); // 1-12
+
+interface DayCell {
+	key: string;
+	count: number;
+	level: 0 | 1 | 2 | 3;
+	isToday: boolean;
+	col: number;
+	row: number;
+}
+
+interface MonthBlock {
+	label: string;
+	year: number;
+	month: number;
+	cols: number;
+	cells: DayCell[];
+}
+
+const months: MonthBlock[] = [];
+for (let offset = 2; offset >= 0; offset -= 1) {
+	let y = currentYear;
+	let m = currentMonth - offset;
+	while (m <= 0) {
+		m += 12;
+		y -= 1;
+	}
+	const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+	const firstDow = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(); // 0=Sun..6=Sat
+	const cells: DayCell[] = [];
+	let maxCol = 0;
+
+	for (let d = 1; d <= daysInMonth; d += 1) {
+		const idx = firstDow + (d - 1);
+		const col = Math.floor(idx / 7);
+		const row = idx % 7;
+		if (col > maxCol) maxCol = col;
+		const key = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+		const count = countByDay.get(key) || 0;
+		const level: 0 | 1 | 2 | 3 = count === 0 ? 0 : count === 1 ? 1 : count === 2 ? 2 : 3;
+		cells.push({
+			key,
+			count,
+			level,
+			isToday: key === todayKey,
+			col,
+			row,
+		});
+	}
+
+	months.push({
+		label: `${m}月`,
+		year: y,
+		month: m,
+		cols: maxCol + 1,
+		cells,
+	});
+}
+
+const cellSize = 9;
+const cellGap = 2.5;
+const monthGap = 9;
+const labelHeight = 16;
+const gridHeight = 7 * cellSize + 6 * cellGap;
+
+let cursorX = 0;
+const positionedMonths = months.map((block) => {
+	const x = cursorX;
+	const width = block.cols * cellSize + (block.cols - 1) * cellGap;
+	cursorX += width + monthGap;
+	return { ...block, x, width };
+});
+const totalWidth = Math.max(0, cursorX - monthGap);
+const totalHeight = labelHeight + gridHeight + 2;
+---
+
+<div class="cd-heatmap" aria-label="近三个月更新热力图">
+	<svg
+		class="cd-heatmap__svg"
+		width={totalWidth}
+		height={totalHeight}
+		viewBox={`0 0 ${totalWidth} ${totalHeight}`}
+		role="img"
+		aria-label="近三个月文章与碎语更新记录"
+	>
+		{positionedMonths.map((block) => (
+			<g transform={`translate(${block.x}, 0)`}>
+				<text
+					class="cd-heatmap__month"
+					x="0"
+					y="11"
+				>
+					{block.label}
+				</text>
+				{block.cells.map((cell) => (
+					<rect
+						class={`cd-heatmap__cell cd-heatmap__cell--l${cell.level}${cell.isToday ? ' is-today' : ''}`}
+						x={cell.col * (cellSize + cellGap)}
+						y={labelHeight + cell.row * (cellSize + cellGap)}
+						width={cellSize}
+						height={cellSize}
+						rx="2"
+						ry="2"
+					>
+						<title>{cell.count > 0 ? `${cell.key} · ${cell.count} 条记录` : `${cell.key} · 无记录`}</title>
+					</rect>
+				))}
+			</g>
+		))}
+	</svg>
+</div>
+
+<style>
+	.cd-heatmap {
+		display: flex;
+		justify-content: flex-end;
+		margin-top: 0;
+		padding-top: 0;
+		max-width: 100%;
+		overflow: hidden;
+	}
+
+	.cd-heatmap__svg {
+		display: block;
+		overflow: visible;
+	}
+
+	.cd-heatmap__month {
+		font-family: var(--cd-font-kai, var(--r-font-ui));
+		font-size: 10.5px;
+		fill: var(--cd-faint);
+	}
+
+	.cd-heatmap__cell {
+		transition: stroke 160ms ease, opacity 160ms ease;
+	}
+
+	.cd-heatmap__cell--l0 {
+		fill: var(--cd-heatmap-0);
+	}
+
+	.cd-heatmap__cell--l1 {
+		fill: var(--cd-heatmap-1);
+	}
+
+	.cd-heatmap__cell--l2 {
+		fill: var(--cd-heatmap-2);
+	}
+
+	.cd-heatmap__cell--l3 {
+		fill: var(--cd-heatmap-3);
+	}
+
+	.cd-heatmap__cell.is-today {
+		stroke: var(--cd-accent);
+		stroke-width: 1px;
+	}
+
+	.cd-heatmap__cell:hover {
+		stroke: var(--cd-text);
+		stroke-width: 1px;
+	}
+
+	@media (max-width: 900px) {
+		.cd-heatmap {
+			display: none;
+		}
+	}
+</style>

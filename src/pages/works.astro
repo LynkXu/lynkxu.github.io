@@ -19,9 +19,13 @@ function resolveIconSrc(icon?: string) {
 
 <ReadingShell title={title} description={description}>
 	<section class="r-works" aria-labelledby="works-title">
-		<header class="r-works__head r-page-head">
-			<h1 id="works-title" class="r-page-title r-works__title r-page-head__title">项目</h1>
-			<p class="r-works__note r-page-head__note">一些做过或仍在维护的小项目。</p>
+		<header class="cd-page-header">
+			<div class="cd-page-heading">
+				<h1 id="works-title" class="cd-page-title">项目</h1>
+				<div class="cd-page-subtitle">
+					<span>一些做过或仍在维护的小项目</span>
+				</div>
+			</div>
 		</header>
 
 		{works.length === 0 ? (

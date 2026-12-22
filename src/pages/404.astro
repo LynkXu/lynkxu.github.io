@@ -13,16 +13,16 @@ import ReadingShell from '../layouts/ReadingShell.astro';
 		})();
 	</script>
 
-	<section class="r-card r-card--reading" aria-labelledby="not-found-title">
-		<h1 id="not-found-title" class="r-page-title !m-0 ![font-family:var(--r-font-body)] ![font-size:var(--r-text-page)] !font-semibold !leading-[var(--r-lh-tight)] !text-[var(--r-ink-strong,var(--r-ink))]">
+	<section aria-labelledby="not-found-title">
+		<h1 id="not-found-title" class="cd-page-title">
 			404 · 页面未找到
 		</h1>
-		<p class="mt-[var(--r-space-sm)] mb-[var(--r-space-md)] [font-family:var(--r-font-body)] [font-size:var(--r-text-sm)] leading-[1.75] text-[var(--r-ink-soft)]">
+		<p class="mt-4 mb-6 [font-family:var(--r-font-body)] text-[15.5px] leading-[1.8] text-[var(--cd-muted)]">
 			你访问的页面可能已移动或不存在。可以返回首页或去归档查找文章。
 		</p>
-		<p class="m-0 flex flex-wrap gap-[var(--r-space-md)] [font-family:var(--r-font-ui)] [font-size:var(--r-text-xs)]">
-			<a href="/" class="text-[var(--r-link)]">← 返回首页</a>
-			<a href="/blog" class="text-[var(--r-ink-soft)] hover:text-[var(--r-link)]">浏览全部文章</a>
+		<p class="m-0 flex flex-wrap gap-5 [font-family:var(--cd-font-kai)] text-[14px]">
+			<a href="/" class="!text-[var(--cd-accent)] !border-0 hover:underline">← 返回首页</a>
+			<a href="/blog" class="!text-[var(--cd-muted)] !border-0 hover:!text-[var(--cd-accent)]">浏览全部文章</a>
 		</p>
 	</section>
 </ReadingShell>

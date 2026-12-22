@@ -8,6 +8,8 @@ import Changelog from '../components/Changelog.astro';
 import LikeButton from '../components/LikeButton.astro';
 import Comments from '../components/Comments.astro';
 
+import { getSiteDateParts } from '../utils/date';
+
 type Props = CollectionEntry<'blog'>['data'] & {
 	excerpt?: string;
 	postId?: string;
@@ -15,6 +17,7 @@ type Props = CollectionEntry<'blog'>['data'] & {
 	showTOC?: boolean;
 	tocMinLevel?: number;
 	tocMaxLevel?: number;
+	wordCount?: number;
 	readingTime?: number;
 	showPubTime?: boolean;
 	initialCommentCount?: number;
@@ -37,10 +40,16 @@ const {
 	showTOC = true,
 	tocMinLevel = 2,
 	tocMaxLevel = 3,
+	wordCount,
 	readingTime,
 	showPubTime = false,
 	initialCommentCount,
 } = Astro.props;
+
+const pubParts = getSiteDateParts(pubDate);
+const pubDateDisplay = showPubTime
+	? `${pubParts.year}-${pubParts.month}-${pubParts.day} ${pubParts.hour}:${pubParts.minute}`
+	: `${pubParts.year}-${pubParts.month}-${pubParts.day}`;
 
 const isDev = import.meta.env.DEV;
 const hasCover = Boolean(cover);
@@ -59,45 +68,71 @@ const topLevelCount = tocHeadings.filter((h) => h.depth === tocMinLevel).length;
 const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 ---
 
-<ReadingShell title={title} description={description || excerpt || ''} image={cover}>
+<ReadingShell title={title} description={description || excerpt || ''} image={cover} immersiveEnabled={true}>
 	<article class:list={['r-article', 'r-card', 'r-card--reading', hasCover && 'r-article--has-cover']}>
-		{cover && (
-			<figure class="r-article__cover">
-				<div class="r-article__cover-frame">
-					<img
-						src={cover}
-						alt={coverCaption || title}
-						loading="eager"
-						decoding="async"
-						fetchpriority="high"
-					/>
-				</div>
-				{coverCaption && <figcaption class="r-article__cover-caption">{coverCaption}</figcaption>}
-			</figure>
-		)}
-
 		<div class:list={[hasCover ? 'r-article__sheet' : 'r-article__flow']}>
-			<header class="r-article__header">
-				<h1 class="r-page-title r-article__title">{title}</h1>
+			<header class="r-article__header cd-article-header">
+				<div class="cd-article-header__top">
+					<h1 class="cd-page-title r-article__title">{title}</h1>
+					<button type="button" id="reader-exit" class="cd-reader-exit" aria-label="退出沉浸阅读">
+						退出沉浸
+					</button>
+				</div>
 
-				<div class="r-meta">
-					<span><FormattedDate date={pubDate} showTime={showPubTime} /></span>
-					{topicLabels.map((label) => (
-						topicLinksEnabled ? (
-							<a href={`/tags/${label}/`} class="r-meta__link">{label}</a>
-						) : (
-							<span>{label}</span>
-						)
-					))}
-					{readingTime && <span>{readingTime} min</span>}
+				<div class="cd-article-meta">
+					<span><time datetime={pubDate.toISOString()}>{pubDateDisplay}</time></span>
+					{topicLabels.length > 0 && (
+						<>
+							<span class="cd-article-meta__sep" aria-hidden="true">·</span>
+							<span class="cd-article-meta__tags">
+								{topicLabels.map((label) => (
+									topicLinksEnabled ? (
+										<a href={`/tags/${label}/`} class="cd-article-meta__tag">#{label}</a>
+									) : (
+										<span class="cd-article-meta__tag">#{label}</span>
+									)
+								))}
+							</span>
+						</>
+					)}
+					{wordCount && (
+						<span class="cd-article-meta__desktop">
+							<span class="cd-article-meta__sep" aria-hidden="true">·</span>
+							<span>共 {wordCount.toLocaleString()} 字</span>
+						</span>
+					)}
+					{readingTime && (
+						<span class="cd-article-meta__desktop">
+							<span class="cd-article-meta__sep" aria-hidden="true">·</span>
+							<span>约 {readingTime} 分钟</span>
+						</span>
+					)}
 					{updatedDate && (
-						<span>更新于 <FormattedDate date={updatedDate} /></span>
+						<span class="cd-article-meta__desktop">
+							<span class="cd-article-meta__sep" aria-hidden="true">·</span>
+							<span>更新于 <FormattedDate date={updatedDate} /></span>
+						</span>
 					)}
 					{isDev && draft && <span class="r-draft !ml-0">草稿</span>}
 				</div>
 
 				{description && <p class="r-article__desc">{description}</p>}
 			</header>
+
+			{cover && (
+				<figure class="r-article__cover">
+					<div class="r-article__cover-frame">
+						<img
+							src={cover}
+							alt={coverCaption || title}
+							loading="eager"
+							decoding="async"
+							fetchpriority="high"
+						/>
+					</div>
+					{coverCaption && <figcaption class="r-article__cover-caption">{coverCaption}</figcaption>}
+				</figure>
+			)}
 
 			<div class="r-prose md-theme post-content content" id="lightgallery">
 				<slot />
@@ -151,58 +186,103 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 </ReadingShell>
 
 <style>
-	.r-article__title {
-		margin: 0 0 var(--r-space-sm) !important;
-		font-family: var(--r-font-body) !important;
-		font-size: var(--r-text-display) !important;
-		font-weight: 600 !important;
-		line-height: 1.22 !important;
-		letter-spacing: -0.025em !important;
-		color: var(--r-ink-strong, var(--r-ink)) !important;
+	.cd-article-header {
+		margin-bottom: 24px !important;
 	}
 
-	.r-meta {
-		margin-bottom: 0;
+	.cd-article-header__top {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 12px;
+	}
+
+	.r-article__title {
+		margin: 0 !important;
+		flex: 1;
+		min-width: 0;
+	}
+
+	.cd-reader-exit {
+		display: none;
+		flex-shrink: 0;
+		padding: 5px 12px;
+		border: 1px solid var(--cd-border);
+		border-radius: 999px;
+		background: var(--cd-panel);
+		font-family: var(--cd-font-kai);
+		font-size: 12.5px;
+		line-height: 1.4;
+		color: var(--cd-muted);
+		cursor: pointer;
+		transition: color 180ms ease, border-color 180ms ease;
+	}
+
+	.cd-reader-exit:hover {
+		color: var(--cd-text);
+		border-color: var(--cd-muted);
+	}
+
+	:global(body[data-reading="immersive"]) .cd-reader-exit {
+		display: inline-flex;
+		align-items: center;
+	}
+
+	.cd-article-meta {
+		margin-top: 10px;
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem 0.85rem;
-		font-family: var(--r-font-ui);
-		font-size: var(--r-text-xs);
-		color: var(--r-ink-faint);
-	}
-
-	.r-meta :global(time) {
+		align-items: baseline;
+		gap: 4px 7px;
+		font-family: var(--cd-font-kai);
+		font-size: 13px;
+		line-height: 1.55;
+		color: var(--cd-faint);
 		font-variant-numeric: tabular-nums;
 	}
 
-	.r-meta__link {
-		border-bottom: 0;
-		color: var(--r-ink-soft);
-		text-decoration: underline;
-		text-decoration-color: transparent;
-		text-decoration-thickness: 1px;
-		text-underline-offset: var(--r-link-underline-offset);
-		transition: color 0.2s ease, text-decoration-color 0.2s ease;
+	.cd-article-meta__sep {
+		opacity: 0.55;
+		user-select: none;
 	}
 
-	.r-meta__link:hover {
-		color: var(--r-link);
-		text-decoration-color: var(--r-link-underline-color);
+	.cd-article-meta__tags {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: 0 7px;
+	}
+
+	.cd-article-meta__tag {
+		color: var(--cd-accent) !important;
+		text-decoration: none !important;
+		border: 0 !important;
+		transition: opacity 160ms ease;
+	}
+
+	.cd-article-meta__tag:hover {
+		opacity: 0.8;
+		text-decoration: underline !important;
+		text-underline-offset: 3px;
+	}
+
+	.cd-article-meta__desktop {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 7px;
 	}
 
 	.r-article__desc {
-		margin: var(--r-space-sm) 0 0;
+		margin: 12px 0 0;
 		font-family: var(--r-font-body);
-		font-size: 1rem;
-		line-height: 1.7;
-		color: var(--r-ink-soft);
+		font-size: 15px;
+		line-height: 1.75;
+		color: var(--cd-muted);
 	}
 
 	.r-article__tail {
-		margin-top: var(--r-space-lg);
-		padding-top: var(--r-space-md);
-		border-top: 0;
+		margin-top: 32px !important;
+		padding: 20px 0 0 !important;
+		border-top: 0 !important;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -304,13 +384,18 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 
 	.r-article {
 		position: relative;
+		width: 100%;
+		min-width: 0;
+		max-width: 100%;
 		--dock-gap: var(--space-md);
-		--r-article-pad-x: clamp(1.2rem, 4vw, 2.625rem);
-		--r-article-pad-bottom: clamp(1.9rem, 4.8vw, 3rem);
 	}
 
-	.r-article__flow {
-		display: contents;
+	.r-article__flow,
+	.r-article__sheet {
+		width: 100%;
+		min-width: 0;
+		max-width: 100%;
+		padding: 0 !important;
 	}
 
 	/* 封面图：白卡顶部贴边画幅（与首页双区纸卡同源，外层不裁切以保留右侧粘性目录） */
@@ -319,7 +404,7 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 	}
 
 	.r-article__cover {
-		margin: 0;
+		margin: 0 0 24px;
 	}
 
 	.r-article__cover-frame {
@@ -327,9 +412,9 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 		overflow: hidden;
 		aspect-ratio: 2 / 1;
 		max-height: 360px;
-		border-radius: calc(var(--r-card-radius, 6px) - 1px) calc(var(--r-card-radius, 6px) - 1px) 0 0;
-		background: color-mix(in oklab, var(--r-bg) 70%, var(--r-card-bg, var(--r-bg)));
-		border-bottom: 1px solid var(--r-divider);
+		border: 1px solid var(--cd-border);
+		border-radius: 6px;
+		background: var(--cd-panel);
 	}
 
 	.r-article__cover-frame img {
@@ -343,37 +428,20 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 
 	.r-article__cover-caption {
 		margin: 0;
-		padding: 0.52rem var(--r-article-pad-x);
-		border-bottom: 1px solid var(--r-divider);
-		background: color-mix(in oklab, var(--r-bg) 48%, var(--r-card-bg, var(--r-bg)));
+		padding: 8px 0 0;
+		border-bottom: 0;
+		background: transparent;
 		font-family: var(--r-font-ui);
-		font-size: 0.74rem;
+		font-size: 12.5px;
 		line-height: 1.5;
-		color: var(--r-ink-faint);
+		color: var(--cd-faint);
 		text-align: left;
 	}
 
-	.r-article--has-cover .r-article__sheet {
-		padding: clamp(1.45rem, 3.6vw, 2.2rem) var(--r-article-pad-x) var(--r-article-pad-bottom);
-	}
-
 	@media (max-width: 640px) {
-		.r-article {
-			--r-article-pad-x: 1.05rem;
-			--r-article-pad-bottom: 1.5rem;
-		}
-
 		.r-article__cover-frame {
 			aspect-ratio: 16 / 10;
 			max-height: 260px;
-		}
-
-		.r-article__cover-caption {
-			padding: 0.45rem var(--r-article-pad-x);
-		}
-
-		.r-article--has-cover .r-article__sheet {
-			padding: 1.25rem var(--r-article-pad-x) var(--r-article-pad-bottom);
 		}
 	}
 

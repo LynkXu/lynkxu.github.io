@@ -1,8 +1,8 @@
 ---
 import ReadingShell from '../../layouts/ReadingShell.astro';
-import FormattedDate from '../../components/FormattedDate.astro';
 import { getBlogPostHref, getPublishedBlogPosts } from '../../lib/blog';
 import { INCLUDE_DRAFTS } from '../../utils/drafts';
+import { getSiteDateParts } from '../../utils/date';
 
 export async function getStaticPaths() {
 	const allPosts = await getPublishedBlogPosts();
@@ -27,36 +27,118 @@ export async function getStaticPaths() {
 }
 
 const { posts, tag } = Astro.props;
-const tagMetaLinkClass = 'border-b-0 text-[var(--r-ink-soft)] underline decoration-transparent decoration-1 underline-offset-[var(--r-link-underline-offset)] transition-[color,text-decoration-color] duration-200 hover:text-[var(--r-link)] hover:decoration-[var(--r-link-underline-color)]';
+
+function getFullDate(date: Date) {
+	const { year, month, day } = getSiteDateParts(date);
+	return `${year}-${month}-${day}`;
+}
 ---
 
 <ReadingShell title={`标签：${tag}`} description={`带有「${tag}」标签的全部文章`}>
-	<header class="r-page-head">
-		<h1 class="r-page-title r-page-head__title">{tag}</h1>
-		<p class="r-page-head__meta">
-			<span>{posts.length} 篇文章</span>
-			<a href="/tags" class={tagMetaLinkClass}>← 全部标签</a>
-		</p>
+	<header class="cd-page-header">
+		<div class="cd-page-heading">
+			<h1 class="cd-page-title">#{tag}</h1>
+			<div class="cd-page-subtitle">
+				<span>共 {posts.length} 篇内容</span>
+				<span class="cd-page-subtitle__sep" aria-hidden="true">·</span>
+				<a href="/tags" class="is-accent">切换标签</a>
+				<span class="cd-page-subtitle__sep" aria-hidden="true">·</span>
+				<a href="/blog">清除筛选</a>
+			</div>
+		</div>
 	</header>
 
-	<div class="r-card">
-		<ol class="r-post-list">
-			{posts.map((post) => (
-				<li class="r-post-list__item">
-					<div class="r-post-list__main">
-						<a
-							href={getBlogPostHref(post)}
-							class="r-post-list__title"
-						>
+	<ol class="cd-tag-rows">
+		{posts.map((post) => {
+			const dateStr = getFullDate(post.data.pubDate);
+			return (
+				<li class="cd-tag-row">
+					<time class="cd-tag-row__date" datetime={post.data.pubDate.toISOString()}>
+						{dateStr}
+					</time>
+					<div class="cd-tag-row__main">
+						<a href={getBlogPostHref(post)} class="cd-tag-row__title">
 							{post.data.title}
 						</a>
 						{INCLUDE_DRAFTS && post.data.draft && <span class="r-draft">草稿</span>}
 					</div>
-					<span class="r-post-list__date">
-						<FormattedDate date={post.data.pubDate} />
-					</span>
 				</li>
-			))}
-		</ol>
-	</div>
+			);
+		})}
+	</ol>
 </ReadingShell>
+
+<style>
+	.cd-tag-rows {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+
+	.cd-tag-row {
+		display: grid;
+		grid-template-columns: 96px minmax(0, 1fr);
+		align-items: baseline;
+		gap: 14px;
+		padding: 8px 0;
+		margin: 0;
+		background: transparent;
+	}
+
+	.cd-tag-row__date {
+		font-family: var(--cd-font-kai);
+		font-size: 13.5px;
+		color: var(--cd-faint);
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+		transition: color 160ms ease;
+	}
+
+	.cd-tag-row:hover .cd-tag-row__date {
+		color: var(--cd-muted);
+	}
+
+	.cd-tag-row__main {
+		min-width: 0;
+	}
+
+	.cd-tag-row__title {
+		font-family: var(--r-font-body);
+		font-size: 15.5px;
+		line-height: 1.55;
+		color: var(--cd-text) !important;
+		border: 0 !important;
+		text-decoration: underline !important;
+		text-decoration-color: transparent !important;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.24em;
+		transition: color 160ms ease, text-decoration-color 160ms ease;
+	}
+
+	.cd-tag-row:hover .cd-tag-row__title,
+	.cd-tag-row__title:focus-visible {
+		color: var(--cd-accent) !important;
+		text-decoration-color: color-mix(in oklab, var(--cd-accent) 45%, transparent) !important;
+	}
+
+	@media (max-width: 640px) {
+		.cd-tag-row {
+			grid-template-columns: 1fr;
+			gap: 2px;
+			padding: 8px 0;
+			margin: 0;
+		}
+
+		.cd-tag-row__date {
+			order: 2;
+			font-size: 12px;
+		}
+
+		.cd-tag-row__main {
+			order: 1;
+		}
+	}
+</style>

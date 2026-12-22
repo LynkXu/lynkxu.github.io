@@ -19,26 +19,67 @@ const topics = Array.from(postsByTopic.entries())
 		href: `/tags/${name}/`,
 	}))
 	.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-const tagCloudClass = 'r-tag-cloud m-0 flex list-none flex-wrap gap-x-[1.35rem] gap-y-[0.7rem] p-0 [font-family:var(--r-font-ui)] [font-size:var(--r-text)]';
-const tagLinkClass = 'inline-flex items-baseline gap-[0.3rem] border-b-0 text-[var(--r-ink)] underline decoration-transparent decoration-1 underline-offset-[var(--r-link-underline-offset)] transition-[color,text-decoration-color] duration-200 hover:text-[var(--r-link)] hover:decoration-[var(--r-link-underline-color)]';
-const tagCountClass = 'r-tag-cloud__count [font-size:var(--r-text-xs)] text-[var(--r-ink-faint)] [font-variant-numeric:tabular-nums]';
 ---
 
 <ReadingShell title="标签" description="浏览全部标签">
-	<header class="r-page-head">
-		<h1 class="r-page-title r-page-head__title">标签</h1>
+	<header class="cd-page-header">
+		<div class="cd-page-heading">
+			<h1 class="cd-page-title">标签</h1>
+			<div class="cd-page-subtitle">
+				<span>共 {topics.length} 个标签</span>
+				<span class="cd-page-subtitle__sep" aria-hidden="true">·</span>
+				<a href="/blog">返回归档</a>
+			</div>
+		</div>
 	</header>
 
-	<div class="r-card">
-		<ul class={tagCloudClass} aria-label="标签索引">
-			{topics.map((topic) => (
-				<li>
-					<a href={topic.href} class={tagLinkClass}>
-						{topic.name}
-						<span class={tagCountClass}>{topic.count}</span>
-					</a>
-				</li>
-			))}
-		</ul>
-	</div>
+	<ul class="cd-tags-cloud" aria-label="标签索引">
+		{topics.map((topic) => (
+			<li>
+				<a href={topic.href} class="cd-tag-pill">
+					<span>#{topic.name}</span>
+					<span class="cd-tag-pill__count">{topic.count}</span>
+				</a>
+			</li>
+		))}
+	</ul>
 </ReadingShell>
+
+<style>
+	.cd-tags-cloud {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px 12px;
+	}
+
+	.cd-tag-pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 6px 13px;
+		border: 1px solid var(--cd-border);
+		border-radius: 999px;
+		background: var(--cd-code-bg);
+		font-family: var(--cd-font-kai);
+		font-size: 14px;
+		color: var(--cd-text) !important;
+		text-decoration: none !important;
+		transition: transform 160ms ease, border-color 160ms ease, color 160ms ease, background-color 160ms ease;
+	}
+
+	.cd-tag-pill:hover {
+		transform: translateY(-1px);
+		border-color: var(--cd-accent);
+		color: var(--cd-accent) !important;
+		background: var(--cd-panel);
+	}
+
+	.cd-tag-pill__count {
+		font-size: 12px;
+		color: var(--cd-faint);
+		font-variant-numeric: tabular-nums;
+	}
+</style>
