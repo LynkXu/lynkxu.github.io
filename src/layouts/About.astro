@@ -76,6 +76,16 @@ const blogHistory = [
 			<slot />
 		</article>
 
+		<section class="cd-about__guestbook" aria-label="留言">
+			<Comments
+				collapsible={true}
+				title="留言"
+				subtitle="有什么想说的，或只是路过打个招呼，都可以留在这里。"
+				twikooPath="/message"
+				anchorId="message"
+			/>
+		</section>
+
 		<aside class="cd-about__extras" aria-labelledby="about-more-title" data-about-extras>
 			<div class="cd-about__extras-head">
 				<h2 id="about-more-title" class="cd-section-title cd-about__extras-title">附记</h2>
@@ -117,16 +127,6 @@ const blogHistory = [
 				<SponsorAbout />
 			</div>
 		</aside>
-
-		<section class="cd-about__guestbook" aria-label="留言">
-			<Comments
-				collapsible={true}
-				title="留言"
-				subtitle="有什么想说的，或只是路过打个招呼，都可以留在这里。"
-				twikooPath="/message"
-				anchorId="message"
-			/>
-		</section>
 	</section>
 </ReadingShell>
 
