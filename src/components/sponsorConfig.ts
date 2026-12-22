@@ -35,25 +35,11 @@ export const SPONSOR_GROUPS: SponsorGroup[] = [
 		items: [
 			{
 				id: 'evm',
-				name: 'ETH(EVM)',
-				desc: 'ETH / BSC / Polygon / Arbitrum / Optimism',
+				name: 'EVM',
+				desc: 'ETH / USDT · Ethereum / Arbitrum / BSC / Polygon / Optimism',
 				image: '/sponsor/evm.jpg',
 				address: '0x345FD9765177535c356e789f283f75967BF08217',
 				color: '#627eea',
-			},
-			{
-				id: 'usdt_arb',
-				name: 'USDT(Arb)',
-				image: '/sponsor/usdt_arb.jpg',
-				address: '0xBdf4910767422E3276Bf866b22c72737F2A53628',
-				color: '#2d3748',
-			},
-			{
-				id: 'usdt_bnb',
-				name: 'USDT(BNB)',
-				image: '/sponsor/usdt_bnb.jpg',
-				address: '0xBdf4910767422E3276Bf866b22c72737F2A53628',
-				color: '#f3ba2f',
 			},
 		],
 	},
