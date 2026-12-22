@@ -6,9 +6,10 @@ interface Props {
 	minLevel?: number;
 	maxLevel?: number;
 	title?: string;
+	navId?: string;
 }
 
-const { headings = [], minLevel = 2, maxLevel = 3, title = '目录' } = Astro.props;
+const { headings = [], minLevel = 2, maxLevel = 3, title = '目录', navId } = Astro.props;
 
 const items = headings.filter((h) => h.depth >= minLevel && h.depth <= maxLevel);
 
@@ -42,7 +43,7 @@ const tree = buildTree(items);
 
 {items.length > 0 && (
 	<aside class="toc-container" data-has-content="true">
-		<nav id="toc-nav" class="toc" aria-label={title}>
+		<nav id={navId} class="toc" aria-label={title}>
 			<ul class="toc-list">
 				{tree.map((node) => (
 					<li class={`toc-item toc-level-${node.heading.depth}`}>

@@ -472,6 +472,17 @@ html[data-theme='dark']:has(.portal-surface.cd-surface:not(.portal-surface--wide
   body.reading-surface .portal-surface.cd-surface .r-prose.md-theme :is(blockquote, li, details) > :last-child {
     margin-bottom: 0 !important;
   }
+
+  /* Clear the 42px sticky reading bar when jumping to headings on mobile or immersive mode */
+  body.reading-surface[data-reading="immersive"] .portal-surface.cd-surface .r-prose.md-theme :is(h1, h2, h3, h4, h5, h6) {
+    scroll-margin-top: 64px !important;
+  }
+
+  @media (max-width: 900px) {
+    body.reading-surface .portal-surface.cd-surface .r-prose.md-theme :is(h1, h2, h3, h4, h5, h6) {
+      scroll-margin-top: 64px !important;
+    }
+  }
 }
 
 body.reading-surface .portal-surface.cd-surface :focus-visible {
@@ -567,57 +578,6 @@ body.reading-surface .portal-surface.cd-surface .r-prose.md-theme img:not(.link-
   border-radius: 6px;
 }
 
-/* Override NavButton desktop marginalia to stay cleanly tucked as a floating button in 3-col layout */
-.cd-surface .r-article .reading-dock-rail {
-  position: static;
-  width: auto;
-  height: auto;
-  pointer-events: auto;
-}
-
-.cd-surface .r-article .reading-dock {
-  position: fixed !important;
-  left: auto !important;
-  right: 24px !important;
-  bottom: 78px !important;
-  top: auto !important;
-  align-items: flex-end !important;
-  z-index: 39;
-}
-
-.cd-surface .r-article .reading-dock__toc-btn {
-  display: inline-flex !important;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 1px solid var(--cd-border);
-  background: var(--cd-panel);
-  color: var(--cd-muted);
-  box-shadow: none;
-}
-
-.cd-surface .r-article .reading-dock__toc-btn:hover {
-  color: var(--cd-text);
-}
-
-.portal-surface.cd-surface .r-article .reading-dock__popover {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 10px);
-  width: min(260px, calc(100vw - 36px));
-  padding: 12px 14px;
-  border: 1px solid var(--cd-border);
-  border-radius: 12px;
-  background: var(--cd-bg) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
-}
-
-.cd-surface .r-article .reading-dock__popover[hidden] {
-  display: none !important;
-}
-
 /* Comments surface harmonization */
 .cd-surface .r-comments-card {
   padding: 0 !important;
@@ -632,16 +592,6 @@ body.reading-surface .portal-surface.cd-surface .r-prose.md-theme img:not(.link-
 @media (max-width: 900px) {
   .cd-surface {
     --cd-pad-x: 20px;
-  }
-
-  .cd-surface .r-article .reading-dock {
-    right: 16px !important;
-    bottom: 68px !important;
-  }
-
-  .cd-surface .r-article .reading-dock__toc-btn {
-    width: 40px;
-    height: 40px;
   }
 }
 

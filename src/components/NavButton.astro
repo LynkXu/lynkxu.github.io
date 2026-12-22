@@ -3,179 +3,277 @@ import type { MarkdownHeading } from 'astro';
 import Toc from './Toc.astro';
 
 interface Props {
+	variant?: 'dock' | 'bar';
 	headings?: MarkdownHeading[];
 	tocMinLevel?: number;
 	tocMaxLevel?: number;
 	topLevelCount?: number;
+	articleTitle?: string;
 }
 
 const {
+	variant = 'dock',
 	headings = [],
 	tocMinLevel = 2,
 	tocMaxLevel = 3,
 	topLevelCount = 0,
+	articleTitle = '目录',
 } = Astro.props;
 
 const hasToc = headings.length > 0;
 ---
 
 {
-	hasToc && (
-		<div class='reading-dock-rail'>
-			<div class='reading-dock' id='readingDock'>
-				<div
-					class='reading-dock__popover'
-					id='readingDockPopover'
-					role='region'
-					aria-label='文章目录'
-					hidden
-				>
-					<div class='reading-dock__popover-head'>
-						<span class='reading-dock__popover-title'>
-							目录
-							{topLevelCount > 0 && (
-								<span class='reading-dock__popover-count'>· {topLevelCount} 节</span>
-							)}
-						</span>
-					</div>
-					<div class='reading-dock__toc-body'>
-						<Toc
-							headings={headings}
-							minLevel={tocMinLevel}
-							maxLevel={tocMaxLevel}
-							title='本页目录'
-						/>
-					</div>
+	hasToc && variant === 'dock' && (
+		<div class="cd-dock-toc" id="cd-dock-toc" data-toc-dock>
+			<div
+				id="cd-dock-toc-popover"
+				class="cd-dock-toc__popover"
+				role="region"
+				aria-label="文章目录"
+				hidden
+			>
+				<div class="cd-dock-toc__head">
+					<span class="cd-dock-toc__title">
+						目录
+						{topLevelCount > 0 && (
+							<span class="cd-dock-toc__count">· {topLevelCount} 节</span>
+						)}
+					</span>
 				</div>
+				<div class="cd-dock-toc__body" data-toc-scroll>
+					<Toc
+						headings={headings}
+						minLevel={tocMinLevel}
+						maxLevel={tocMaxLevel}
+						title="文章目录"
+					/>
+				</div>
+			</div>
 
-				<button
-					class='reading-dock__toc-btn'
-					id='tocToggle'
-					type='button'
-					aria-label='展开目录'
-					title='目录'
-					aria-expanded='false'
-					aria-controls='readingDockPopover'
-					aria-haspopup='true'
+			<button
+				type="button"
+				id="cd-dock-toc-toggle"
+				class="cd-dock-btn cd-dock-toc__btn"
+				aria-expanded="false"
+				aria-controls="cd-dock-toc-popover"
+				aria-haspopup="true"
+				aria-label="展开文章目录"
+				data-tooltip="目录"
+			>
+				<svg
+					class="cd-dock-toc__icon cd-dock-toc__icon--list"
+					viewBox="0 0 24 24"
+					width="16"
+					height="16"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.8"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
 				>
-					<svg
-						class='reading-dock__icon reading-dock__toc-icon'
-						viewBox='0 0 24 24'
-						fill='none'
-						stroke='currentColor'
-						stroke-width='1.85'
-						stroke-linecap='round'
-						stroke-linejoin='round'
-						aria-hidden='true'
-					>
-						<path d='M4 6h16' />
-						<path d='M4 12h11' />
-						<path d='M4 18h14' />
-					</svg>
-					<svg
-						class='reading-dock__icon reading-dock__close-icon'
-						viewBox='0 0 24 24'
-						fill='none'
-						stroke='currentColor'
-						stroke-width='1.85'
-						stroke-linecap='round'
-						stroke-linejoin='round'
-						aria-hidden='true'
-					>
-						<path d='M18 6 6 18' />
-						<path d='m6 6 12 12' />
-					</svg>
-				</button>
+					<path d="M4 6h16" />
+					<path d="M4 12h11" />
+					<path d="M4 18h14" />
+				</svg>
+				<svg
+					class="cd-dock-toc__icon cd-dock-toc__icon--close"
+					viewBox="0 0 24 24"
+					width="15"
+					height="15"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.85"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="M18 6 6 18" />
+					<path d="m6 6 12 12" />
+				</svg>
+			</button>
+		</div>
+	)
+}
+
+{
+	hasToc && variant === 'bar' && (
+		<div class="cd-bar-toc" id="cd-bar-toc" data-toc-bar data-default-label={articleTitle}>
+			<button
+				type="button"
+				id="cd-bar-toc-toggle"
+				class="cd-bar-toc__trigger"
+				aria-expanded="false"
+				aria-controls="cd-bar-toc-popover"
+				aria-haspopup="true"
+				aria-label="展开文章目录"
+			>
+				<svg
+					class="cd-bar-toc__list-icon"
+					viewBox="0 0 24 24"
+					width="14"
+					height="14"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.85"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="M4 6h16" />
+					<path d="M4 12h11" />
+					<path d="M4 18h14" />
+				</svg>
+				<span id="cd-bar-toc-label" class="cd-bar-toc__current">{articleTitle}</span>
+				<svg
+					class="cd-bar-toc__chevron"
+					viewBox="0 0 24 24"
+					width="13"
+					height="13"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.9"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="m6 9 6 6 6-6" />
+				</svg>
+			</button>
+
+			<div
+				id="cd-bar-toc-popover"
+				class="cd-bar-toc__popover"
+				role="region"
+				aria-label="文章目录"
+				hidden
+			>
+				<div class="cd-bar-toc__popover-head">
+					<span class="cd-bar-toc__popover-title">
+						目录
+						{topLevelCount > 0 && (
+							<span class="cd-bar-toc__popover-count">· {topLevelCount} 节</span>
+						)}
+					</span>
+				</div>
+				<div class="cd-bar-toc__popover-body" data-toc-scroll>
+					<Toc
+						headings={headings}
+						minLevel={tocMinLevel}
+						maxLevel={tocMaxLevel}
+						title="本页目录"
+					/>
+				</div>
 			</div>
 		</div>
 	)
 }
 
 <script>
-	let dockCleanup: (() => void) | null = null;
+	let tocCleanup: (() => void) | null = null;
 
 	function getScrollY() {
 		return window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
 	}
 
-	function initReadingDock() {
-		dockCleanup?.();
+	function initArticleToc() {
+		tocCleanup?.();
 
-		const dock = document.getElementById('readingDock');
-		if (!dock) return;
+		const dockRoot = document.querySelector<HTMLElement>('[data-toc-dock]');
+		const barRoot = document.querySelector<HTMLElement>('[data-toc-bar]');
+		if (!dockRoot && !barRoot) return;
 
-		const tocToggle = document.getElementById('tocToggle') as HTMLButtonElement | null;
-		const popover = document.getElementById('readingDockPopover');
-		const tocBody = popover?.querySelector<HTMLElement>('.reading-dock__toc-body') ?? null;
+		const dockToggle = document.getElementById('cd-dock-toc-toggle') as HTMLButtonElement | null;
+		const dockPopover = document.getElementById('cd-dock-toc-popover');
+		const dockScroll = dockPopover?.querySelector<HTMLElement>('[data-toc-scroll]') ?? null;
+
+		const barToggle = document.getElementById('cd-bar-toc-toggle') as HTMLButtonElement | null;
+		const barPopover = document.getElementById('cd-bar-toc-popover');
+		const barScroll = barPopover?.querySelector<HTMLElement>('[data-toc-scroll]') ?? null;
+		const barLabel = document.getElementById('cd-bar-toc-label');
+		const defaultLabel = barRoot?.dataset.defaultLabel || '目录';
+
 		const postContent = document.querySelector<HTMLElement>('.post-content');
-		const wideMarginQuery = window.matchMedia('(min-width: 1060px)');
-
-		const tocLinks = popover
-			? Array.from(popover.querySelectorAll<HTMLAnchorElement>('.toc-link'))
+		const dockLinks = dockRoot
+			? Array.from(dockRoot.querySelectorAll<HTMLAnchorElement>('.toc-link'))
 			: [];
-		const headingTargets = tocLinks
+		const barLinks = barRoot
+			? Array.from(barRoot.querySelectorAll<HTMLAnchorElement>('.toc-link'))
+			: [];
+
+		const referenceLinks = dockLinks.length > 0 ? dockLinks : barLinks;
+		const targets = referenceLinks
 			.map((link) => {
 				const href = link.getAttribute('href') || '';
 				if (!href.startsWith('#')) return null;
 				const id = decodeURIComponent(href.slice(1));
 				const el = document.getElementById(id);
-				return el ? { link, el } : null;
+				const text = (link.textContent || '').trim();
+				return el ? { id, el, text } : null;
 			})
-			.filter((item): item is { link: HTMLAnchorElement; el: HTMLElement } => item !== null);
+			.filter((item): item is { id: string; el: HTMLElement; text: string } => item !== null);
 
-		let isOpen = false;
+		if (targets.length === 0) return;
+
+		let isDockOpen = false;
+		let isBarOpen = false;
 		let animationFrame = 0;
+		let lastActiveIndex = -1;
 
-		function isWideMargin() {
-			return !document.querySelector('.cd-surface') && wideMarginQuery.matches;
+		function scrollActiveIntoContainer(container: HTMLElement | null, activeLink: HTMLElement | null) {
+			if (!container || !activeLink) return;
+			const cRect = container.getBoundingClientRect();
+			const aRect = activeLink.getBoundingClientRect();
+			if (cRect.height <= 0) return;
+			const pad = 16;
+			if (aRect.top < cRect.top + pad) {
+				container.scrollTop -= cRect.top + pad - aRect.top;
+			} else if (aRect.bottom > cRect.bottom - pad) {
+				container.scrollTop += aRect.bottom - (cRect.bottom - pad);
+			}
 		}
 
-		function setPopoverOpen(nextOpen: boolean, restoreFocus = false) {
-			if (!popover || !tocToggle) return;
-			isOpen = nextOpen;
-			dock.classList.toggle('is-open', isOpen);
-			popover.hidden = !isOpen;
-			tocToggle.setAttribute('aria-expanded', String(isOpen));
-			tocToggle.setAttribute('aria-label', isOpen ? '收起目录' : '展开目录');
-			tocToggle.title = isOpen ? '收起目录' : '目录';
+		function setDockOpen(nextOpen: boolean, restoreFocus = false) {
+			if (!dockRoot || !dockPopover || !dockToggle) return;
+			isDockOpen = nextOpen;
+			dockRoot.classList.toggle('is-open', isDockOpen);
+			dockPopover.hidden = !isDockOpen;
+			dockToggle.setAttribute('aria-expanded', String(isDockOpen));
+			dockToggle.setAttribute('aria-label', isDockOpen ? '收起文章目录' : '展开文章目录');
+			dockToggle.dataset.tooltip = isDockOpen ? '收起目录' : '目录';
 
-			if (isOpen) {
-				const activeLink = popover.querySelector<HTMLElement>('.toc-link.active');
-				if (activeLink && tocBody) {
-					window.requestAnimationFrame(() => {
-						activeLink.scrollIntoView({ block: 'nearest' });
-					});
-				}
+			if (isDockOpen) {
+				const activeLink = dockPopover.querySelector<HTMLElement>('.toc-link.active');
+				window.requestAnimationFrame(() => {
+					scrollActiveIntoContainer(dockScroll, activeLink);
+				});
 			} else if (restoreFocus) {
-				tocToggle.focus();
+				dockToggle.focus();
 			}
 		}
 
-		function updateActiveHeading() {
-			animationFrame = 0;
-			if (headingTargets.length === 0) return;
+		function setBarOpen(nextOpen: boolean, restoreFocus = false) {
+			if (!barRoot || !barPopover || !barToggle) return;
+			isBarOpen = nextOpen;
+			barRoot.classList.toggle('is-open', isBarOpen);
+			barPopover.hidden = !isBarOpen;
+			barToggle.setAttribute('aria-expanded', String(isBarOpen));
+			barToggle.setAttribute('aria-label', isBarOpen ? '收起文章目录' : '展开文章目录');
 
-			const offset = 128;
-			const scrollY = getScrollY();
-			const reachedArticleEnd =
-				(postContent ? postContent.getBoundingClientRect().bottom <= window.innerHeight + 32 : false) ||
-				window.innerHeight + scrollY >= document.documentElement.scrollHeight - 24;
-
-			let activeIndex = 0;
-			if (reachedArticleEnd) {
-				activeIndex = headingTargets.length - 1;
-			} else {
-				for (let i = 0; i < headingTargets.length; i += 1) {
-					if (headingTargets[i].el.getBoundingClientRect().top <= offset) {
-						activeIndex = i;
-					} else {
-						break;
-					}
-				}
+			if (isBarOpen) {
+				const activeLink = barPopover.querySelector<HTMLElement>('.toc-link.active');
+				window.requestAnimationFrame(() => {
+					scrollActiveIntoContainer(barScroll, activeLink);
+				});
+			} else if (restoreFocus) {
+				barToggle.focus();
 			}
+		}
 
-			headingTargets.forEach(({ link }, index) => {
-				const active = index === activeIndex;
+		function applyActiveState(links: HTMLAnchorElement[], activeIndex: number) {
+			links.forEach((link, idx) => {
+				const active = idx === activeIndex;
 				link.classList.toggle('active', active);
 				if (active) {
 					link.setAttribute('aria-current', 'location');
@@ -185,248 +283,307 @@ const hasToc = headings.length > 0;
 			});
 		}
 
+		function updateActiveHeading() {
+			animationFrame = 0;
+			const offset = 128;
+			const scrollY = getScrollY();
+			const reachedArticleEnd =
+				(postContent ? postContent.getBoundingClientRect().bottom <= window.innerHeight + 32 : false) ||
+				window.innerHeight + scrollY >= document.documentElement.scrollHeight - 24;
+
+			let activeIndex = -1;
+			if (reachedArticleEnd) {
+				activeIndex = targets.length - 1;
+			} else {
+				for (let i = 0; i < targets.length; i += 1) {
+					if (targets[i].el.getBoundingClientRect().top <= offset) {
+						activeIndex = i;
+					} else {
+						break;
+					}
+				}
+			}
+
+			const highlightIndex = activeIndex >= 0 ? activeIndex : 0;
+			if (highlightIndex !== lastActiveIndex) {
+				lastActiveIndex = highlightIndex;
+				applyActiveState(dockLinks, highlightIndex);
+				applyActiveState(barLinks, highlightIndex);
+				if (isDockOpen) {
+					scrollActiveIntoContainer(dockScroll, dockLinks[highlightIndex] ?? null);
+				}
+			}
+
+			if (barLabel) {
+				barLabel.textContent = activeIndex >= 0 ? targets[activeIndex].text : defaultLabel;
+			}
+		}
+
 		function requestUpdate() {
 			if (animationFrame) return;
 			animationFrame = window.requestAnimationFrame(updateActiveHeading);
 		}
 
-		function onToggleClick() {
-			setPopoverOpen(!isOpen);
+		function onDockToggleClick() {
+			setDockOpen(!isDockOpen);
+		}
+
+		function onBarToggleClick() {
+			setBarOpen(!isBarOpen);
 		}
 
 		function onDocumentClick(event: MouseEvent) {
-			if (!isOpen || isWideMargin()) return;
 			const target = event.target as Node | null;
-			if (target && !dock.contains(target)) {
-				setPopoverOpen(false);
+			if (isDockOpen && dockRoot && target && !dockRoot.contains(target)) {
+				setDockOpen(false);
+			}
+			if (isBarOpen && barRoot && target && !barRoot.contains(target)) {
+				setBarOpen(false);
 			}
 		}
 
 		function onKeyDown(event: KeyboardEvent) {
-			if (event.key === 'Escape' && isOpen && !isWideMargin()) {
+			if (event.key !== 'Escape') return;
+			if (isDockOpen) {
 				event.preventDefault();
-				setPopoverOpen(false, true);
+				setDockOpen(false, true);
+			} else if (isBarOpen) {
+				event.preventDefault();
+				setBarOpen(false, true);
 			}
 		}
 
-		function onPopoverClick(event: MouseEvent) {
+		function onDockPopoverClick(event: MouseEvent) {
 			const target = event.target as HTMLElement | null;
-			if (target?.closest('a.toc-link') && !isWideMargin()) {
-				setPopoverOpen(false);
+			if (target?.closest('a.toc-link')) {
+				setDockOpen(false);
 			}
 		}
 
-		function onMediaChange() {
-			if (isWideMargin() && isOpen) {
-				setPopoverOpen(false);
+		function onBarPopoverClick(event: MouseEvent) {
+			const target = event.target as HTMLElement | null;
+			if (target?.closest('a.toc-link')) {
+				setBarOpen(false);
 			}
 		}
 
-		tocToggle?.addEventListener('click', onToggleClick);
-		popover?.addEventListener('click', onPopoverClick);
+		dockToggle?.addEventListener('click', onDockToggleClick);
+		dockPopover?.addEventListener('click', onDockPopoverClick);
+		barToggle?.addEventListener('click', onBarToggleClick);
+		barPopover?.addEventListener('click', onBarPopoverClick);
 		document.addEventListener('click', onDocumentClick);
 		document.addEventListener('keydown', onKeyDown);
 		window.addEventListener('scroll', requestUpdate, { passive: true });
 		window.addEventListener('resize', requestUpdate, { passive: true });
-		document.addEventListener('scroll', requestUpdate, { passive: true });
-		wideMarginQuery.addEventListener('change', onMediaChange);
 
 		updateActiveHeading();
 
-		dockCleanup = () => {
+		tocCleanup = () => {
 			if (animationFrame) window.cancelAnimationFrame(animationFrame);
-			tocToggle?.removeEventListener('click', onToggleClick);
-			popover?.removeEventListener('click', onPopoverClick);
+			dockToggle?.removeEventListener('click', onDockToggleClick);
+			dockPopover?.removeEventListener('click', onDockPopoverClick);
+			barToggle?.removeEventListener('click', onBarToggleClick);
+			barPopover?.removeEventListener('click', onBarPopoverClick);
 			document.removeEventListener('click', onDocumentClick);
 			document.removeEventListener('keydown', onKeyDown);
 			window.removeEventListener('scroll', requestUpdate);
 			window.removeEventListener('resize', requestUpdate);
-			document.removeEventListener('scroll', requestUpdate);
-			wideMarginQuery.removeEventListener('change', onMediaChange);
 		};
 	}
 
 	if (document.readyState === 'loading') {
-		document.addEventListener('DOMContentLoaded', initReadingDock, { once: true });
+		document.addEventListener('DOMContentLoaded', initArticleToc, { once: true });
 	} else {
-		initReadingDock();
+		initArticleToc();
 	}
 </script>
 
 <style>
-	.reading-dock-rail {
-		display: contents;
-	}
-
-	.reading-dock {
-		position: fixed;
-		right: var(--space-md);
-		bottom: var(--r-space-md, 1rem);
-		z-index: var(--z-fab, 30);
-		display: flex;
-		flex-direction: column;
-		align-items: flex-end;
-	}
-
-	/* 窄屏/移动端：右下角轻量圆形纸质目录按钮 */
-	.reading-dock__toc-btn {
+	/* ==========================================================================
+	   1. Desktop Right-Margin Dock TOC Button & Paper Popover
+	   ========================================================================== */
+	.cd-dock-toc {
 		position: relative;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: 40px;
-		height: 40px;
+	}
+
+	.cd-dock-toc__btn {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 38px;
+		height: 38px;
 		padding: 0;
-		border: 1px solid var(--r-card-border, var(--paper-card-border));
-		border-radius: 9999px;
-		background: color-mix(in oklab, var(--r-card-bg, var(--paper-card-bg)) 94%, transparent);
-		color: var(--r-ink-soft, var(--gray-color));
-		box-shadow: var(--r-card-shadow, var(--paper-card-shadow));
-		backdrop-filter: blur(8px);
-		-webkit-backdrop-filter: blur(8px);
+		border: 1px solid var(--cd-border);
+		border-radius: 50%;
+		background: var(--cd-bg);
+		color: var(--cd-muted);
 		cursor: pointer;
-		transition:
-			color 0.2s ease,
-			background-color 0.2s ease,
-			border-color 0.2s ease,
-			transform 0.2s ease;
+		transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
 	}
 
-	.reading-dock__toc-btn:hover {
-		color: var(--r-ink-strong, var(--r-ink, var(--heading-color)));
-		background: var(--r-card-bg, var(--paper-card-bg));
-		border-color: color-mix(
-			in oklab,
-			var(--r-ink, var(--heading-color)) 16%,
-			var(--r-card-border, var(--paper-card-border))
-		);
+	.cd-dock-toc__btn:hover {
+		background: var(--cd-panel);
+		color: var(--cd-text);
+		border-color: color-mix(in oklab, var(--cd-muted) 35%, var(--cd-border));
 	}
 
-	.reading-dock__toc-btn:focus-visible {
-		outline: 2px solid var(--r-link, var(--accent-color));
-		outline-offset: 2px;
+	.cd-dock-toc.is-open .cd-dock-toc__btn {
+		background: var(--cd-panel);
+		color: var(--cd-accent);
+		border-color: color-mix(in oklab, var(--cd-accent) 40%, var(--cd-border));
 	}
 
-	.reading-dock.is-open .reading-dock__toc-btn {
-		color: var(--r-link, var(--accent-color));
-		background: var(--r-card-bg, var(--paper-card-bg));
-	}
-
-	.reading-dock__icon {
+	.cd-dock-toc__icon {
 		display: block;
-		width: 16px;
-		height: 16px;
-		flex-shrink: 0;
-		transition:
-			opacity 0.2s ease,
-			transform 0.2s ease;
+		transition: opacity 160ms ease, transform 180ms ease;
 	}
 
-	.reading-dock__close-icon {
+	.cd-dock-toc__icon--close {
 		position: absolute;
-		width: 15px;
-		height: 15px;
 		opacity: 0;
 		transform: scale(0.8);
 	}
 
-	.reading-dock.is-open .reading-dock__toc-icon {
+	.cd-dock-toc.is-open .cd-dock-toc__icon--list {
 		opacity: 0;
 		transform: scale(0.8);
 	}
 
-	.reading-dock.is-open .reading-dock__close-icon {
+	.cd-dock-toc.is-open .cd-dock-toc__icon--close {
 		opacity: 1;
 		transform: scale(1);
 	}
 
-	/* 目录纸感卡片：窄屏按需弹出，宽屏常驻右侧页边 */
-	.reading-dock__popover {
-		position: absolute;
-		bottom: calc(100% + var(--space-sm, 12px));
-		right: 0;
-		width: min(244px, calc(100vw - 2rem));
-		border: 1px solid var(--r-card-border, var(--paper-card-border));
-		border-radius: var(--r-card-radius, 6px);
-		background: var(--r-card-bg, var(--paper-card-bg));
-		box-shadow:
-			0 2px 6px rgba(15, 23, 42, 0.06),
-			0 14px 32px rgba(15, 23, 42, 0.08);
-		overflow: hidden;
-		animation: dockPopoverIn 0.2s ease;
+	/* Left-pointing tooltip on desktop hover */
+	@media (hover: hover) and (min-width: 901px) {
+		.cd-dock-toc__btn[data-tooltip]::after {
+			content: attr(data-tooltip);
+			position: absolute;
+			right: calc(100% + 8px);
+			top: 50%;
+			transform: translateY(-50%) translateX(3px);
+			padding: 4px 9px;
+			border-radius: 7px;
+			border: 1px solid var(--cd-border);
+			background: var(--cd-panel);
+			color: var(--cd-text);
+			font-family: var(--r-font-ui);
+			font-size: 12px;
+			line-height: 1.3;
+			white-space: nowrap;
+			opacity: 0;
+			pointer-events: none;
+			transition: opacity 150ms ease, transform 150ms ease;
+			z-index: 20;
+		}
+
+		.cd-dock-toc:not(.is-open) .cd-dock-toc__btn[data-tooltip]:hover:not(:active)::after {
+			opacity: 1;
+			transform: translateY(-50%) translateX(0);
+		}
 	}
 
-	@keyframes dockPopoverIn {
+	.cd-dock-toc__popover {
+		position: absolute;
+		right: calc(100% + 12px);
+		bottom: 0;
+		width: min(256px, calc(100vw - 88px));
+		border: 1px solid var(--cd-border);
+		border-radius: 10px;
+		background: var(--cd-bg);
+		box-shadow:
+			0 4px 12px rgba(15, 23, 42, 0.07),
+			0 16px 36px rgba(15, 23, 42, 0.09);
+		overflow: hidden;
+		z-index: 60;
+		animation: cdDockPopoverIn 160ms ease;
+	}
+
+	.cd-dock-toc__popover[hidden] {
+		display: none !important;
+	}
+
+	@keyframes cdDockPopoverIn {
 		from {
 			opacity: 0;
-			transform: translateY(4px);
+			transform: translateX(4px);
 		}
 		to {
 			opacity: 1;
-			transform: translateY(0);
+			transform: translateX(0);
 		}
 	}
 
-	:global(:root[data-theme='dark']) .reading-dock__popover {
+	:global(:root[data-theme='dark']) .cd-dock-toc__popover,
+	:global(:root[data-theme='dark']) .cd-bar-toc__popover {
 		box-shadow:
-			0 2px 8px rgba(0, 0, 0, 0.3),
-			0 14px 32px rgba(0, 0, 0, 0.34);
+			0 4px 12px rgba(0, 0, 0, 0.34),
+			0 16px 36px rgba(0, 0, 0, 0.4);
 	}
 
 	@media (prefers-color-scheme: dark) {
-		:global(:root:not([data-theme])) .reading-dock__popover {
+		:global(:root:not([data-theme])) .cd-dock-toc__popover,
+		:global(:root:not([data-theme])) .cd-bar-toc__popover {
 			box-shadow:
-				0 2px 8px rgba(0, 0, 0, 0.3),
-				0 14px 32px rgba(0, 0, 0, 0.34);
+				0 4px 12px rgba(0, 0, 0, 0.34),
+				0 16px 36px rgba(0, 0, 0, 0.4);
 		}
 	}
 
-	.reading-dock__popover-head {
+	.cd-dock-toc__head,
+	.cd-bar-toc__popover-head {
 		display: flex;
 		align-items: center;
-		padding: 0.58rem 0.8rem;
-		border-bottom: 1px solid var(--r-divider, var(--paper-card-border-soft));
-		font-family: var(--r-font-ui, var(--ui-font));
-		font-size: 0.72rem;
+		padding: 9px 13px;
+		border-bottom: 1px solid var(--cd-border);
+		font-family: var(--r-font-ui);
+		font-size: 12px;
 		line-height: 1.3;
 	}
 
-	.reading-dock__popover-title {
+	.cd-dock-toc__title,
+	.cd-bar-toc__popover-title {
 		display: inline-flex;
 		align-items: baseline;
-		gap: 0.3rem;
+		gap: 5px;
 		font-weight: 500;
-		letter-spacing: 0.02em;
-		color: var(--r-ink-soft, var(--heading-color));
+		color: var(--cd-muted);
 	}
 
-	.reading-dock__popover-count {
+	.cd-dock-toc__count,
+	.cd-bar-toc__popover-count {
 		font-weight: 400;
-		color: var(--r-ink-faint, var(--gray-color));
+		color: var(--cd-faint);
 		font-variant-numeric: tabular-nums;
 	}
 
-	.reading-dock__toc-body {
+	.cd-dock-toc__body,
+	.cd-bar-toc__popover-body {
 		max-height: min(56vh, 360px);
 		overflow-y: auto;
 		overscroll-behavior: contain;
-		padding: 0.45rem 0.5rem 0.55rem;
+		padding: 6px 8px 8px;
+		scrollbar-width: thin;
+		scrollbar-color: color-mix(in oklab, var(--cd-border) 80%, transparent) transparent;
 	}
 
-	.reading-dock__toc-body::-webkit-scrollbar {
+	.cd-dock-toc__body::-webkit-scrollbar,
+	.cd-bar-toc__popover-body::-webkit-scrollbar {
 		width: 4px;
 	}
 
-	.reading-dock__toc-body::-webkit-scrollbar-track {
-		background: transparent;
+	.cd-dock-toc__body::-webkit-scrollbar-thumb,
+	.cd-bar-toc__popover-body::-webkit-scrollbar-thumb {
+		background: color-mix(in oklab, var(--cd-border) 85%, transparent);
+		border-radius: 999px;
 	}
 
-	.reading-dock__toc-body::-webkit-scrollbar-thumb {
-		background: color-mix(in oklab, var(--r-ink, var(--gray-color)) 18%, transparent);
-		border-radius: 9999px;
-	}
-
-	.reading-dock__toc-body :global(.toc-container) {
+	/* Shared soft-ink TOC tree styling for both desktop popover and mobile drawer */
+	:is(.cd-dock-toc__body, .cd-bar-toc__popover-body) :global(.toc-container) {
 		margin: 0;
 		padding: 0;
 		border: 0;
@@ -434,121 +591,165 @@ const hasToc = headings.length > 0;
 		box-shadow: none;
 	}
 
-	.reading-dock__toc-body :global(.toc) {
+	:is(.cd-dock-toc__body, .cd-bar-toc__popover-body) :global(.toc) {
 		display: block !important;
+		text-align: left;
 	}
 
-	.reading-dock__toc-body :global(.toc-list) {
+	:is(.cd-dock-toc__body, .cd-bar-toc__popover-body) :global(.toc-list) {
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 
-	.reading-dock__toc-body :global(.toc-list .toc-list) {
-		margin-top: 0.06rem;
-		padding-left: 0.72rem;
+	:is(.cd-dock-toc__body, .cd-bar-toc__popover-body) :global(.toc-item) {
+		margin: 0;
 	}
 
-	.reading-dock__toc-body :global(.toc-item) {
-		margin: 0.06rem 0;
+	:is(.cd-dock-toc__body, .cd-bar-toc__popover-body) :global(.toc-level-2 + .toc-level-2) {
+		margin-top: 6px;
 	}
 
-	.reading-dock__toc-body :global(.toc-link) {
-		position: relative;
+	:is(.cd-dock-toc__body, .cd-bar-toc__popover-body) :global(.toc-list .toc-list) {
+		margin: 2px 0 4px 12px;
+		padding-left: 8px;
+		border-left: 1px solid color-mix(in oklab, var(--cd-border) 82%, transparent);
+	}
+
+	:is(.cd-dock-toc__body, .cd-bar-toc__popover-body) :global(.toc-link) {
 		display: block;
-		padding: 0.28rem 0.5rem 0.28rem 0.65rem;
-		border: 0;
-		border-left: 2px solid transparent;
-		border-radius: 0 4px 4px 0;
-		font-family: var(--r-font-ui, var(--ui-font));
-		font-size: var(--r-text-xs, 0.78rem);
-		font-weight: 400;
+		padding: 4.5px 8px 4.5px 10px;
+		border: 0 !important;
+		border-left: 2px solid transparent !important;
+		border-radius: 0 5px 5px 0;
+		font-family: var(--r-font-ui);
+		font-size: 13px;
+		font-weight: 450;
 		line-height: 1.45;
-		color: var(--r-ink-faint, var(--gray-color));
-		text-decoration: none;
-		transition:
-			color 0.18s ease,
-			background-color 0.18s ease,
-			border-color 0.18s ease;
+		color: var(--cd-muted) !important;
+		text-decoration: none !important;
+		transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
 	}
 
-	.reading-dock__toc-body :global(.toc-level-3 > .toc-link) {
-		font-size: 0.74rem;
+	:is(.cd-dock-toc__body, .cd-bar-toc__popover-body) :global(.toc-level-3 > .toc-link) {
+		padding: 3.5px 8px;
+		border-left-width: 0 !important;
+		border-radius: 5px;
+		font-size: 12px;
+		font-weight: 400;
+		color: color-mix(in oklab, var(--cd-faint) 82%, var(--cd-bg)) !important;
 	}
 
-	.reading-dock__toc-body :global(.toc-link:hover) {
-		color: var(--r-ink, var(--heading-color));
-		background: color-mix(in oklab, var(--r-ink, var(--heading-color)) 4%, transparent);
-		text-decoration: none;
+	:is(.cd-dock-toc__body, .cd-bar-toc__popover-body) :global(.toc-link:hover) {
+		color: var(--r-ink-strong, var(--cd-text)) !important;
+		background: var(--cd-panel);
 	}
 
-	.reading-dock__toc-body :global(.toc-link.active) {
-		border-left-color: var(--r-link, var(--accent-color));
-		color: var(--r-ink-strong, var(--r-ink, var(--heading-color)));
+	:is(.cd-dock-toc__body, .cd-bar-toc__popover-body) :global(.toc-link.active) {
+		border-left-color: var(--cd-accent) !important;
+		color: var(--cd-accent) !important;
 		font-weight: 500;
-		background: color-mix(in oklab, var(--r-link, var(--accent-color)) 7%, transparent);
-		text-decoration: none;
+		background: color-mix(in oklab, var(--cd-accent) 8%, transparent);
 	}
 
-	/* 宽屏（>= 1060px）：目录轨道与正文卡片等高，sticky 随屏停靠且底部严格止于正文卡片底边，不落入页脚 */
-	@media (min-width: 1060px) {
-		.reading-dock-rail {
-			position: absolute;
-			top: 0;
-			bottom: 0;
-			left: calc(100% + var(--dock-gap, var(--space-md, 16px)));
-			display: flex;
-			flex-direction: column;
-			justify-content: flex-end;
-			pointer-events: none;
-			z-index: var(--z-fab, 30);
-		}
-
-		.reading-dock {
-			position: sticky;
-			top: auto;
-			left: auto;
-			right: auto;
-			bottom: var(--r-space-xl, 2.75rem);
-			align-items: flex-start;
-			pointer-events: auto;
-		}
-
-		.reading-dock__toc-btn {
-			display: none;
-		}
-
-		.reading-dock__popover {
-			display: block !important;
-			position: static;
-			width: clamp(
-				148px,
-				calc(50vw - var(--portal-content-width, 43.75rem) / 2 - var(--dock-gap, var(--space-md, 16px)) - var(--space-lg, 24px)),
-				224px
-			);
-			box-shadow: var(--r-card-shadow, var(--paper-card-shadow));
-			animation: none;
-		}
-
-		:global(:root[data-theme='dark']) .reading-dock__popover {
-			box-shadow: var(--r-card-shadow, var(--paper-card-shadow));
-		}
+	/* ==========================================================================
+	   2. Mobile Sticky Reading Bar TOC Trigger + Drawer (<= 900px)
+	   ========================================================================== */
+	.cd-bar-toc {
+		position: relative;
+		min-width: 0;
+		flex: 1 1 auto;
+		display: flex;
+		align-items: center;
 	}
 
-	@media (min-width: 1060px) and (prefers-color-scheme: dark) {
-		:global(:root:not([data-theme])) .reading-dock__popover {
-			box-shadow: var(--r-card-shadow, var(--paper-card-shadow));
+	.cd-bar-toc__trigger {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		max-width: 100%;
+		min-width: 0;
+		height: 32px;
+		padding: 0 8px 0 2px;
+		border: 0;
+		border-radius: 6px;
+		background: transparent;
+		font-family: var(--r-font-ui);
+		font-size: 13px;
+		font-weight: 450;
+		line-height: 1.3;
+		color: var(--cd-muted);
+		cursor: pointer;
+		transition: color 160ms ease, background-color 160ms ease;
+	}
+
+	.cd-bar-toc__trigger:hover,
+	.cd-bar-toc.is-open .cd-bar-toc__trigger {
+		color: var(--r-ink-strong, var(--cd-text));
+	}
+
+	.cd-bar-toc__list-icon {
+		flex-shrink: 0;
+		opacity: 0.78;
+	}
+
+	.cd-bar-toc__current {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.cd-bar-toc__chevron {
+		flex-shrink: 0;
+		opacity: 0.65;
+		transition: transform 180ms ease;
+	}
+
+	.cd-bar-toc.is-open .cd-bar-toc__chevron {
+		transform: rotate(180deg);
+	}
+
+	.cd-bar-toc__popover {
+		position: absolute;
+		top: calc(100% + 9px);
+		left: 0;
+		width: min(300px, calc(100vw - 32px));
+		border: 1px solid var(--cd-border);
+		border-radius: 10px;
+		background: var(--cd-bg);
+		box-shadow:
+			0 4px 12px rgba(15, 23, 42, 0.08),
+			0 16px 36px rgba(15, 23, 42, 0.1);
+		overflow: hidden;
+		z-index: 60;
+		animation: cdBarPopoverIn 160ms ease;
+	}
+
+	.cd-bar-toc__popover[hidden] {
+		display: none !important;
+	}
+
+	@keyframes cdBarPopoverIn {
+		from {
+			opacity: 0;
+			transform: translateY(-4px);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0);
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.reading-dock__toc-btn,
-		.reading-dock__icon,
-		.reading-dock__toc-body :global(.toc-link) {
+		.cd-dock-toc__btn,
+		.cd-dock-toc__icon,
+		.cd-dock-toc__popover,
+		.cd-bar-toc__trigger,
+		.cd-bar-toc__chevron,
+		.cd-bar-toc__popover,
+		:is(.cd-dock-toc__body, .cd-bar-toc__popover-body) :global(.toc-link) {
 			transition: none;
-		}
-
-		.reading-dock__popover {
 			animation: none;
 		}
 	}

@@ -3,7 +3,6 @@ import type { MarkdownHeading } from 'astro';
 import type { CollectionEntry } from 'astro:content';
 import ReadingShell from './ReadingShell.astro';
 import FormattedDate from '../components/FormattedDate.astro';
-import NavButton from '../components/NavButton.astro';
 import Changelog from '../components/Changelog.astro';
 import LikeButton from '../components/LikeButton.astro';
 import Comments from '../components/Comments.astro';
@@ -68,7 +67,16 @@ const topLevelCount = tocHeadings.filter((h) => h.depth === tocMinLevel).length;
 const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 ---
 
-<ReadingShell title={title} description={description || excerpt || ''} image={cover} immersiveEnabled={true}>
+<ReadingShell
+	title={title}
+	description={description || excerpt || ''}
+	image={cover}
+	immersiveEnabled={true}
+	tocHeadings={shouldRenderTOC ? tocHeadings : []}
+	tocMinLevel={tocMinLevel}
+	tocMaxLevel={tocMaxLevel}
+	topLevelCount={topLevelCount}
+>
 	<article class:list={['r-article', 'r-card', 'r-card--reading', hasCover && 'r-article--has-cover']}>
 		<div class:list={[hasCover ? 'r-article__sheet' : 'r-article__flow']}>
 			<header class="r-article__header cd-article-header">
@@ -180,13 +188,6 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 				</div>
 			</footer>
 		</div>
-
-		<NavButton
-			headings={shouldRenderTOC ? tocHeadings : []}
-			tocMinLevel={tocMinLevel}
-			tocMaxLevel={tocMaxLevel}
-			topLevelCount={topLevelCount}
-		/>
 	</article>
 </ReadingShell>
 
