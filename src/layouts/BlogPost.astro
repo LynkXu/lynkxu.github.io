@@ -10,11 +10,6 @@ import Comments from '../components/Comments.astro';
 
 import { getSiteDateParts } from '../utils/date';
 
-interface AdjacentPost {
-	title: string;
-	href: string;
-}
-
 type Props = CollectionEntry<'blog'>['data'] & {
 	excerpt?: string;
 	postId?: string;
@@ -26,8 +21,6 @@ type Props = CollectionEntry<'blog'>['data'] & {
 	readingTime?: number;
 	showPubTime?: boolean;
 	initialCommentCount?: number;
-	prevPost?: AdjacentPost;
-	nextPost?: AdjacentPost;
 };
 
 const {
@@ -51,8 +44,6 @@ const {
 	readingTime,
 	showPubTime = false,
 	initialCommentCount,
-	prevPost,
-	nextPost,
 } = Astro.props;
 
 const pubParts = getSiteDateParts(pubDate);
@@ -89,7 +80,7 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 				</div>
 
 				<div class="cd-article-meta">
-					<span>发布于：<time datetime={pubDate.toISOString()}>{pubDateDisplay}</time></span>
+					<span><time datetime={pubDate.toISOString()}>{pubDateDisplay}</time></span>
 					{topicLabels.length > 0 && (
 						<>
 							<span class="cd-article-meta__sep" aria-hidden="true">·</span>
@@ -146,27 +137,6 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 			<div class="r-prose md-theme post-content content" id="lightgallery">
 				<slot />
 			</div>
-
-			{(prevPost || nextPost) && (
-				<nav class="cd-prev-next" aria-label="上下篇导航">
-					{prevPost ? (
-						<a href={prevPost.href} class="cd-prev-next__card cd-prev-next__card--prev">
-							<span class="cd-prev-next__label">← 上一篇</span>
-							<span class="cd-prev-next__title">{prevPost.title}</span>
-						</a>
-					) : (
-						<div class="cd-prev-next__spacer" aria-hidden="true"></div>
-					)}
-					{nextPost ? (
-						<a href={nextPost.href} class="cd-prev-next__card cd-prev-next__card--next">
-							<span class="cd-prev-next__label">下一篇 →</span>
-							<span class="cd-prev-next__title">{nextPost.title}</span>
-						</a>
-					) : (
-						<div class="cd-prev-next__spacer" aria-hidden="true"></div>
-					)}
-				</nav>
-			)}
 
 			<footer class="r-article__tail">
 				<div class="r-article__end" aria-hidden="true"></div>
@@ -307,92 +277,6 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 		font-size: 15px;
 		line-height: 1.75;
 		color: var(--cd-muted);
-	}
-
-	.cd-prev-next {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 24px;
-		margin-top: 44px;
-		padding-top: 22px;
-		border-top: 1px solid var(--cd-border);
-	}
-
-	.cd-prev-next__card {
-		display: flex;
-		flex-direction: column;
-		gap: 5px;
-		padding: 0;
-		border: 0 !important;
-		border-radius: 0;
-		background: transparent !important;
-		text-decoration: none !important;
-		min-width: 0;
-	}
-
-	.cd-prev-next__card--prev {
-		text-align: left;
-		align-items: flex-start;
-	}
-
-	.cd-prev-next__card--next {
-		text-align: right;
-		align-items: flex-end;
-	}
-
-	.cd-prev-next__label {
-		font-family: var(--r-font-ui);
-		font-size: 12px;
-		letter-spacing: 0.02em;
-		color: var(--cd-faint);
-		transition: color 180ms ease;
-	}
-
-	.cd-prev-next__title {
-		max-width: 100%;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		font-family: var(--r-font-body);
-		font-size: 14.5px;
-		font-weight: 500;
-		line-height: 1.5;
-		color: var(--cd-text);
-		text-decoration: underline;
-		text-decoration-color: transparent;
-		text-decoration-thickness: 1px;
-		text-underline-offset: 0.24em;
-		transition: color 180ms ease, text-decoration-color 180ms ease;
-	}
-
-	.cd-prev-next__card:hover .cd-prev-next__label {
-		color: var(--cd-muted);
-	}
-
-	.cd-prev-next__card:hover .cd-prev-next__title,
-	.cd-prev-next__card:focus-visible .cd-prev-next__title {
-		color: var(--cd-accent);
-		text-decoration-color: color-mix(in oklab, var(--cd-accent) 45%, transparent);
-	}
-
-	.cd-prev-next__spacer {
-		display: block;
-	}
-
-	@media (max-width: 640px) {
-		.cd-prev-next {
-			grid-template-columns: 1fr;
-			gap: 16px;
-		}
-
-		.cd-prev-next__card--next {
-			text-align: left;
-			align-items: flex-start;
-		}
-
-		.cd-prev-next__spacer {
-			display: none;
-		}
 	}
 
 	.r-article__tail {

@@ -9,39 +9,22 @@ import { hasExplicitPubDateTime } from '../../utils/post-date';
 export async function getStaticPaths() {
 	const posts = await getPublishedBlogPosts();
 	const commentCounts = await fetchTwikooCommentCounts(posts.map(getBlogPostHref));
-	return posts.map((post, index) => {
-		const olderPost = posts[index + 1];
-		const newerPost = posts[index - 1];
-		return {
-			// 添加 .html 后缀，使博客文章以 .html 结尾
-			params: { slug: `${getBlogPostSlug(post)}.html` },
-			props: {
-				post,
-				initialCommentCount: commentCounts.get(getBlogPostHref(post)),
-				prevPost: olderPost
-					? { title: olderPost.data.title, href: getBlogPostHref(olderPost) }
-					: undefined,
-				nextPost: newerPost
-					? { title: newerPost.data.title, href: getBlogPostHref(newerPost) }
-					: undefined,
-			},
-		};
-	});
-}
-
-interface AdjacentPost {
-	title: string;
-	href: string;
+	return posts.map((post) => ({
+		// 添加 .html 后缀，使博客文章以 .html 结尾
+		params: { slug: `${getBlogPostSlug(post)}.html` },
+		props: {
+			post,
+			initialCommentCount: commentCounts.get(getBlogPostHref(post)),
+		},
+	}));
 }
 
 interface Props {
 	post: CollectionEntry<'blog'>;
 	initialCommentCount?: number;
-	prevPost?: AdjacentPost;
-	nextPost?: AdjacentPost;
 }
 
-const { post, initialCommentCount, prevPost, nextPost } = Astro.props;
+const { post, initialCommentCount } = Astro.props;
 const { Content, headings } = await render(post);
 
 // 从 frontmatter 中读取 TOC 配置
@@ -67,8 +50,6 @@ const showPubTime = hasExplicitPubDateTime(post.filePath);
 	readingTime={readingTime}
 	showPubTime={showPubTime}
 	initialCommentCount={initialCommentCount}
-	prevPost={prevPost}
-	nextPost={nextPost}
 >
 	<Content />
 </BlogPost>
