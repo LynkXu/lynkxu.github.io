@@ -4,7 +4,7 @@ import Base from './Base.astro';
 import SidebarHeatmap from '../components/SidebarHeatmap.astro';
 import NavButton from '../components/NavButton.astro';
 import '../styles/markdown-theme.css';
-import { SHOW_WORKS_NAV, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import { SHOW_WORKS_NAV, SIDEBAR_QUOTE_LINES, SITE_TITLE } from '../consts';
 import type { ImageMetadata } from 'astro';
 
 interface Props {
@@ -67,9 +67,7 @@ function isActive(href: string) {
 	return current === target || current.startsWith(`${target}/`);
 }
 
-const sidebarQuoteLines = SITE_DESCRIPTION.split(/,\s*/).map((part, idx, arr) =>
-	idx < arr.length - 1 ? `${part},` : part,
-);
+const sidebarQuoteLines = SIDEBAR_QUOTE_LINES;
 
 const iconClass = 'block fill-current';
 const themeIconClass = 'theme-toggle-icon absolute inset-0 inline-flex items-center justify-center leading-none transition-[opacity,transform] duration-[250ms]';
@@ -714,14 +712,14 @@ const copyClass = 'reading-shell__copy m-0 shrink-0 text-right text-[0.72rem] te
 	}
 
 	.cd-sidebar__quote {
-		margin: 10px 0 0;
+		margin: var(--space-xl) 0 0;
 		max-width: 220px;
-		font-family: var(--r-font-ui);
-		font-style: normal;
-		font-size: 13px;
-		line-height: 1.65;
-		letter-spacing: 0.01em;
-		color: var(--cd-faint);
+		font-family: var(--r-font-body);
+		font-style: italic;
+		font-size: 16px;
+		line-height: 1.75;
+		letter-spacing: 0.03em;
+		color: var(--cd-muted);
 		text-align: right;
 	}
 

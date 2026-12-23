@@ -2,7 +2,8 @@
 // 您可以使用 `import` 关键字在站点的任何位置导入此数据。
 
 export const SITE_TITLE = "LynkXu's Blog";
-export const SITE_DESCRIPTION = 'Stay hungry, stay foolish';
+export const SIDEBAR_QUOTE_LINES = ['自反而缩，', '虽千万人，吾往矣。'] as const;
+export const SITE_DESCRIPTION = SIDEBAR_QUOTE_LINES.join('');
 export const SITE_AUTHOR = 'LynkXu';
 
 /** 是否在 header 导航中显示「项目」入口。页面 `/works` 仍可直接访问。 */
