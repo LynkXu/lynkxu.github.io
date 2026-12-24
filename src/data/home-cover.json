@@ -1,14 +1,12 @@
 {
-  "date": "2026-12-24",
-  "isFallback": false,
-  "image": "/home-cover/daily.webp",
-  "width": 1400,
-  "height": 934,
-  "position": "center 48%",
-  "filename": "Phipps Conservatory winter 2015 Broderie Room.jpg",
-  "description": "The Broderie Room at the Phipps Conservatory and Botanical Gardens during the winter flower show of 2015. The Broderie Room, also known as the Parterre de Broderie which translates to \"embroidery of earth\", is located in the south part of the east wing. The garden is modelled after the formal gardens of French chateaux during the reign of Louis XIV, and is a popular setting for wedding ceremonies and photo shoots. The room opened in 1939 and was originally called the Cloister Garden. In 1966, the room was redesigned as the present-day Broderie Room.",
-  "author": "Dllu",
-  "license": "CC BY-SA 4.0",
-  "sourceName": "Wikimedia POTD",
-  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Phipps_Conservatory_winter_2015_Broderie_Room.jpg"
+  "date": "2026-12-25",
+  "isFallback": true,
+  "fallbackReason": "Non-landscape or low-res image (4121x3305, aspect=1.25)",
+  "image": "/home-cover/fallback.webp",
+  "position": "center 45%",
+  "description": "晨雾笼罩的层叠青山",
+  "author": "Inggrid Koe",
+  "license": "Unsplash License",
+  "sourceName": "Unsplash",
+  "sourceUrl": "https://unsplash.com/photos/misty-mountains-inggrid-koe"
 }
