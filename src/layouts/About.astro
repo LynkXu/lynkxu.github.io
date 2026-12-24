@@ -2,8 +2,14 @@
 import ReadingShell from './ReadingShell.astro';
 import SponsorAbout from '../components/SponsorAbout.astro';
 import Comments from '../components/Comments.astro';
+import { fetchTwikooCommentCounts } from '../lib/twikoo';
 
-const { title } = Astro.props;
+const { title, initialCommentCount: providedCommentCount } = Astro.props;
+const guestbookPath = '/message';
+const initialCommentCount =
+	typeof providedCommentCount === 'number'
+		? providedCommentCount
+		: (await fetchTwikooCommentCounts([guestbookPath])).get(guestbookPath);
 
 const traits = [
 	'全栈开发工程师',
@@ -79,9 +85,10 @@ const blogHistory = [
 		<section class="cd-about__guestbook" aria-label="留言">
 			<Comments
 				collapsible={true}
+				initialCount={initialCommentCount}
 				title="留言"
 				subtitle="有什么想说的，或只是路过打个招呼，都可以留在这里。"
-				twikooPath="/message"
+				twikooPath={guestbookPath}
 				anchorId="message"
 			/>
 		</section>

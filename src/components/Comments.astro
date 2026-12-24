@@ -27,6 +27,7 @@ const {
 // Twikoo envId（Netlify Function 端点）
 const twikooEnv = TWIKOO_ENV;
 const twikooAuthors = ['lynkxu'];
+const hasInitialCount = typeof initialCount === 'number' && initialCount > 0;
 ---
 
 {
@@ -36,11 +37,21 @@ const twikooAuthors = ['lynkxu'];
 			class:list={['r-comments-card', 'r-card', 'r-comments-surface', className]}
 			data-comments-collapsible="true"
 			data-anchor-id={anchorId || ''}
+			data-comment-count={typeof initialCount === 'number' ? String(initialCount) : undefined}
 			data-open="false"
 		>
 			<div class="r-comments-card__head">
 				<div class="r-comments-card__heading">
-					<h2 class="r-comments-card__title">{title}</h2>
+					<div class="r-comments-card__title-row">
+						<h2 class="r-comments-card__title">{title}</h2>
+						<span
+							class="r-comments-card__count"
+							data-comments-count
+							hidden={!hasInitialCount}
+						>
+							{hasInitialCount ? `${initialCount} 条` : ''}
+						</span>
+					</div>
 					{subtitle && <p class="r-comments-card__subtitle">{subtitle}</p>}
 				</div>
 				<button
@@ -49,6 +60,7 @@ const twikooAuthors = ['lynkxu'];
 					data-comments-toggle
 					aria-expanded="false"
 					aria-controls={`${anchorId || 'comments'}-body`}
+					aria-label={hasInitialCount ? `展开${title}（${initialCount} 条）` : `展开${title}`}
 				>
 					<span class="r-comments-card__toggle-label">展开{title}</span>
 					<svg
@@ -251,8 +263,29 @@ const twikooAuthors = ['lynkxu'];
 			return twikooPath || window.TWIKOO_MAGIC_PATH || window.location.pathname;
 		}
 
+		function getCountQueryUrls(url) {
+			if (!url || url === '/' || /\.[^/]+$/.test(url)) return [url].filter(Boolean);
+			return url.endsWith('/') ? [url, url.slice(0, -1)] : [url, `${url}/`];
+		}
+
 		function getCountCacheKey() {
 			return `twikoo:count:${getTargetUrl()}`;
+		}
+
+		function applyCollapsibleCount(count) {
+			if (!collapsible) return;
+			const card = document.querySelector('[data-comments-collapsible="true"]');
+			if (!card) return;
+			const countEl = card.querySelector('[data-comments-count]');
+			const toggle = card.querySelector('[data-comments-toggle]');
+			const hasCount = typeof count === 'number' && !Number.isNaN(count) && count > 0;
+			if (countEl) {
+				countEl.textContent = hasCount ? `${count} 条` : '';
+				countEl.hidden = !hasCount;
+			}
+			if (toggle && card.dataset.open !== 'true') {
+				toggle.setAttribute('aria-label', hasCount ? `展开${title}（${count} 条）` : `展开${title}`);
+			}
 		}
 
 		function emitCommentCount(count, { persist = true } = {}) {
@@ -263,6 +296,7 @@ const twikooAuthors = ['lynkxu'];
 			if (surface) {
 				surface.dataset.commentCount = String(count);
 			}
+			applyCollapsibleCount(count);
 			if (persist) {
 				try {
 					sessionStorage.setItem(getCountCacheKey(), String(count));
@@ -314,12 +348,13 @@ const twikooAuthors = ['lynkxu'];
 			}
 
 			try {
+				const queryUrls = getCountQueryUrls(targetUrl);
 				const res = await fetch(twikooEnv, {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify({
 						event: 'GET_COMMENTS_COUNT',
-						urls: [targetUrl],
+						urls: queryUrls,
 						// 仅统计一级评论，与 Twikoo 展开列表顶部 .tk-comments-count 口径一致
 						includeReply: false,
 						envId: twikooEnv,
@@ -327,9 +362,13 @@ const twikooAuthors = ['lynkxu'];
 				});
 				if (!res.ok) return;
 				const json = await res.json();
-				const entry = Array.isArray(json?.data) ? json.data[0] : null;
-				if (typeof entry?.count === 'number') {
-					emitCommentCount(entry.count);
+				const counts = Array.isArray(json?.data)
+					? json.data
+							.map((entry) => entry?.count)
+							.filter((count) => typeof count === 'number' && !Number.isNaN(count))
+					: [];
+				if (counts.length > 0) {
+					emitCommentCount(counts.reduce((sum, count) => sum + count, 0));
 				}
 			} catch {
 				// 忽略网络错误，按钮保持默认文案或已有预取数
@@ -392,6 +431,11 @@ const twikooAuthors = ['lynkxu'];
 			card.dataset.open = String(nextOpen);
 			body.hidden = !nextOpen;
 			toggle.setAttribute('aria-expanded', String(nextOpen));
+			const hasCount = typeof lastKnownCount === 'number' && !Number.isNaN(lastKnownCount) && lastKnownCount > 0;
+			toggle.setAttribute(
+				'aria-label',
+				nextOpen ? `收起${title}` : hasCount ? `展开${title}（${lastKnownCount} 条）` : `展开${title}`,
+			);
 			if (label) {
 				label.textContent = nextOpen ? '收起' : `展开${title}`;
 			}
@@ -436,11 +480,16 @@ const twikooAuthors = ['lynkxu'];
 			const toggle = card?.querySelector('[data-comments-toggle]');
 			if (!card || !toggle) return;
 
+			if (typeof lastKnownCount === 'number') {
+				applyCollapsibleCount(lastKnownCount);
+			}
+
 			toggle.addEventListener('click', () => {
 				const isOpen = card.dataset.open === 'true';
 				setCardOpen(card, !isOpen);
 			});
 
+			void fetchCommentCount();
 			openIfHashMatches();
 			window.addEventListener('hashchange', openIfHashMatches);
 		}
@@ -493,6 +542,13 @@ const twikooAuthors = ['lynkxu'];
 		gap: 0.45rem;
 	}
 
+	.r-comments-card__title-row {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 0.45rem;
+	}
+
 	.r-comments-card__title {
 		margin: 0 !important;
 		font-family: var(--r-font-body);
@@ -500,6 +556,27 @@ const twikooAuthors = ['lynkxu'];
 		font-weight: 600;
 		line-height: 1.35;
 		color: var(--r-ink-strong, var(--r-ink));
+	}
+
+	.r-comments-card__count {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.4rem;
+		font-family: var(--r-font-ui);
+		font-size: var(--r-text-xs);
+		font-weight: 400;
+		line-height: 1.4;
+		color: var(--r-ink-faint);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.r-comments-card__count::before {
+		content: '·';
+		opacity: 0.6;
+	}
+
+	.r-comments-card__count[hidden] {
+		display: none !important;
 	}
 
 	.r-comments-card__subtitle {

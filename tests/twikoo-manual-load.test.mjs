@@ -37,6 +37,7 @@ function createElementStub() {
 			if (selector === '.twikoo-status__text') return this.statusTextEl || null;
 			if (selector === '.r-comments-card__body') return this.bodyEl || null;
 			if (selector === '[data-comments-toggle]') return this.toggleEl || null;
+			if (selector === '[data-comments-count]') return this.countEl || null;
 			if (selector === '.r-comments-card__toggle-label') return this.labelEl || null;
 			return null;
 		},
@@ -70,6 +71,7 @@ async function runCommentsScript({
 	twikooPath = '/message',
 	anchorId = 'message',
 	fetchedCount = null,
+	fetchedData = null,
 } = {}) {
 	const initCalls = [];
 	const countEvents = [];
@@ -88,10 +90,13 @@ async function runCommentsScript({
 	const bodyEl = createElementStub();
 	bodyEl.hidden = true;
 	const toggleEl = createElementStub();
+	const countEl = createElementStub();
+	countEl.hidden = !(typeof initialCount === 'number' && initialCount > 0);
 	const labelEl = createElementStub();
 	toggleEl.labelEl = labelEl;
 	card.bodyEl = bodyEl;
 	card.toggleEl = toggleEl;
+	card.countEl = countEl;
 
 	const sessionStorage = createStorage(sessionEntries);
 	const document = {
@@ -159,10 +164,15 @@ async function runCommentsScript({
 
 	const fetch = async (url, options) => {
 		fetchCalls.push({ url, options, body: options?.body ? JSON.parse(options.body) : null });
+		const hasData = Array.isArray(fetchedData) || typeof fetchedCount === 'number';
 		return {
-			ok: typeof fetchedCount === 'number',
+			ok: hasData,
 			json: async () => ({
-				data: typeof fetchedCount === 'number' ? [{ count: fetchedCount }] : [],
+				data: Array.isArray(fetchedData)
+					? fetchedData
+					: typeof fetchedCount === 'number'
+						? [{ count: fetchedCount }]
+						: [],
 			}),
 		};
 	};
@@ -200,7 +210,7 @@ async function runCommentsScript({
 	vm.runInNewContext(inlineScript, context);
 	await new Promise((resolve) => setImmediate(resolve));
 
-	return { initCalls, card, toggleEl, bodyEl, labelEl, windowListeners, countEvents, fetchCalls, sessionStorage };
+	return { initCalls, card, toggleEl, countEl, bodyEl, labelEl, windowListeners, countEvents, fetchCalls, sessionStorage };
 }
 
 function createAuthorComment() {
@@ -292,4 +302,50 @@ test('comment count requests only count top-level comments to match Twikoo DOM c
 
 	const twikooSource = readFileSync(new URL('../src/lib/twikoo.ts', import.meta.url), 'utf8');
 	assert.match(twikooSource, /includeReply:\s*false/);
+});
+
+test('collapsible comments show top-level comment count while collapsed without initializing Twikoo', async () => {
+	const { initCalls, fetchCalls, countEl, toggleEl, bodyEl, countEvents } = await runCommentsScript({
+		collapsible: true,
+		twikooPath: '/message',
+		fetchedData: [
+			{ url: '/message', count: 2 },
+			{ url: '/message/', count: 4 },
+		],
+	});
+
+	assert.equal(initCalls.length, 0);
+	assert.equal(bodyEl.hidden, true);
+	assert.equal(fetchCalls.length, 1);
+	assert.equal(fetchCalls[0].body.event, 'GET_COMMENTS_COUNT');
+	assert.deepEqual(fetchCalls[0].body.urls, ['/message', '/message/']);
+	assert.equal(fetchCalls[0].body.includeReply, false);
+	assert.deepEqual(countEvents, [6]);
+	assert.equal(countEl.hidden, false);
+	assert.equal(countEl.textContent, '6 条');
+	assert.equal(toggleEl.attrs.get('aria-label'), '展开留言（6 条）');
+
+	toggleEl.listeners.get('click')();
+	await new Promise((resolve) => setImmediate(resolve));
+	assert.equal(toggleEl.attrs.get('aria-label'), '收起留言');
+
+	toggleEl.listeners.get('click')();
+	assert.equal(toggleEl.attrs.get('aria-label'), '展开留言（6 条）');
+});
+
+test('collapsible comments hide count when top-level count is zero and About prefetches initialCount', async () => {
+	const { countEl, toggleEl } = await runCommentsScript({
+		collapsible: true,
+		twikooPath: '/message',
+		initialCount: 3,
+		fetchedCount: 0,
+	});
+
+	assert.equal(countEl.hidden, true);
+	assert.equal(countEl.textContent, '');
+	assert.equal(toggleEl.attrs.get('aria-label'), '展开留言');
+
+	const aboutLayout = readFileSync(new URL('../src/layouts/About.astro', import.meta.url), 'utf8');
+	assert.match(aboutLayout, /fetchTwikooCommentCounts/);
+	assert.match(aboutLayout, /initialCount=\{initialCommentCount\}/);
 });
