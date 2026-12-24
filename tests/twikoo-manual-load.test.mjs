@@ -73,6 +73,7 @@ async function runCommentsScript({
 } = {}) {
 	const initCalls = [];
 	const countEvents = [];
+	const fetchCalls = [];
 	const windowListeners = new Map();
 
 	const shell = createElementStub();
@@ -156,12 +157,15 @@ async function runCommentsScript({
 		},
 	};
 
-	const fetch = async () => ({
-		ok: typeof fetchedCount === 'number',
-		json: async () => ({
-			data: typeof fetchedCount === 'number' ? [{ count: fetchedCount }] : [],
-		}),
-	});
+	const fetch = async (url, options) => {
+		fetchCalls.push({ url, options, body: options?.body ? JSON.parse(options.body) : null });
+		return {
+			ok: typeof fetchedCount === 'number',
+			json: async () => ({
+				data: typeof fetchedCount === 'number' ? [{ count: fetchedCount }] : [],
+			}),
+		};
+	};
 
 	class CustomEvent {
 		constructor(type, init = {}) {
@@ -196,7 +200,7 @@ async function runCommentsScript({
 	vm.runInNewContext(inlineScript, context);
 	await new Promise((resolve) => setImmediate(resolve));
 
-	return { initCalls, card, toggleEl, bodyEl, labelEl, windowListeners, countEvents, sessionStorage };
+	return { initCalls, card, toggleEl, bodyEl, labelEl, windowListeners, countEvents, fetchCalls, sessionStorage };
 }
 
 function createAuthorComment() {
@@ -271,4 +275,21 @@ test('author verification badge stays inside the author name', async () => {
 
 	assert.equal(comment.badgeHost.children.length, 1);
 	assert.equal(comment.badgeHost.afterCalled, false);
+});
+
+test('comment count requests only count top-level comments to match Twikoo DOM count', async () => {
+	const { fetchCalls, countEvents } = await runCommentsScript({
+		controlled: true,
+		twikooPath: '/blog/demo.html',
+		fetchedCount: 1,
+	});
+
+	assert.equal(fetchCalls.length, 1);
+	assert.equal(fetchCalls[0].body.event, 'GET_COMMENTS_COUNT');
+	assert.deepEqual(fetchCalls[0].body.urls, ['/blog/demo.html']);
+	assert.equal(fetchCalls[0].body.includeReply, false);
+	assert.deepEqual(countEvents, [1]);
+
+	const twikooSource = readFileSync(new URL('../src/lib/twikoo.ts', import.meta.url), 'utf8');
+	assert.match(twikooSource, /includeReply:\s*false/);
 });

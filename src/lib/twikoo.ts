@@ -33,7 +33,8 @@ export async function fetchTwikooCommentCounts(urls: string[]): Promise<Map<stri
 				body: JSON.stringify({
 					event: 'GET_COMMENTS_COUNT',
 					urls: uniqueUrls,
-					includeReply: true,
+					// 仅统计一级评论，与 Twikoo 展开列表顶部 .tk-comments-count 口径一致
+					includeReply: false,
 					envId: TWIKOO_ENV,
 				}),
 				signal: controller.signal,
