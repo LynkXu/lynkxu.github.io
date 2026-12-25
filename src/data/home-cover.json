@@ -1,12 +1,14 @@
 {
-  "date": "2026-12-25",
-  "isFallback": true,
-  "fallbackReason": "Non-landscape or low-res image (4121x3305, aspect=1.25)",
-  "image": "/home-cover/fallback.webp",
-  "position": "center 45%",
-  "description": "晨雾笼罩的层叠青山",
-  "author": "Inggrid Koe",
-  "license": "Unsplash License",
-  "sourceName": "Unsplash",
-  "sourceUrl": "https://unsplash.com/photos/misty-mountains-inggrid-koe"
+  "date": "2026-12-26",
+  "isFallback": false,
+  "image": "/home-cover/daily.webp",
+  "width": 1400,
+  "height": 934,
+  "position": "center 48%",
+  "filename": "021 Wild Baby Alpine Ibex Creux du Van Photo by Giles Laurent.jpg",
+  "description": "Baby wild alpine ibex at Creux du Van with snow",
+  "author": "Giles Laurent",
+  "license": "CC BY-SA 4.0",
+  "sourceName": "Wikimedia POTD",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:021_Wild_Baby_Alpine_Ibex_Creux_du_Van_Photo_by_Giles_Laurent.jpg"
 }
