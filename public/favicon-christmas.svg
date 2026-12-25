@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="35%" cy="25%" r="78%">
+      <stop offset="0%" stop-color="#223e30" />
+      <stop offset="100%" stop-color="#112119" />
+    </radialGradient>
+    <linearGradient id="hat" x1="16" y1="8" x2="34" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C83E43" />
+      <stop offset="60%" stop-color="#9A2429" />
+      <stop offset="100%" stop-color="#76191D" />
+    </linearGradient>
+    <linearGradient id="fur" x1="15" y1="16" x2="34" y2="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAF8F3" />
+      <stop offset="100%" stop-color="#E2DDD2" />
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="32" fill="url(#bg)" />
+  <circle cx="32" cy="32" r="30.4" stroke="#4D7864" stroke-width="1.2" opacity="0.55" />
+  <g transform="translate(11.4, 14.2) scale(0.61)">
+    <path d="M17 10H24.6L16.3 46.4H30.2L28.5 54H7L17 10Z" fill="#FFFFFF" />
+    <path d="M48.5 10H56.5L39.5 32L56.5 54H48.5L31.5 32L48.5 10Z" fill="#FFFFFF" />
+  </g>
+  <!-- Tactile plush Santa hat perched on L -->
+  <path d="M18.6 18.6C19.8 10.6 27.2 7.2 34.4 11.4L31.6 18.6H18.6Z" fill="url(#hat)" />
+  <rect x="16.4" y="17.2" width="16.4" height="4.4" rx="2.2" fill="url(#fur)" />
+  <circle cx="35.2" cy="11.9" r="3.1" fill="url(#fur)" />
+</svg>

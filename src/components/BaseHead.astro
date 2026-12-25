@@ -53,6 +53,47 @@ const umamiScriptSrc = import.meta.env.PUBLIC_UMAMI_SCRIPT_URL ?? 'https://cloud
 <link rel='icon' type='image/svg+xml' href='/favicon.svg' />
 <link rel='icon' type='image/png' href='/favicon-64.png' sizes='64x64' />
 <link rel='apple-touch-icon' href='/apple-touch-icon.png' sizes='180x180' />
+
+<!-- Seasonal Easter Egg: auto-activates by Asia/Shanghai date window (Dec 24-26 Christmas, Dec 31-Jan 3 New Year) -->
+<script is:inline>
+	(function () {
+		try {
+			var params = new URLSearchParams(window.location.search);
+			var override = (params.get('festive') || '').trim().toLowerCase();
+			var season = null;
+			if (override === 'christmas' || override === 'newyear') {
+				season = override;
+			} else if (override !== 'off' && override !== 'none' && override !== 'false') {
+				var parts = new Intl.DateTimeFormat('en-CA', {
+					timeZone: 'Asia/Shanghai',
+					month: '2-digit',
+					day: '2-digit',
+				}).formatToParts(new Date());
+				var m = 0;
+				var d = 0;
+				for (var i = 0; i < parts.length; i += 1) {
+					if (parts[i].type === 'month') m = Number(parts[i].value);
+					if (parts[i].type === 'day') d = Number(parts[i].value);
+				}
+				if (m === 12 && d >= 24 && d <= 26) {
+					season = 'christmas';
+				} else if ((m === 12 && d === 31) || (m === 1 && d >= 1 && d <= 3)) {
+					season = 'newyear';
+				}
+			}
+			if (season) {
+				document.documentElement.setAttribute('data-festive', season);
+				var href = season === 'christmas' ? '/favicon-christmas.svg' : '/favicon-newyear.svg';
+				var svgIcon = document.querySelector('link[rel="icon"][type="image/svg+xml"]');
+				if (svgIcon) svgIcon.setAttribute('href', href);
+				var pngIcon = document.querySelector('link[rel="icon"][type="image/png"]');
+				if (pngIcon) pngIcon.remove();
+			}
+		} catch (e) {
+			// ignore
+		}
+	})();
+</script>
 <link rel='sitemap' href='/sitemap-index.xml' />
 <link rel='alternate' type='application/rss+xml' title={SITE_TITLE} href={new URL('index.xml', Astro.site)} />
 <meta name='generator' content={Astro.generator} />

@@ -2,6 +2,7 @@
 import { getPublishedBlogPosts } from '../lib/blog';
 import { getAllGossips } from '../utils/gossips';
 import { getSiteDateParts } from '../utils/date';
+import { getHeatmapHolidayKind, type HeatmapHolidayKind } from '../utils/seasonal';
 
 const [posts, gossips] = await Promise.all([
 	getPublishedBlogPosts(),
@@ -33,6 +34,7 @@ interface DayCell {
 	count: number;
 	level: 0 | 1 | 2 | 3;
 	isToday: boolean;
+	holiday: HeatmapHolidayKind;
 	col: number;
 	row: number;
 }
@@ -64,6 +66,7 @@ for (let offset = 2; offset >= 0; offset -= 1) {
 		const row = idx % 7;
 		if (col > maxCol) maxCol = col;
 		const key = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+		const monthDay = key.slice(5);
 		const count = countByDay.get(key) || 0;
 		const level: 0 | 1 | 2 | 3 = count === 0 ? 0 : count === 1 ? 1 : count === 2 ? 2 : 3;
 		cells.push({
@@ -71,6 +74,7 @@ for (let offset = 2; offset >= 0; offset -= 1) {
 			count,
 			level,
 			isToday: key === todayKey,
+			holiday: getHeatmapHolidayKind(monthDay),
 			col,
 			row,
 		});
@@ -120,19 +124,38 @@ const totalHeight = labelHeight + gridHeight + 2;
 				>
 					{block.label}
 				</text>
-				{block.cells.map((cell) => (
-					<rect
-						class={`cd-heatmap__cell cd-heatmap__cell--l${cell.level}${cell.isToday ? ' is-today' : ''}`}
-						x={cell.col * (cellSize + cellGap)}
-						y={labelHeight + cell.row * (cellSize + cellGap)}
-						width={cellSize}
-						height={cellSize}
-						rx="2"
-						ry="2"
-					>
-						<title>{cell.count > 0 ? `${cell.key} · ${cell.count} 条记录` : `${cell.key} · 无记录`}</title>
-					</rect>
-				))}
+				{block.cells.map((cell) => {
+					const x = cell.col * (cellSize + cellGap);
+					const y = labelHeight + cell.row * (cellSize + cellGap);
+					const baseTitle = cell.count > 0 ? `${cell.key} · ${cell.count} 条记录` : `${cell.key} · 无记录`;
+					return (
+						<>
+							<rect
+								class={`cd-heatmap__cell cd-heatmap__cell--l${cell.level}${cell.isToday ? ' is-today' : ''}`}
+								data-date={cell.key}
+								data-holiday={cell.holiday || undefined}
+								x={x}
+								y={y}
+								width={cellSize}
+								height={cellSize}
+								rx="2"
+								ry="2"
+							>
+								<title>{baseTitle}</title>
+							</rect>
+							{cell.holiday && (
+								<circle
+									class={`cd-heatmap__holiday-dot cd-heatmap__holiday-dot--l${cell.level}`}
+									data-holiday={cell.holiday}
+									cx={x + cellSize / 2}
+									cy={y + cellSize / 2}
+									r={cell.level === 0 ? 1.45 : 1.25}
+									pointer-events="none"
+								/>
+							)}
+						</>
+					);
+				})}
 			</g>
 		))}
 	</svg>
@@ -189,9 +212,90 @@ const totalHeight = labelHeight + gridHeight + 2;
 		stroke-width: 1px;
 	}
 
+	.cd-heatmap__holiday-dot {
+		display: none;
+	}
+
+	/* Seasonal holiday cell highlights (only active inside date window) */
+	:global(:root[data-festive="christmas"]) .cd-heatmap__cell[data-holiday="christmas"] {
+		stroke: var(--cd-festive-christmas);
+		stroke-width: 1.2px;
+	}
+
+	:global(:root[data-festive="christmas"]) .cd-heatmap__cell--l0[data-holiday="christmas"] {
+		fill: var(--cd-festive-christmas-soft);
+	}
+
+	:global(:root[data-festive="christmas"]) .cd-heatmap__holiday-dot[data-holiday="christmas"] {
+		display: block;
+		fill: var(--cd-festive-christmas);
+	}
+
+	:global(:root[data-festive="christmas"]) .cd-heatmap__holiday-dot--l2[data-holiday="christmas"],
+	:global(:root[data-festive="christmas"]) .cd-heatmap__holiday-dot--l3[data-holiday="christmas"] {
+		fill: var(--cd-bg);
+	}
+
+	:global(:root[data-festive="newyear"]) .cd-heatmap__cell[data-holiday="newyear"],
+	:global(:root[data-festive="newyear"]) .cd-heatmap__cell[data-holiday="newyear-eve"] {
+		stroke: var(--cd-festive-newyear);
+		stroke-width: 1.2px;
+	}
+
+	:global(:root[data-festive="newyear"]) .cd-heatmap__cell--l0[data-holiday="newyear"],
+	:global(:root[data-festive="newyear"]) .cd-heatmap__cell--l0[data-holiday="newyear-eve"] {
+		fill: var(--cd-festive-newyear-soft);
+	}
+
+	:global(:root[data-festive="newyear"]) .cd-heatmap__holiday-dot[data-holiday="newyear"],
+	:global(:root[data-festive="newyear"]) .cd-heatmap__holiday-dot[data-holiday="newyear-eve"] {
+		display: block;
+		fill: var(--cd-festive-newyear);
+	}
+
+	:global(:root[data-festive="newyear"]) .cd-heatmap__holiday-dot--l2[data-holiday="newyear"],
+	:global(:root[data-festive="newyear"]) .cd-heatmap__holiday-dot--l3[data-holiday="newyear"],
+	:global(:root[data-festive="newyear"]) .cd-heatmap__holiday-dot--l2[data-holiday="newyear-eve"],
+	:global(:root[data-festive="newyear"]) .cd-heatmap__holiday-dot--l3[data-holiday="newyear-eve"] {
+		fill: var(--cd-bg);
+	}
+
 	@media (max-width: 900px) {
 		.cd-heatmap {
 			display: none;
 		}
 	}
 </style>
+
+<script>
+	import {
+		HEATMAP_HOLIDAY_LABELS,
+		isHolidayMatchingSeason,
+		type FestiveSeason,
+		type HeatmapHolidayKind,
+	} from '../utils/seasonal';
+
+	function initHeatmapFestiveTitles() {
+		const season = document.documentElement.getAttribute('data-festive') as FestiveSeason;
+		if (!season) return;
+
+		document.querySelectorAll<SVGRectElement>('.cd-heatmap__cell[data-holiday]').forEach((cell) => {
+			if (cell.dataset.festiveTitled === 'true') return;
+			const holiday = cell.dataset.holiday as HeatmapHolidayKind;
+			if (!isHolidayMatchingSeason(holiday, season) || !holiday) return;
+
+			const label = HEATMAP_HOLIDAY_LABELS[holiday];
+			const titleEl = cell.querySelector('title');
+			if (titleEl && label && !titleEl.textContent?.includes(label)) {
+				titleEl.textContent = `${titleEl.textContent} · ${label}`;
+				cell.dataset.festiveTitled = 'true';
+			}
+		});
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', initHeatmapFestiveTitles, { once: true });
+	} else {
+		initHeatmapFestiveTitles();
+	}
+</script>

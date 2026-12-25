@@ -48,51 +48,167 @@ const coverSourceLine = [coverSourceName ? `来自 ${coverSourceName}` : '', cov
 
 <ReadingShell title={SITE_TITLE} description={SITE_DESCRIPTION} className="reading-home">
 	<figure class="cd-hero" id="home-cover-figure">
+		<!-- Tactile seasonal ornament perched on top-left corner (auto-active only in holiday window) -->
 		<img
-			id="home-cover-image"
-			src={coverImageSrc}
-			alt={homeCover.description}
-			width={homeCover.width ?? 1400}
-			height={homeCover.height ?? 560}
-			loading="eager"
+			src="/festive/santa-hat.webp"
+			alt=""
+			width="240"
+			height="180"
 			decoding="async"
-			fetchpriority="high"
-			class="cd-hero__image"
-			style={`object-position: ${homeCover.position || 'center 48%'};`}
-			onerror="if (!this.dataset.fallback) { this.dataset.fallback = '1'; this.src = '/home-cover/fallback.webp'; }"
+			aria-hidden="true"
+			class="cd-hero__festive-ornament cd-hero__festive-ornament--christmas"
+		/>
+		<img
+			src="/festive/newyear-charm.webp"
+			alt=""
+			width="220"
+			height="272"
+			decoding="async"
+			aria-hidden="true"
+			class="cd-hero__festive-ornament cd-hero__festive-ornament--newyear"
 		/>
 
-		<div class="cd-hero__info" id="home-cover-info">
-			<figcaption id="home-cover-caption" class="cd-hero__caption" role="region" aria-label="封面说明与来源">
-				<p class="cd-hero__eyebrow">{coverEyebrow}</p>
-				<p class="cd-hero__desc">{homeCover.description}</p>
-				<p class="cd-hero__source">
-					<a
-						href={homeCover.sourceUrl}
-						class="cd-hero__source-link"
-						title={coverSourceLine}
-						target="_blank"
-						rel="noopener noreferrer"
-					>
-						<span class="cd-hero__source-text">{coverSourceLine}</span>
-						<span class="cd-hero__source-arrow" aria-hidden="true">↗</span>
-					</a>
-				</p>
-			</figcaption>
+		<!-- Soft organic snowdrift rim (Christmas) & champagne-gold edge gleam (New Year) along top edge -->
+		<div class="cd-hero__snow-rim" aria-hidden="true">
+			<svg viewBox="0 0 800 18" preserveAspectRatio="none" focusable="false">
+				<defs>
+					<linearGradient id="cd-snow-rim-grad" x1="0" y1="0" x2="0" y2="1">
+						<stop offset="0%" stop-color="#c9dcf5" stop-opacity="0.88"></stop>
+						<stop offset="58%" stop-color="#eaf2fd" stop-opacity="0.96"></stop>
+						<stop offset="100%" stop-color="#ffffff" stop-opacity="0.98"></stop>
+					</linearGradient>
+				</defs>
+				<path
+					d="M0 16 C32 9, 68 12, 112 7 C154 3, 206 11, 260 6 C318 2, 368 10, 424 6 C482 2, 540 11, 598 7 C656 3, 714 10, 760 7 C780 6, 792 9, 800 15 L800 18 L0 18 Z"
+					fill="url(#cd-snow-rim-grad)"
+				></path>
+			</svg>
+		</div>
+		<div class="cd-hero__gold-rim" aria-hidden="true"></div>
 
-			<button
-				type="button"
-				id="home-cover-info-btn"
-				class="cd-hero__trigger"
-				aria-expanded="false"
-				aria-controls="home-cover-caption"
-				aria-label="查看封面说明与来源"
-			>
-				<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
-					<circle cx="8" cy="4.5" r="1.05" fill="currentColor"></circle>
-					<path d="M7.25 7.2h1.5v4.55h-1.5z" fill="currentColor"></path>
+		<div class="cd-hero__frame">
+			<img
+				id="home-cover-image"
+				src={coverImageSrc}
+				alt={homeCover.description}
+				width={homeCover.width ?? 1400}
+				height={homeCover.height ?? 560}
+				loading="eager"
+				decoding="async"
+				fetchpriority="high"
+				class="cd-hero__image"
+				style={`object-position: ${homeCover.position || 'center 48%'};`}
+				onerror="if (!this.dataset.fallback) { this.dataset.fallback = '1'; this.src = '/home-cover/fallback.webp'; }"
+			/>
+
+			<!-- Delicate crystalline frost filigree inside hero corners (Christmas) -->
+			<div class="cd-hero__frost" aria-hidden="true">
+				<svg class="cd-hero__frost-corner cd-hero__frost-corner--tr" viewBox="0 0 240 160" fill="none" focusable="false">
+					<defs>
+						<radialGradient id="cd-frost-mist-tr" cx="100%" cy="0%" r="92%">
+							<stop offset="0%" stop-color="#edf5ff" stop-opacity="0.78"></stop>
+							<stop offset="38%" stop-color="#cfe2f9" stop-opacity="0.34"></stop>
+							<stop offset="72%" stop-color="#c4dbf6" stop-opacity="0.1"></stop>
+							<stop offset="100%" stop-color="#c4dbf6" stop-opacity="0"></stop>
+						</radialGradient>
+					</defs>
+					<rect width="240" height="160" fill="url(#cd-frost-mist-tr)"></rect>
+					<!-- Feathery primary & secondary ice dendrites radiating from top-right -->
+					<g stroke="#f6faff" stroke-linecap="round" opacity="0.78">
+						<!-- Ray 1: diagonal -->
+						<path d="M240 0 L156 80 M222 17 L212 4 M222 17 L235 22 M204 34 L192 18 M204 34 L220 40 M186 51 L172 38 M186 51 L198 62 M170 66 L158 58 M170 66 L176 78" stroke-width="0.95"></path>
+						<!-- Ray 2: upper horizontal -->
+						<path d="M240 12 L134 32 M214 17 L204 4 M214 17 L222 30 M190 21 L180 9 M190 21 L196 34 M166 26 L156 15 M166 26 L170 38 M146 30 L138 22" stroke-width="0.82"></path>
+						<!-- Ray 3: steep vertical -->
+						<path d="M226 0 L196 112 M219 26 L206 32 M219 26 L231 36 M212 52 L198 58 M212 52 L224 64 M205 78 L192 84 M205 78 L216 88 M199 98 L190 104" stroke-width="0.82"></path>
+						<!-- Ray 4: lower-right fan -->
+						<path d="M240 42 L176 124 M224 62 L210 60 M224 62 L230 76 M208 82 L194 82 M208 82 L214 96 M192 103 L180 104 M192 103 L196 116" stroke-width="0.72" opacity="0.8"></path>
+						<!-- Ray 5: far upper wisp -->
+						<path d="M188 0 L108 18 M160 6 L150 0 M160 6 L165 18 M134 12 L126 5 M134 12 L138 22" stroke-width="0.68" opacity="0.64"></path>
+					</g>
+					<!-- Fine icy-blue micro-needles for delicate frosted glass depth -->
+					<g stroke="#b6d2f2" stroke-linecap="round" opacity="0.72">
+						<path d="M240 4 L148 56 M212 20 L204 8 M212 20 L224 28 M188 33 L180 20 M188 33 L198 44 M166 46 L158 36 M166 46 L172 56" stroke-width="0.65"></path>
+						<path d="M240 24 L168 102 M218 48 L206 46 M218 48 L224 60 M198 70 L186 70 M198 70 L204 82" stroke-width="0.6"></path>
+						<path d="M234 0 L218 134 M228 42 L218 48 M228 42 L238 50 M224 76 L214 82 M224 76 L234 84 M220 108 L212 114" stroke-width="0.58"></path>
+						<path d="M206 0 L158 42 M186 18 L178 10 M186 18 L192 28" stroke-width="0.55" opacity="0.75"></path>
+					</g>
 				</svg>
-			</button>
+
+				<svg class="cd-hero__frost-corner cd-hero__frost-corner--bl" viewBox="0 0 180 120" fill="none" focusable="false">
+					<defs>
+						<radialGradient id="cd-frost-mist-bl" cx="0%" cy="100%" r="88%">
+							<stop offset="0%" stop-color="#edf5ff" stop-opacity="0.52"></stop>
+							<stop offset="48%" stop-color="#cfe2f9" stop-opacity="0.18"></stop>
+							<stop offset="100%" stop-color="#cfe2f9" stop-opacity="0"></stop>
+						</radialGradient>
+					</defs>
+					<rect width="180" height="120" fill="url(#cd-frost-mist-bl)"></rect>
+					<g stroke="#f6faff" stroke-linecap="round" opacity="0.62">
+						<path d="M0 120 L64 62 M20 102 L16 88 M20 102 L34 104 M38 86 L34 72 M38 86 L52 88 M54 71 L50 61" stroke-width="0.8"></path>
+						<path d="M0 104 L82 94 M28 100 L36 90 M28 100 L38 110 M54 97 L62 88 M54 97 L62 106" stroke-width="0.68"></path>
+						<path d="M14 120 L38 50 M24 92 L14 86 M24 92 L34 86 M32 68 L24 64" stroke-width="0.64"></path>
+					</g>
+					<g stroke="#b6d2f2" stroke-linecap="round" opacity="0.58">
+						<path d="M0 112 L52 78 M22 98 L18 88 M22 98 L32 100 M38 87 L34 78" stroke-width="0.55"></path>
+					</g>
+				</svg>
+			</div>
+
+			<!-- Delicate champagne-gold starburst corner filigree (New Year) -->
+			<div class="cd-hero__gold-filigree" aria-hidden="true">
+				<svg class="cd-hero__frost-corner cd-hero__frost-corner--tr" viewBox="0 0 220 150" fill="none" focusable="false">
+					<defs>
+						<radialGradient id="cd-gold-mist-tr" cx="100%" cy="0%" r="88%">
+							<stop offset="0%" stop-color="#f5e3b8" stop-opacity="0.48"></stop>
+							<stop offset="48%" stop-color="#d8b56c" stop-opacity="0.16"></stop>
+							<stop offset="100%" stop-color="#d8b56c" stop-opacity="0"></stop>
+						</radialGradient>
+					</defs>
+					<rect width="220" height="150" fill="url(#cd-gold-mist-tr)"></rect>
+					<g stroke="#f7e6bf" stroke-linecap="round" opacity="0.72">
+						<path d="M182 14 L184.4 23.6 L194 26 L184.4 28.4 L182 38 L179.6 28.4 L170 26 L179.6 23.6 Z" fill="#f7e6bf" stroke="none"></path>
+						<path d="M154 42 L155.3 47.7 L161 49 L155.3 50.3 L154 56 L152.7 50.3 L147 49 L152.7 47.7 Z" fill="#f5dca0" stroke="none" opacity="0.82"></path>
+						<path d="M201 52 L201.9 56.1 L206 57 L201.9 57.9 L201 62 L200.1 57.9 L196 57 L200.1 56.1 Z" fill="#f7e6bf" stroke="none" opacity="0.76"></path>
+						<circle cx="136" cy="24" r="1.4" fill="#f7e6bf" stroke="none" opacity="0.65"></circle>
+						<circle cx="172" cy="68" r="1.2" fill="#f5dca0" stroke="none" opacity="0.6"></circle>
+						<circle cx="196" cy="84" r="1" fill="#f7e6bf" stroke="none" opacity="0.5"></circle>
+					</g>
+				</svg>
+			</div>
+
+			<div class="cd-hero__info" id="home-cover-info">
+				<figcaption id="home-cover-caption" class="cd-hero__caption" role="region" aria-label="封面说明与来源">
+					<p class="cd-hero__eyebrow">{coverEyebrow}</p>
+					<p class="cd-hero__desc">{homeCover.description}</p>
+					<p class="cd-hero__source">
+						<a
+							href={homeCover.sourceUrl}
+							class="cd-hero__source-link"
+							title={coverSourceLine}
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							<span class="cd-hero__source-text">{coverSourceLine}</span>
+							<span class="cd-hero__source-arrow" aria-hidden="true">↗</span>
+						</a>
+					</p>
+				</figcaption>
+
+				<button
+					type="button"
+					id="home-cover-info-btn"
+					class="cd-hero__trigger"
+					aria-expanded="false"
+					aria-controls="home-cover-caption"
+					aria-label="查看封面说明与来源"
+				>
+					<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
+						<circle cx="8" cy="4.5" r="1.05" fill="currentColor"></circle>
+						<path d="M7.25 7.2h1.5v4.55h-1.5z" fill="currentColor"></path>
+					</svg>
+				</button>
+			</div>
 		</div>
 	</figure>
 
@@ -175,9 +291,16 @@ const coverSourceLine = [coverSourceName ? `来自 ${coverSourceName}` : '', cov
 		position: relative;
 		width: 100%;
 		margin: 0;
+		overflow: visible;
+		border-radius: 6px;
+	}
+
+	.cd-hero__frame {
+		position: relative;
+		width: 100%;
 		overflow: hidden;
 		border: 1px solid var(--cd-border);
-		border-radius: 6px;
+		border-radius: inherit;
 		background: var(--cd-panel);
 	}
 
@@ -187,6 +310,119 @@ const coverSourceLine = [coverSourceName ? `来自 ${coverSourceName}` : '', cov
 		height: 260px;
 		object-fit: cover;
 		object-position: center 48%;
+	}
+
+	/* Seasonal tactile hero decorations (auto-active only inside holiday window) */
+	.cd-hero__festive-ornament,
+	.cd-hero__snow-rim,
+	.cd-hero__gold-rim,
+	.cd-hero__frost,
+	.cd-hero__gold-filigree {
+		display: none;
+		pointer-events: none;
+		user-select: none;
+	}
+
+	:global(:root[data-festive="christmas"]) .cd-hero__festive-ornament--christmas {
+		display: block;
+		position: absolute;
+		top: -25px;
+		left: -20px;
+		width: 68px;
+		height: auto;
+		z-index: 4;
+		transform: rotate(-7deg);
+		filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.24));
+	}
+
+	:global(:root[data-theme="dark"][data-festive="christmas"]) .cd-hero__festive-ornament--christmas {
+		filter: drop-shadow(0 7px 14px rgba(0, 0, 0, 0.52));
+	}
+
+	:global(:root[data-festive="newyear"]) .cd-hero__festive-ornament--newyear {
+		display: block;
+		position: absolute;
+		top: -18px;
+		left: -15px;
+		width: 48px;
+		height: auto;
+		z-index: 4;
+		transform: rotate(-8deg);
+		filter: drop-shadow(0 6px 10px rgba(32, 24, 10, 0.22));
+	}
+
+	:global(:root[data-theme="dark"][data-festive="newyear"]) .cd-hero__festive-ornament--newyear {
+		filter: drop-shadow(0 7px 14px rgba(0, 0, 0, 0.52));
+	}
+
+	:global(:root[data-festive="christmas"]) .cd-hero__snow-rim {
+		display: block;
+		position: absolute;
+		left: 8px;
+		right: 8px;
+		top: -7px;
+		height: 11px;
+		z-index: 3;
+		filter: drop-shadow(0 1px 2px rgba(140, 174, 218, 0.28));
+	}
+
+	:global(:root[data-theme="dark"][data-festive="christmas"]) .cd-hero__snow-rim {
+		opacity: 0.42;
+		filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35));
+	}
+
+	.cd-hero__snow-rim svg {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	:global(:root[data-festive="newyear"]) .cd-hero__gold-rim {
+		display: block;
+		position: absolute;
+		left: 10px;
+		right: 10px;
+		top: -1px;
+		height: 2.5px;
+		border-radius: 999px;
+		z-index: 3;
+		background: linear-gradient(
+			90deg,
+			transparent 0%,
+			rgba(210, 174, 102, 0.58) 18%,
+			rgba(242, 220, 168, 0.92) 52%,
+			rgba(210, 174, 102, 0.52) 84%,
+			transparent 100%
+		);
+	}
+
+	:global(:root[data-festive="christmas"]) .cd-hero__frost,
+	:global(:root[data-festive="newyear"]) .cd-hero__gold-filigree {
+		display: block;
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+	}
+
+	.cd-hero__frost-corner {
+		position: absolute;
+		width: 210px;
+		height: auto;
+	}
+
+	.cd-hero__frost-corner--tr {
+		top: 0;
+		right: 0;
+	}
+
+	.cd-hero__frost-corner--bl {
+		bottom: 0;
+		left: 0;
+		width: 165px;
+	}
+
+	:global(:root[data-theme="dark"]) .cd-hero__frost {
+		opacity: 0.72;
 	}
 
 	.cd-hero__info {
@@ -418,6 +654,31 @@ const coverSourceLine = [coverSourceName ? `来自 ${coverSourceName}` : '', cov
 	@media (max-width: 640px) {
 		.cd-hero__image {
 			height: 150px;
+		}
+
+		:global(:root[data-festive="christmas"]) .cd-hero__festive-ornament--christmas {
+			top: -17px;
+			left: -12px;
+			width: 48px;
+		}
+
+		:global(:root[data-festive="newyear"]) .cd-hero__festive-ornament--newyear {
+			top: -13px;
+			left: -10px;
+			width: 36px;
+		}
+
+		:global(:root[data-festive="christmas"]) .cd-hero__snow-rim {
+			top: -5px;
+			height: 8px;
+		}
+
+		.cd-hero__frost-corner {
+			width: 140px;
+		}
+
+		.cd-hero__frost-corner--bl {
+			width: 110px;
 		}
 
 		.cd-intro {

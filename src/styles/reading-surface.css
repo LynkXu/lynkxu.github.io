@@ -18,6 +18,10 @@ body.reading-surface:has(.portal-surface--wide) {
   --r-card-shadow: none;
   --r-card-radius: 6px;
   --r-code-bg: oklch(0.972 0.002 85);
+  --cd-festive-christmas: oklch(0.50 0.115 22);
+  --cd-festive-christmas-soft: oklch(0.94 0.024 22);
+  --cd-festive-newyear: oklch(0.56 0.095 78);
+  --cd-festive-newyear-soft: oklch(0.95 0.025 82);
 }
 
 :root[data-theme='dark']:has(.portal-surface--wide),
@@ -28,6 +32,10 @@ html[data-theme='dark']:has(.portal-surface--wide),
   --r-card-border: color-mix(in oklab, var(--r-ink) 14%, var(--r-bg));
   --r-card-shadow: none;
   --r-card-radius: 6px;
+  --cd-festive-christmas: oklch(0.70 0.105 22);
+  --cd-festive-christmas-soft: oklch(0.28 0.042 22);
+  --cd-festive-newyear: oklch(0.77 0.095 82);
+  --cd-festive-newyear-soft: oklch(0.29 0.042 82);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -38,6 +46,10 @@ html[data-theme='dark']:has(.portal-surface--wide),
     --r-card-border: color-mix(in oklab, var(--r-ink) 14%, var(--r-bg));
     --r-card-shadow: none;
     --r-card-radius: 6px;
+    --cd-festive-christmas: oklch(0.70 0.105 22);
+    --cd-festive-christmas-soft: oklch(0.28 0.042 22);
+    --cd-festive-newyear: oklch(0.77 0.095 82);
+    --cd-festive-newyear-soft: oklch(0.29 0.042 82);
   }
 }
 
@@ -69,6 +81,10 @@ body.reading-surface:has(.portal-surface.cd-surface:not(.portal-surface--wide)) 
   --cd-heatmap-1: oklch(0.84 0.036 152);
   --cd-heatmap-2: oklch(0.64 0.062 152);
   --cd-heatmap-3: oklch(0.42 0.068 152);
+  --cd-festive-christmas: oklch(0.50 0.115 22);
+  --cd-festive-christmas-soft: oklch(0.94 0.024 22);
+  --cd-festive-newyear: oklch(0.56 0.095 78);
+  --cd-festive-newyear-soft: oklch(0.95 0.025 82);
   --cd-font-kai: var(--r-font-ui);
   --cd-pad-x: 48px;
 
@@ -120,6 +136,10 @@ html[data-theme='dark']:has(.portal-surface.cd-surface:not(.portal-surface--wide
   --cd-heatmap-1: oklch(0.36 0.042 152);
   --cd-heatmap-2: oklch(0.52 0.062 152);
   --cd-heatmap-3: oklch(0.72 0.072 152);
+  --cd-festive-christmas: oklch(0.70 0.105 22);
+  --cd-festive-christmas-soft: oklch(0.28 0.042 22);
+  --cd-festive-newyear: oklch(0.77 0.095 82);
+  --cd-festive-newyear-soft: oklch(0.29 0.042 82);
 
   --r-bg: var(--cd-bg);
   --r-ink-strong: oklch(0.94 0.005 255);
@@ -167,6 +187,10 @@ html[data-theme='dark']:has(.portal-surface.cd-surface:not(.portal-surface--wide
     --cd-heatmap-1: oklch(0.36 0.042 152);
     --cd-heatmap-2: oklch(0.52 0.062 152);
     --cd-heatmap-3: oklch(0.72 0.072 152);
+    --cd-festive-christmas: oklch(0.70 0.105 22);
+    --cd-festive-christmas-soft: oklch(0.28 0.042 22);
+    --cd-festive-newyear: oklch(0.77 0.095 82);
+    --cd-festive-newyear-soft: oklch(0.29 0.042 82);
 
     --r-bg: var(--cd-bg);
     --r-ink-strong: oklch(0.94 0.005 255);

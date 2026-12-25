@@ -1,0 +1,273 @@
+---
+// Airy, sparse seasonal particle layer (ice-blue snow flecks for Christmas,
+// champagne-gold light motes for New Year). Zero DOM/CPU overhead outside the
+// date window, when prefers-reduced-motion is enabled, or in immersive reading.
+---
+
+<canvas id="cd-seasonal-canvas" class="cd-seasonal-canvas" aria-hidden="true"></canvas>
+
+<style>
+	.cd-seasonal-canvas {
+		position: fixed;
+		inset: 0;
+		width: 100vw;
+		height: 100vh;
+		pointer-events: none;
+		z-index: 35;
+		display: none;
+	}
+
+	:global(:root[data-festive="christmas"]) .cd-seasonal-canvas,
+	:global(:root[data-festive="newyear"]) .cd-seasonal-canvas {
+		display: block;
+	}
+
+	:global(body[data-reading="immersive"]) .cd-seasonal-canvas {
+		display: none !important;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.cd-seasonal-canvas {
+			display: none !important;
+		}
+	}
+</style>
+
+<script>
+	import { getSiteYear } from '../utils/date';
+	import { FESTIVE_META, type ActiveFestiveSeason } from '../utils/seasonal';
+
+	interface Particle {
+		x: number;
+		y: number;
+		r: number;
+		vy: number;
+		vx: number;
+		phase: number;
+		phaseSpeed: number;
+		alpha: number;
+		kind: 'dot' | 'crystal';
+		tint: number;
+	}
+
+	function initSeasonalShellMarks() {
+		const currentYear = getSiteYear(new Date());
+		document.querySelectorAll<HTMLElement>('[data-footer-year]').forEach((el) => {
+			const rendered = Number(el.textContent?.trim());
+			if (!Number.isNaN(rendered) && currentYear > rendered) {
+				el.textContent = String(currentYear);
+			}
+		});
+
+		const season = document.documentElement.getAttribute('data-festive') as ActiveFestiveSeason | null;
+		if (!season || !(season in FESTIVE_META)) return;
+
+		const meta = FESTIVE_META[season];
+
+		document.querySelectorAll<HTMLAnchorElement>('.cd-sidebar__title, .reading-shell__brand').forEach((link) => {
+			if (!link.getAttribute('title')) {
+				link.setAttribute('title', meta.titleGreeting);
+			}
+		});
+
+		const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+		document.querySelectorAll<HTMLButtonElement>('[data-festive-seal]').forEach((btn) => {
+			if (btn.dataset.festiveBound === 'true') return;
+			btn.dataset.festiveBound = 'true';
+			btn.setAttribute('data-tooltip', meta.footerTooltip);
+			btn.setAttribute('aria-label', meta.footerTooltip);
+
+			btn.addEventListener('click', () => {
+				btn.blur();
+				if (reduceMotion) return;
+				const rect = btn.getBoundingClientRect();
+				const cx = rect.left + rect.width / 2;
+				const cy = rect.top + rect.height / 2;
+				const colors = season === 'christmas'
+					? ['var(--cd-festive-christmas)', 'var(--cd-accent, var(--r-link))']
+					: ['var(--cd-festive-newyear)', 'var(--cd-accent, var(--r-link))'];
+				const angles = [-145, -105, -65, -25, 25];
+
+				angles.forEach((deg, idx) => {
+					const dot = document.createElement('span');
+					dot.className = 'cd-festive-spark';
+					const rad = (deg * Math.PI) / 180;
+					const dist = 16 + (idx % 2) * 8;
+					dot.style.left = `${cx}px`;
+					dot.style.top = `${cy}px`;
+					dot.style.setProperty('--spark-x', `${(Math.cos(rad) * dist).toFixed(1)}px`);
+					dot.style.setProperty('--spark-y', `${(Math.sin(rad) * dist).toFixed(1)}px`);
+					dot.style.background = colors[idx % colors.length];
+					document.body.appendChild(dot);
+					window.setTimeout(() => dot.remove(), 620);
+				});
+			});
+		});
+	}
+
+	function initSeasonalBackdrop() {
+		initSeasonalShellMarks();
+		const season = document.documentElement.getAttribute('data-festive');
+		if (season !== 'christmas' && season !== 'newyear') return;
+		if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+		const canvas = document.getElementById('cd-seasonal-canvas') as HTMLCanvasElement | null;
+		if (!canvas || canvas.dataset.init === 'true') return;
+		canvas.dataset.init = 'true';
+
+		const ctx = canvas.getContext('2d');
+		if (!ctx) return;
+
+		let width = 0;
+		let height = 0;
+		let dpr = 1;
+		let rafId = 0;
+		let particles: Particle[] = [];
+
+		const isDark = () => {
+			const theme = document.documentElement.getAttribute('data-theme');
+			if (theme === 'dark') return true;
+			if (theme === 'light') return false;
+			return Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+		};
+
+		const spawnParticles = () => {
+			const area = width * height;
+			const isMobile = width <= 640;
+			const baseCount = season === 'christmas' ? (isMobile ? 16 : 30) : (isMobile ? 14 : 24);
+			const count = Math.min(baseCount, Math.max(12, Math.round(area / 48000)));
+			particles = Array.from({ length: count }, (_, i) => ({
+				x: Math.random() * width,
+				y: Math.random() * height,
+				r: season === 'christmas' ? 1.3 + Math.random() * 2.1 : 1.2 + Math.random() * 1.9,
+				vy: season === 'christmas' ? 0.22 + Math.random() * 0.38 : 0.16 + Math.random() * 0.28,
+				vx: (Math.random() - 0.5) * 0.16,
+				phase: Math.random() * Math.PI * 2,
+				phaseSpeed: 0.008 + Math.random() * 0.012,
+				alpha: 0.28 + Math.random() * 0.36,
+				kind: i % 5 === 0 ? 'crystal' : 'dot',
+				tint: Math.random(),
+			}));
+		};
+
+		const resize = () => {
+			dpr = Math.min(window.devicePixelRatio || 1, 2);
+			width = window.innerWidth;
+			height = window.innerHeight;
+			canvas.width = Math.round(width * dpr);
+			canvas.height = Math.round(height * dpr);
+			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+			if (particles.length === 0) spawnParticles();
+		};
+
+		const drawCrystal = (x: number, y: number, r: number, color: string) => {
+			ctx.save();
+			ctx.translate(x, y);
+			ctx.strokeStyle = color;
+			ctx.lineWidth = 0.85;
+			ctx.lineCap = 'round';
+			if (season === 'christmas') {
+				const arm = r * 1.45;
+				for (let a = 0; a < 3; a += 1) {
+					const angle = (a * Math.PI) / 3;
+					const dx = Math.cos(angle) * arm;
+					const dy = Math.sin(angle) * arm;
+					ctx.beginPath();
+					ctx.moveTo(-dx, -dy);
+					ctx.lineTo(dx, dy);
+					ctx.stroke();
+				}
+			} else {
+				// Delicate 4-point star sparkle for New Year
+				const arm = r * 1.65;
+				ctx.beginPath();
+				ctx.moveTo(-arm, 0);
+				ctx.lineTo(arm, 0);
+				ctx.moveTo(0, -arm);
+				ctx.lineTo(0, arm);
+				ctx.stroke();
+			}
+			ctx.restore();
+		};
+
+		const tick = () => {
+			rafId = 0;
+			if (document.hidden || document.body.getAttribute('data-reading') === 'immersive') return;
+
+			ctx.clearRect(0, 0, width, height);
+			const dark = isDark();
+
+			for (const p of particles) {
+				p.phase += p.phaseSpeed;
+				p.x += p.vx + Math.sin(p.phase) * 0.22;
+				p.y += p.vy;
+
+				if (p.y > height + 10) {
+					p.y = -8;
+					p.x = Math.random() * width;
+				}
+				if (p.x < -10) p.x = width + 8;
+				if (p.x > width + 10) p.x = -8;
+
+				const twinkle = 0.78 + 0.22 * Math.sin(p.phase * 1.6);
+				const a = (p.alpha * twinkle).toFixed(3);
+
+				let color: string;
+				if (season === 'christmas') {
+					color = dark
+						? `rgba(${p.tint > 0.5 ? '210, 228, 250' : '236, 243, 255'}, ${(Number(a) * 0.72).toFixed(3)})`
+						: `rgba(${p.tint > 0.45 ? '146, 178, 222' : '176, 200, 232'}, ${a})`;
+				} else {
+					color = dark
+						? `rgba(${p.tint > 0.5 ? '234, 206, 140' : '244, 228, 186'}, ${(Number(a) * 0.72).toFixed(3)})`
+						: `rgba(${p.tint > 0.45 ? '194, 154, 78' : '212, 180, 112'}, ${a})`;
+				}
+
+				if (p.kind === 'crystal') {
+					drawCrystal(p.x, p.y, p.r, color);
+				} else {
+					ctx.beginPath();
+					ctx.fillStyle = color;
+					ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+					ctx.fill();
+				}
+			}
+
+			rafId = window.requestAnimationFrame(tick);
+		};
+
+		const start = () => {
+			if (!rafId && !document.hidden && document.body.getAttribute('data-reading') !== 'immersive') {
+				rafId = window.requestAnimationFrame(tick);
+			}
+		};
+
+		const stop = () => {
+			if (rafId) {
+				window.cancelAnimationFrame(rafId);
+				rafId = 0;
+			}
+		};
+
+		resize();
+		start();
+
+		window.addEventListener('resize', resize, { passive: true });
+		document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+		window.addEventListener('cd:immersive-change', () => {
+			if (document.body.getAttribute('data-reading') === 'immersive') {
+				stop();
+				ctx.clearRect(0, 0, width, height);
+			} else {
+				start();
+			}
+		});
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', initSeasonalBackdrop, { once: true });
+	} else {
+		initSeasonalBackdrop();
+	}
+</script>
