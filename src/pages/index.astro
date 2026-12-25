@@ -109,7 +109,6 @@ const coverSourceLine = [coverSourceName ? `来自 ${coverSourceName}` : '', cov
 	<section class="cd-home-posts" aria-labelledby="home-writing-title">
 		<div class="cd-home-posts__head">
 			<h2 id="home-writing-title" class="cd-section-title cd-home-posts__title">文章</h2>
-			<a href="/blog" class="cd-home-posts__more">全部文章 →</a>
 		</div>
 
 		<div class="cd-list">
@@ -332,29 +331,12 @@ const coverSourceLine = [coverSourceName ? `来自 ${coverSourceName}` : '', cov
 	}
 
 	.cd-home-posts__head {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 12px;
 		padding: 0;
 		margin-bottom: 18px;
 	}
 
 	.cd-home-posts__title {
 		margin: 0 !important;
-	}
-
-	.cd-home-posts__more {
-		font-family: var(--cd-font-kai);
-		font-size: 13px;
-		color: var(--cd-faint) !important;
-		text-decoration: none !important;
-		border: 0 !important;
-		transition: color 180ms ease;
-	}
-
-	.cd-home-posts__more:hover {
-		color: var(--cd-accent) !important;
 	}
 
 	.cd-list {
@@ -469,8 +451,7 @@ const coverSourceLine = [coverSourceName ? `来自 ${coverSourceName}` : '', cov
 		.cd-hero__trigger,
 		.cd-hero__caption,
 		.cd-list-item,
-		.cd-list-item__title,
-		.cd-home-posts__more {
+		.cd-list-item__title {
 			transition: none;
 		}
 	}
