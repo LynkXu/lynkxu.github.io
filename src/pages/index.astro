@@ -364,7 +364,7 @@ const coverSourceLine = [coverSourceName ? `来自 ${coverSourceName}` : '', cov
 		line-height: 1.5;
 		color: var(--cd-text);
 		text-decoration: underline;
-		text-decoration-color: transparent;
+		text-decoration-color: color-mix(in oklab, var(--cd-text) 22%, transparent);
 		text-decoration-thickness: 1px;
 		text-underline-offset: 0.24em;
 		transition: color 180ms ease, text-decoration-color 180ms ease;
@@ -373,7 +373,7 @@ const coverSourceLine = [coverSourceName ? `来自 ${coverSourceName}` : '', cov
 	.cd-list-item:hover .cd-list-item__title,
 	.cd-list-item:focus-visible .cd-list-item__title {
 		color: var(--cd-accent);
-		text-decoration-color: color-mix(in oklab, var(--cd-accent) 45%, transparent);
+		text-decoration-color: color-mix(in oklab, var(--cd-accent) 60%, transparent);
 	}
 
 	.cd-list-item__excerpt {
