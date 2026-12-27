@@ -71,6 +71,10 @@ const memoItems = gossips.map((gossip: any, index) => {
 		gossip,
 		index,
 		year: Number(year),
+		monthNum,
+		day,
+		time,
+		hasExactTime,
 		page: Math.floor(index / pageSize) + 1,
 		dateIso,
 		displayStamp: shortStamp,
@@ -125,62 +129,71 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 								<section class="cd-memos__year-block" aria-labelledby={`memos-year-${page}-${year}`}>
 									<h2 id={`memos-year-${page}-${year}`} class="cd-memos__year">{year}</h2>
 									<div class="cd-memos__feed" role="list">
-										{items.map((item) => {
-											const { gossip, attachments, displayStamp, tags, index } = item;
+										{items.map((item, itemIndex) => {
+											const { gossip, attachments, monthNum, day, time, hasExactTime, tags, index } = item;
 											const hasDraft = Boolean(INCLUDE_DRAFTS && gossip.data.draft);
+											const sameMonthAsPrev = itemIndex > 0 && items[itemIndex - 1].monthNum === monthNum;
 
 											return (
 												<article class="cd-memo" data-index={index} role="listitem">
-													<header class="cd-memo__head">
+													<aside class="cd-memo__rail">
 														<time
-															class="cd-memo__time"
+															class="cd-memo__date"
 															datetime={gossip.data.pubDate.toISOString()}
 														>
-															{displayStamp}
+															<span class:list={['cd-memo__month', { 'is-repeated': sameMonthAsPrev }]}>{monthNum}</span>
+															<span class:list={['cd-memo__slash', { 'is-repeated': sameMonthAsPrev }]} aria-hidden="true">/</span>
+															<span class="cd-memo__day">{day}</span>
 														</time>
-														{tags.length > 0 && (
-															<>
-																<span class="cd-memo__sep" aria-hidden="true">·</span>
+														<span class="cd-memo__dash" aria-hidden="true"></span>
+														{hasExactTime && (
+															<span class="cd-memo__time">{time}</span>
+														)}
+													</aside>
+
+													<div class="cd-memo__main">
+														<div
+															class="cd-memo__body"
+															set:html={marked.parse(gossip.body || '')}
+														/>
+
+														{attachments.length > 0 && (
+															<div
+																class={`media-grid cd-memo__media grid-${Math.min(attachments.length, 4)}`}
+															>
+																{attachments.slice(0, 4).map((media: any) => (
+																	<a
+																		href={media.url}
+																		class="media-item"
+																		data-src={media.url}
+																		data-sub-html={media.description}
+																	>
+																		<img
+																			src={media.preview_url || media.url}
+																			alt={media.description || ''}
+																			loading="lazy"
+																		/>
+																	</a>
+																))}
+															</div>
+														)}
+
+														<div class="cd-memo__foot">
+															{tags.length > 0 && (
 																<span class="cd-memo__tags">
 																	{tags.map((tag) => (
 																		<span class="cd-memo__tag">#{tag}</span>
 																	))}
 																</span>
-															</>
-														)}
-														{hasDraft && (
-															<span class="r-draft !ml-0">草稿</span>
-														)}
-														<span class="cd-memo__actions">
-															<LikeButton id={gossip.data.slug} type="gossip" />
-														</span>
-													</header>
-
-													<div
-														class="cd-memo__body"
-														set:html={marked.parse(gossip.body || '')}
-													/>
-
-													{attachments.length > 0 && (
-														<div
-															class={`media-grid cd-memo__media grid-${Math.min(attachments.length, 4)}`}
-														>
-															{attachments.slice(0, 4).map((media: any) => (
-																<a
-																	href={media.url}
-																	class="media-item"
-																	data-src={media.url}
-																	data-sub-html={media.description}
-																>
-																	<img
-																		src={media.preview_url || media.url}
-																		alt={media.description || ''}
-																		loading="lazy"
-																	/>
-																</a>
-															))}
+															)}
+															{hasDraft && (
+																<span class="r-draft !ml-0">草稿</span>
+															)}
+															<span class="cd-memo__actions">
+																<LikeButton id={gossip.data.slug} type="gossip" />
+															</span>
 														</div>
-													)}
+													</div>
 												</article>
 											);
 										})}
@@ -377,7 +390,7 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 
 	.cd-memos__year {
 		display: block !important;
-		margin: 0 0 22px !important;
+		margin: 0 0 var(--space-lg) !important;
 		font-family: var(--r-font-body) !important;
 		font-size: 20px !important;
 		font-weight: 600 !important;
@@ -389,43 +402,137 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 	.cd-memos__feed {
 		display: flex;
 		flex-direction: column;
-		gap: 36px;
+		gap: 20px;
 	}
 
 	.cd-memo {
+		display: grid;
+		grid-template-columns: 76px minmax(0, 1fr);
+		gap: var(--space-lg);
+		align-items: baseline;
 		padding: 0;
 		border-bottom: 0;
 	}
 
-	.cd-memo__head {
+	.cd-memo__rail {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 4px 8px;
-		margin-bottom: 7px;
-		font-family: var(--r-font-ui);
-		font-size: 11.5px;
-		line-height: 1.4;
-		color: var(--cd-faint);
-		opacity: 0.62;
-		font-variant-numeric: tabular-nums;
-		transition: opacity 200ms ease;
+		flex-direction: column;
+		align-items: flex-start;
+		text-align: left;
+		user-select: none;
 	}
 
-	.cd-memo:hover .cd-memo__head,
-	.cd-memo:focus-within .cd-memo__head {
-		opacity: 0.92;
+	.cd-memo__date {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 1px;
+		font-family: var(--cd-font-kai);
+		font-size: 13.5px;
+		line-height: 1.45;
+		color: var(--cd-faint);
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+		transition: color 180ms ease;
+	}
+
+	.cd-memo:hover .cd-memo__date,
+	.cd-memo:focus-within .cd-memo__date {
+		color: var(--cd-accent);
+	}
+
+	.cd-memo__month.is-repeated {
+		opacity: 0.48;
+		transition: opacity 180ms ease;
+	}
+
+	.cd-memo__slash {
+		opacity: 0.52;
+		transition: opacity 180ms ease;
+	}
+
+	.cd-memo__slash.is-repeated {
+		opacity: 0.36;
+	}
+
+	.cd-memo:hover .cd-memo__month.is-repeated,
+	.cd-memo:focus-within .cd-memo__month.is-repeated {
+		opacity: 0.85;
+	}
+
+	.cd-memo:hover .cd-memo__slash.is-repeated,
+	.cd-memo:focus-within .cd-memo__slash.is-repeated {
+		opacity: 0.65;
+	}
+
+	.cd-memo__day {
+		font-weight: 500;
+	}
+
+	.cd-memo__dash {
+		display: block;
+		width: 14px;
+		height: 1.5px;
+		margin-top: 6px;
+		background: transparent;
+		transition: background-color 180ms ease, width 180ms ease;
+	}
+
+	.cd-memo:hover .cd-memo__dash,
+	.cd-memo:focus-within .cd-memo__dash {
+		width: 22px;
+		background: color-mix(in oklab, var(--cd-accent) 68%, transparent);
+	}
+
+	.cd-memo__time {
+		margin-top: 4px;
+		font-family: var(--r-font-ui);
+		font-size: 11px;
+		line-height: 1.35;
+		color: var(--cd-muted);
+		font-variant-numeric: tabular-nums;
+		opacity: 0.78;
+		transition: opacity 180ms ease;
+	}
+
+	@media (hover: hover) and (min-width: 641px) {
+		.cd-memo__time {
+			opacity: 0;
+		}
+
+		.cd-memo:hover .cd-memo__time,
+		.cd-memo:focus-within .cd-memo__time {
+			opacity: 0.85;
+		}
+	}
+
+	.cd-memo__main {
+		min-width: 0;
 	}
 
 	.cd-memo__body {
 		font-family: var(--r-font-body);
 		font-size: 16px;
 		font-weight: 400;
-		line-height: 1.88;
+		line-height: 1.86;
 		color: var(--r-ink-strong, var(--cd-text));
 		overflow-wrap: break-word;
 		word-break: break-word;
 		text-autospace: ideograph-alpha ideograph-numeric;
+	}
+
+	.cd-memo__foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 10px;
+		margin-top: 6px;
+		padding: 0;
+		border: 0;
+		min-height: 20px;
+		font-family: var(--r-font-ui);
+		font-size: 12px;
+		line-height: 1.4;
+		color: var(--cd-faint);
 	}
 
 	.cd-memo__body :global(a) {
@@ -536,15 +643,10 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 		transform: scale(1.02);
 	}
 
-	.cd-memo__sep {
-		opacity: 0.5;
-		user-select: none;
-	}
-
 	.cd-memo__tags {
 		display: inline-flex;
 		flex-wrap: wrap;
-		gap: 0 7px;
+		gap: 0 8px;
 	}
 
 	.cd-memo__tag {
@@ -554,9 +656,14 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 	.cd-memo__actions {
 		display: inline-flex;
 		align-items: center;
-		margin-left: 2px;
+		margin-left: -3px;
 		flex-shrink: 0;
 		line-height: 1;
+	}
+
+	.cd-memo__tags + .cd-memo__actions,
+	.cd-memo__foot :global(.r-draft) + .cd-memo__actions {
+		margin-left: 0;
 	}
 
 	.cd-memo__actions :global(.like-btn.gossip) {
@@ -581,7 +688,8 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 
 		.cd-memo:hover .cd-memo__actions :global(.like-btn.gossip.is-empty:not(.liked)),
 		.cd-memo:focus-within .cd-memo__actions :global(.like-btn.gossip.is-empty:not(.liked)) {
-			opacity: 0.72;
+			opacity: 0.85;
+			color: var(--cd-muted);
 		}
 	}
 
@@ -665,11 +773,43 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 
 	@media (max-width: 640px) {
 		.cd-memos__header {
-			margin-bottom: 24px;
+			margin-bottom: var(--space-lg);
 		}
 
 		.cd-memos__feed {
-			gap: 32px;
+			gap: 18px;
+		}
+
+		.cd-memo {
+			grid-template-columns: 1fr;
+			gap: 5px;
+		}
+
+		.cd-memo__rail {
+			flex-direction: row;
+			align-items: baseline;
+			gap: var(--space-xs);
+		}
+
+		.cd-memo__date {
+			font-size: 12.5px;
+		}
+
+		.cd-memo__month.is-repeated {
+			opacity: 0.52;
+		}
+
+		.cd-memo__slash.is-repeated {
+			opacity: 0.4;
+		}
+
+		.cd-memo__dash {
+			display: none;
+		}
+
+		.cd-memo__time {
+			margin-top: 0;
+			opacity: 0.78;
 		}
 
 		.cd-memo__body {
@@ -686,12 +826,17 @@ const pagedMemoPages = Array.from({ length: totalPages }, (_, pageIndex) => {
 		}
 
 		.cd-memos__pagination {
-			margin-top: 24px;
-			padding-top: 16px;
+			margin-top: var(--space-lg);
+			padding-top: var(--space-md);
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
+		.cd-memo__date,
+		.cd-memo__month.is-repeated,
+		.cd-memo__slash,
+		.cd-memo__dash,
+		.cd-memo__time,
 		.cd-memo__media:not(.grid-1) :global(.media-item img),
 		.cd-memo__body :global(a),
 		.cd-memos__pagination :global(.page-nav),
