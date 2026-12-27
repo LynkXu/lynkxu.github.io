@@ -353,10 +353,18 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 		line-height: 1;
 		color: var(--r-ink-soft);
 		cursor: pointer;
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
 		transition: color 0.2s ease, background 0.2s ease;
 	}
 
-	.r-article__comment-btn:hover,
+	@media (hover: hover) {
+		.r-article__comment-btn:hover {
+			color: var(--r-ink);
+			background: color-mix(in oklab, var(--r-rule-soft) 24%, transparent);
+		}
+	}
+
 	.r-article__comment-btn[aria-expanded="true"] {
 		color: var(--r-ink);
 		background: color-mix(in oklab, var(--r-rule-soft) 24%, transparent);
@@ -674,11 +682,18 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 		if (!toggleBtn || !panel || toggleBtn.dataset.bound === 'true') return;
 		toggleBtn.dataset.bound = 'true';
 
+		const surface = panel.querySelector<HTMLElement>('.r-comments-surface');
 		let preloadRequested = false;
+		const dispatchCommentsLoad = () => {
+			if (surface) {
+				surface.dataset.loadRequested = 'true';
+			}
+			window.dispatchEvent(new CustomEvent('comments:load'));
+		};
 		const requestPreload = () => {
 			if (preloadRequested) return;
 			preloadRequested = true;
-			window.dispatchEvent(new CustomEvent('comments:load'));
+			dispatchCommentsLoad();
 		};
 
 		const countSpan = toggleBtn.querySelector<HTMLElement>('.r-article__comment-count');
@@ -699,14 +714,14 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 		});
 
 		const initialCount = Number.parseInt(
-			panel.querySelector<HTMLElement>('.r-comments-surface')?.dataset.commentCount || '',
+			surface?.dataset.commentCount || '',
 			10,
 		);
 		if (!Number.isNaN(initialCount)) {
 			applyCommentCount(initialCount);
 		}
 
-		// 滚近文末或悬停/聚焦按钮时后台静默预热 Twikoo，点击时直接秒开、无「正在连接」闪烁。
+		// 滚近文末或桌面端鼠标悬停按钮时后台静默预热 Twikoo，避免在触屏点击前触发 DOM 变更导致 iOS Safari 吞掉 click。
 		const tail = toggleBtn.closest('.r-article__tail');
 		if (tail && 'IntersectionObserver' in window) {
 			const observer = new IntersectionObserver(
@@ -720,15 +735,29 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 			);
 			observer.observe(tail);
 		}
-		toggleBtn.addEventListener('pointerenter', requestPreload, { once: true });
-		toggleBtn.addEventListener('focus', requestPreload, { once: true });
+		toggleBtn.addEventListener('pointerenter', (event) => {
+			if (event.pointerType === 'mouse') {
+				requestPreload();
+			}
+		});
 
 		toggleBtn.addEventListener('click', () => {
 			const nextOpen = panel.hidden;
 			panel.hidden = !nextOpen;
 			toggleBtn.setAttribute('aria-expanded', String(nextOpen));
 			if (nextOpen) {
-				requestPreload();
+				preloadRequested = true;
+				dispatchCommentsLoad();
+				window.requestAnimationFrame(() => {
+					const rect = panel.getBoundingClientRect();
+					if (rect.top > window.innerHeight - 120) {
+						const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+						panel.scrollIntoView({
+							behavior: prefersReducedMotion ? 'auto' : 'smooth',
+							block: 'nearest',
+						});
+					}
+				});
 			}
 		});
 	}

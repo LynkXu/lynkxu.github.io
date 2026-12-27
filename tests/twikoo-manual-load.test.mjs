@@ -72,11 +72,13 @@ async function runCommentsScript({
 	anchorId = 'message',
 	fetchedCount = null,
 	fetchedData = null,
+	readyState = 'complete',
 } = {}) {
 	const initCalls = [];
 	const countEvents = [];
 	const fetchCalls = [];
 	const windowListeners = new Map();
+	const documentListeners = new Map();
 
 	const shell = createElementStub();
 	const surface = createElementStub();
@@ -100,13 +102,15 @@ async function runCommentsScript({
 
 	const sessionStorage = createStorage(sessionEntries);
 	const document = {
-		readyState: 'complete',
+		readyState,
 		body: {
 			appendChild(script) {
 				script.onload?.();
 			},
 		},
-		addEventListener() {},
+		addEventListener(type, listener) {
+			documentListeners.set(type, listener);
+		},
 		createElement() {
 			return createElementStub();
 		},
@@ -210,7 +214,19 @@ async function runCommentsScript({
 	vm.runInNewContext(inlineScript, context);
 	await new Promise((resolve) => setImmediate(resolve));
 
-	return { initCalls, card, toggleEl, countEl, bodyEl, labelEl, windowListeners, countEvents, fetchCalls, sessionStorage };
+	return {
+		initCalls,
+		card,
+		toggleEl,
+		countEl,
+		bodyEl,
+		labelEl,
+		windowListeners,
+		documentListeners,
+		countEvents,
+		fetchCalls,
+		sessionStorage,
+	};
 }
 
 function createAuthorComment() {
@@ -348,4 +364,30 @@ test('collapsible comments hide count when top-level count is zero and About pre
 	const aboutLayout = readFileSync(new URL('../src/layouts/About.astro', import.meta.url), 'utf8');
 	assert.match(aboutLayout, /fetchTwikooCommentCounts/);
 	assert.match(aboutLayout, /initialCount=\{initialCommentCount\}/);
+});
+
+test('controlled comments register comments:load before DOMContentLoaded so early loads are never dropped', async () => {
+	const { initCalls, windowListeners, documentListeners } = await runCommentsScript({
+		controlled: true,
+		twikooPath: '/blog/demo.html',
+		readyState: 'loading',
+	});
+
+	assert.equal(typeof windowListeners.get('comments:load'), 'function');
+	assert.equal(typeof documentListeners.get('DOMContentLoaded'), 'function');
+
+	windowListeners.get('comments:load')();
+	await new Promise((resolve) => setImmediate(resolve));
+
+	assert.equal(initCalls.length, 1);
+	assert.equal(initCalls[0].el, '#twikoo');
+});
+
+test('BlogPost comment toggle guards pointerenter to mouse and always dispatches load on open', () => {
+	const blogPostSource = readFileSync(new URL('../src/layouts/BlogPost.astro', import.meta.url), 'utf8');
+	assert.match(blogPostSource, /touch-action:\s*manipulation;/);
+	assert.match(blogPostSource, /@media \(hover: hover\)/);
+	assert.match(blogPostSource, /event\.pointerType === 'mouse'/);
+	assert.doesNotMatch(blogPostSource, /toggleBtn\.addEventListener\('focus'/);
+	assert.match(blogPostSource, /surface\.dataset\.loadRequested = 'true'/);
 });
