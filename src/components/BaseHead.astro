@@ -54,7 +54,7 @@ const umamiScriptSrc = import.meta.env.PUBLIC_UMAMI_SCRIPT_URL ?? 'https://cloud
 <link rel='icon' type='image/png' href='/favicon-64.png' sizes='64x64' />
 <link rel='apple-touch-icon' href='/apple-touch-icon.png' sizes='180x180' />
 
-<!-- Seasonal Easter Egg: auto-activates by Asia/Shanghai date window (Dec 24-26 Christmas, Dec 31-Jan 3 New Year) -->
+<!-- Seasonal Easter Egg: auto-activates by Asia/Shanghai date window (Dec 24-26 Christmas, Dec 27-Jan 3 New Year) -->
 <script is:inline>
 	(function () {
 		try {
@@ -77,7 +77,7 @@ const umamiScriptSrc = import.meta.env.PUBLIC_UMAMI_SCRIPT_URL ?? 'https://cloud
 				}
 				if (m === 12 && d >= 24 && d <= 26) {
 					season = 'christmas';
-				} else if ((m === 12 && d === 31) || (m === 1 && d >= 1 && d <= 3)) {
+				} else if ((m === 12 && d >= 27) || (m === 1 && d >= 1 && d <= 3)) {
 					season = 'newyear';
 				}
 			}

@@ -12,11 +12,10 @@ test('resolves Christmas window in Asia/Shanghai (Dec 24 - Dec 26)', () => {
 	assert.equal(resolveFestiveSeason(new Date('2026-12-23T16:00:00Z')), 'christmas'); // Dec 24 00:00:00 CST
 	assert.equal(resolveFestiveSeason(new Date('2026-12-25T04:00:00Z')), 'christmas'); // Dec 25 12:00:00 CST
 	assert.equal(resolveFestiveSeason(new Date('2026-12-26T15:59:59Z')), 'christmas'); // Dec 26 23:59:59 CST
-	assert.equal(resolveFestiveSeason(new Date('2026-12-26T16:00:00Z')), null); // Dec 27 00:00:00 CST
 });
 
-test('resolves New Year window across year boundary in Asia/Shanghai (Dec 31 - Jan 3)', () => {
-	assert.equal(resolveFestiveSeason(new Date('2026-12-30T15:59:59Z')), null); // Dec 30 23:59:59 CST
+test('resolves New Year window across year boundary in Asia/Shanghai (Dec 27 - Jan 3)', () => {
+	assert.equal(resolveFestiveSeason(new Date('2026-12-26T16:00:00Z')), 'newyear'); // Dec 27 00:00:00 CST
 	assert.equal(resolveFestiveSeason(new Date('2026-12-30T16:00:00Z')), 'newyear'); // Dec 31 00:00:00 CST
 	assert.equal(resolveFestiveSeason(new Date('2026-12-31T16:00:00Z')), 'newyear'); // Jan 1 00:00:00 CST
 	assert.equal(resolveFestiveSeason(new Date('2027-01-03T15:59:59Z')), 'newyear'); // Jan 3 23:59:59 CST

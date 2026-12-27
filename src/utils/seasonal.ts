@@ -35,7 +35,7 @@ export const HEATMAP_HOLIDAY_LABELS: Record<Exclude<HeatmapHolidayKind, null>, s
 /**
  * Resolve active festive season using Asia/Shanghai calendar dates:
  * - Christmas: Dec 24 – Dec 26
- * - New Year: Dec 31 – Jan 3
+ * - New Year: Dec 27 – Jan 3
  * Supports URL query preview overrides: ?festive=christmas | newyear | off
  */
 export function resolveFestiveSeason(date: Date = new Date(), search = ''): FestiveSeason {
@@ -51,7 +51,7 @@ export function resolveFestiveSeason(date: Date = new Date(), search = ''): Fest
 	const d = Number(day);
 
 	if (m === 12 && d >= 24 && d <= 26) return 'christmas';
-	if ((m === 12 && d === 31) || (m === 1 && d >= 1 && d <= 3)) return 'newyear';
+	if ((m === 12 && d >= 27) || (m === 1 && d >= 1 && d <= 3)) return 'newyear';
 
 	return null;
 }
