@@ -1,14 +1,12 @@
 {
   "date": "2026-12-28",
-  "isFallback": false,
-  "image": "/home-cover/daily.webp",
-  "width": 1400,
-  "height": 933,
-  "position": "center 48%",
-  "filename": "SnowyOwlAmericanBlackDuck.jpg",
-  "description": "A Snowy Owl carries its kill, an American Black Duck, in \"the pool\" in Biddeford Pool, Maine. (Low Tide)",
-  "author": "Chuck Homler d/b/a Focus On Wildlife",
-  "license": "CC BY-SA 3.0",
-  "sourceName": "Wikimedia POTD",
-  "sourceUrl": "https://commons.wikimedia.org/wiki/File:SnowyOwlAmericanBlackDuck.jpg"
+  "isFallback": true,
+  "fallbackReason": "Manual override: replaced daily cover with default fallback",
+  "image": "/home-cover/fallback.webp",
+  "position": "center 45%",
+  "description": "晨雾笼罩的层叠青山",
+  "author": "Inggrid Koe",
+  "license": "Unsplash License",
+  "sourceName": "Unsplash",
+  "sourceUrl": "https://unsplash.com/photos/misty-mountains-inggrid-koe"
 }
