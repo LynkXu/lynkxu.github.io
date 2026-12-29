@@ -1,7 +1,9 @@
 ---
-// Airy, sparse seasonal particle layer (ice-blue snow flecks for Christmas,
-// champagne-gold light motes for New Year). Zero DOM/CPU overhead outside the
-// date window, when prefers-reduced-motion is enabled, or in immersive reading.
+// Left-margin asymmetric seasonal atmospheric layer ("左缀景、右净读"):
+// - Christmas: crisp rotating 6-ray crystalline snowflakes drifting gently in the left whitespace.
+// - New Year: luminous concave 4-point champagne-gold stars rising slowly with a soft twinkle.
+// Keeps the sidebar text, right margin, and central reading column completely spotless.
+// Zero DOM/CPU overhead outside the date window, under prefers-reduced-motion, or in immersive mode.
 ---
 
 <canvas id="cd-seasonal-canvas" class="cd-seasonal-canvas" aria-hidden="true"></canvas>
@@ -13,7 +15,7 @@
 		width: 100vw;
 		height: 100vh;
 		pointer-events: none;
-		z-index: 35;
+		z-index: 5;
 		display: none;
 	}
 
@@ -40,14 +42,15 @@
 	interface Particle {
 		x: number;
 		y: number;
-		r: number;
+		size: number;
 		vy: number;
-		vx: number;
+		swayAmp: number;
 		phase: number;
 		phaseSpeed: number;
+		rot: number;
+		rotSpeed: number;
 		alpha: number;
-		kind: 'dot' | 'crystal';
-		tint: number;
+		tier: 'hero' | 'mid' | 'fine';
 	}
 
 	function initSeasonalShellMarks() {
@@ -119,6 +122,7 @@
 		const ctx = canvas.getContext('2d');
 		if (!ctx) return;
 
+		const hasEditorialSidebar = Boolean(document.querySelector('.cd-sidebar'));
 		let width = 0;
 		let height = 0;
 		let dpr = 1;
@@ -132,63 +136,226 @@
 			return Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
 		};
 
-		const spawnParticles = () => {
-			const area = width * height;
-			const isMobile = width <= 640;
-			const baseCount = season === 'christmas' ? (isMobile ? 16 : 30) : (isMobile ? 14 : 24);
-			const count = Math.min(baseCount, Math.max(12, Math.round(area / 48000)));
-			particles = Array.from({ length: count }, (_, i) => ({
-				x: Math.random() * width,
-				y: Math.random() * height,
-				r: season === 'christmas' ? 1.3 + Math.random() * 2.1 : 1.2 + Math.random() * 1.9,
-				vy: season === 'christmas' ? 0.22 + Math.random() * 0.38 : 0.16 + Math.random() * 0.28,
-				vx: (Math.random() - 0.5) * 0.16,
+		// Compute the generous left whitespace corridor (staying well clear of the right-aligned sidebar text).
+		// On narrow screens without a clean left corridor, leave the canvas completely spotless.
+		const getLeftCorridorWidth = () => {
+			if (width < 1120) return 0;
+			const outerMargin = Math.max(0, Math.floor((width - 1100) / 2));
+			if (hasEditorialSidebar) {
+				// Right-aligned sidebar text begins around outerMargin + 82px; keep a clean 30px+ buffer
+				return outerMargin + 52;
+			}
+			return outerMargin >= 56 ? outerMargin - 12 : 0;
+		};
+
+		const pickLeftX = (corridorW: number, slot: number) => {
+			const minX = 18;
+			const maxX = Math.max(minX + 16, corridorW - 14);
+			const span = maxX - minX;
+			// Golden-ratio horizontal scatter prevents awkward vertical lining-up
+			const band = ((slot * 0.6180339887) % 1);
+			const jitter = (Math.random() - 0.5) * 0.22;
+			const t = Math.max(0.04, Math.min(0.96, band + jitter));
+			return minX + t * span;
+		};
+
+		const spawnParticle = (index: number, total: number, corridorW: number): Particle => {
+			const tier: Particle['tier'] = index % 3 === 0 ? 'hero' : index % 3 === 1 ? 'mid' : 'fine';
+			const baseY = ((index + 0.5) / total) * height;
+			const y = Math.max(28, Math.min(height - 28, baseY + (Math.random() - 0.5) * (height / total) * 0.7));
+
+			const isChristmas = season === 'christmas';
+			const size = tier === 'hero'
+				? (isChristmas ? 7.4 + Math.random() * 2.0 : 7.2 + Math.random() * 2.2)
+				: tier === 'mid'
+					? (isChristmas ? 5.2 + Math.random() * 1.6 : 5.2 + Math.random() * 1.6)
+					: (isChristmas ? 3.8 + Math.random() * 1.0 : 3.8 + Math.random() * 1.0);
+
+			const alpha = tier === 'hero'
+				? (isChristmas ? 0.50 + Math.random() * 0.14 : 0.52 + Math.random() * 0.16)
+				: tier === 'mid'
+					? (isChristmas ? 0.36 + Math.random() * 0.12 : 0.38 + Math.random() * 0.14)
+					: (isChristmas ? 0.26 + Math.random() * 0.10 : 0.28 + Math.random() * 0.10);
+
+			return {
+				x: pickLeftX(corridorW, index),
+				y,
+				size,
+				// Snow drifts gently downward; New Year starlight rises slowly upward
+				vy: isChristmas ? 0.16 + Math.random() * 0.22 : -(0.09 + Math.random() * 0.15),
+				swayAmp: isChristmas ? 0.16 + Math.random() * 0.16 : 0.07 + Math.random() * 0.07,
 				phase: Math.random() * Math.PI * 2,
-				phaseSpeed: 0.008 + Math.random() * 0.012,
-				alpha: 0.28 + Math.random() * 0.36,
-				kind: i % 5 === 0 ? 'crystal' : 'dot',
-				tint: Math.random(),
-			}));
+				phaseSpeed: isChristmas ? 0.008 + Math.random() * 0.008 : 0.013 + Math.random() * 0.011,
+				rot: Math.random() * Math.PI * 2,
+				rotSpeed: isChristmas ? (Math.random() - 0.5) * 0.007 : 0,
+				alpha,
+				tier,
+			};
+		};
+
+		const spawnParticles = () => {
+			const corridorW = getLeftCorridorWidth();
+			if (corridorW < 56) {
+				particles = [];
+				ctx.clearRect(0, 0, width, height);
+				return;
+			}
+			const count = corridorW >= 160
+				? (season === 'christmas' ? 12 : 11)
+				: (season === 'christmas' ? 8 : 7);
+			particles = Array.from({ length: count }, (_, i) => spawnParticle(i, count, corridorW));
 		};
 
 		const resize = () => {
+			const prevWidth = width;
 			dpr = Math.min(window.devicePixelRatio || 1, 2);
 			width = window.innerWidth;
 			height = window.innerHeight;
 			canvas.width = Math.round(width * dpr);
 			canvas.height = Math.round(height * dpr);
 			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-			if (particles.length === 0) spawnParticles();
+			if (particles.length === 0 || Math.abs(width - prevWidth) > 24) {
+				spawnParticles();
+			}
 		};
 
-		const drawCrystal = (x: number, y: number, r: number, color: string) => {
+		// Crisp 6-ray crystalline snowflake: luminous glow in dark mode, sharp silver-ice letterpress in light mode
+		const drawSnowflake = (p: Particle, alpha: number, dark: boolean) => {
 			ctx.save();
-			ctx.translate(x, y);
-			ctx.strokeStyle = color;
-			ctx.lineWidth = 0.85;
-			ctx.lineCap = 'round';
-			if (season === 'christmas') {
-				const arm = r * 1.45;
-				for (let a = 0; a < 3; a += 1) {
-					const angle = (a * Math.PI) / 3;
-					const dx = Math.cos(angle) * arm;
-					const dy = Math.sin(angle) * arm;
-					ctx.beginPath();
-					ctx.moveTo(-dx, -dy);
-					ctx.lineTo(dx, dy);
-					ctx.stroke();
-				}
-			} else {
-				// Delicate 4-point star sparkle for New Year
-				const arm = r * 1.65;
+			ctx.translate(p.x, p.y);
+			ctx.rotate(p.rot);
+
+			if (dark) {
+				const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, p.size * 1.55);
+				halo.addColorStop(0, `rgba(218, 234, 255, ${(alpha * 0.28).toFixed(3)})`);
+				halo.addColorStop(1, 'rgba(218, 234, 255, 0)');
+				ctx.fillStyle = halo;
 				ctx.beginPath();
-				ctx.moveTo(-arm, 0);
-				ctx.lineTo(arm, 0);
-				ctx.moveTo(0, -arm);
-				ctx.lineTo(0, arm);
+				ctx.arc(0, 0, p.size * 1.55, 0, Math.PI * 2);
+				ctx.fill();
+			}
+
+			ctx.strokeStyle = dark
+				? `rgba(226, 239, 255, ${(alpha * 0.94).toFixed(3)})`
+				: `rgba(112, 156, 206, ${(alpha * 0.92).toFixed(3)})`;
+			ctx.lineWidth = p.tier === 'hero' ? 1.0 : 0.82;
+			ctx.lineCap = 'round';
+
+			for (let i = 0; i < 6; i += 1) {
+				ctx.rotate(Math.PI / 3);
+				ctx.beginPath();
+				ctx.moveTo(0, 0);
+				ctx.lineTo(0, -p.size);
+				if (p.tier !== 'fine') {
+					const branchY = -p.size * 0.58;
+					const branchLen = p.size * 0.35;
+					ctx.moveTo(0, branchY);
+					ctx.lineTo(-branchLen * 0.72, branchY - branchLen * 0.68);
+					ctx.moveTo(0, branchY);
+					ctx.lineTo(branchLen * 0.72, branchY - branchLen * 0.68);
+				}
 				ctx.stroke();
 			}
+
 			ctx.restore();
+		};
+
+		// New Year 4-point star (✦):
+		// - Dark mode: luminous warm-gold starlight with radiant glow halo
+		// - Light mode: crisp 2-facet brushed gold-foil letterpress on white paper (no muddy halo)
+		const drawStarlight = (p: Particle, alpha: number, twinkleScale: number, dark: boolean) => {
+			const r = p.size * twinkleScale;
+			const inner = r * 0.22;
+
+			ctx.save();
+			ctx.translate(p.x, p.y);
+
+			if (dark) {
+				const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.8);
+				halo.addColorStop(0, `rgba(248, 224, 154, ${(alpha * 0.36).toFixed(3)})`);
+				halo.addColorStop(1, 'rgba(248, 224, 154, 0)');
+				ctx.fillStyle = halo;
+				ctx.beginPath();
+				ctx.arc(0, 0, r * 1.8, 0, Math.PI * 2);
+				ctx.fill();
+
+				ctx.beginPath();
+				ctx.moveTo(0, -r);
+				ctx.quadraticCurveTo(inner * 0.45, -inner * 0.45, r, 0);
+				ctx.quadraticCurveTo(inner * 0.45, inner * 0.45, 0, r);
+				ctx.quadraticCurveTo(-inner * 0.45, inner * 0.45, -r, 0);
+				ctx.quadraticCurveTo(-inner * 0.45, -inner * 0.45, 0, -r);
+				ctx.closePath();
+				ctx.fillStyle = `rgba(246, 222, 152, ${(alpha * 0.94).toFixed(3)})`;
+				ctx.fill();
+			} else {
+				// Delicate hairline glint rays extending subtly past hero/mid foil stars
+				if (p.tier !== 'fine') {
+					const ray = r * 1.28;
+					ctx.strokeStyle = `rgba(176, 134, 52, ${(alpha * 0.34).toFixed(3)})`;
+					ctx.lineWidth = 0.6;
+					ctx.lineCap = 'round';
+					ctx.beginPath();
+					ctx.moveTo(0, -ray);
+					ctx.lineTo(0, ray);
+					ctx.moveTo(-ray, 0);
+					ctx.lineTo(ray, 0);
+					ctx.stroke();
+				}
+
+				// Light gold-foil facet (top-left half)
+				const c = inner * 0.72;
+				ctx.beginPath();
+				ctx.moveTo(0, -r);
+				ctx.lineTo(0, 0);
+				ctx.lineTo(-r, 0);
+				ctx.quadraticCurveTo(-c * 0.65, -c * 0.65, 0, -r);
+				ctx.closePath();
+				ctx.fillStyle = `rgba(218, 178, 86, ${(alpha * 0.96).toFixed(3)})`;
+				ctx.fill();
+
+				ctx.beginPath();
+				ctx.moveTo(0, -r);
+				ctx.quadraticCurveTo(c * 0.65, -c * 0.65, r, 0);
+				ctx.lineTo(0, 0);
+				ctx.closePath();
+				ctx.fillStyle = `rgba(196, 152, 62, ${(alpha * 0.96).toFixed(3)})`;
+				ctx.fill();
+
+				// Deeper antique-brass shadow facet (bottom-right half) for tactile metallic crispness
+				ctx.beginPath();
+				ctx.moveTo(r, 0);
+				ctx.quadraticCurveTo(c * 0.65, c * 0.65, 0, r);
+				ctx.lineTo(0, 0);
+				ctx.closePath();
+				ctx.fillStyle = `rgba(162, 118, 38, ${(alpha * 0.98).toFixed(3)})`;
+				ctx.fill();
+
+				ctx.beginPath();
+				ctx.moveTo(0, r);
+				ctx.quadraticCurveTo(-c * 0.65, c * 0.65, -r, 0);
+				ctx.lineTo(0, 0);
+				ctx.closePath();
+				ctx.fillStyle = `rgba(184, 140, 52, ${(alpha * 0.96).toFixed(3)})`;
+				ctx.fill();
+
+				// Crisp tiny highlight pinpoint at star center
+				if (p.tier === 'hero') {
+					ctx.fillStyle = `rgba(255, 248, 226, ${(alpha * 0.85).toFixed(3)})`;
+					ctx.beginPath();
+					ctx.arc(0, 0, 0.9, 0, Math.PI * 2);
+					ctx.fill();
+				}
+			}
+
+			ctx.restore();
+		};
+
+		const computeEdgeFade = (p: Particle, corridorW: number) => {
+			const vFade = Math.min(1, p.y / 64, (height - p.y) / 64);
+			const leftFade = Math.min(1, p.x / 20);
+			const innerFade = Math.max(0, Math.min(1, (corridorW - p.x) / 34));
+			return Math.max(0, vFade * leftFade * innerFade);
 		};
 
 		const tick = () => {
@@ -196,41 +363,40 @@
 			if (document.hidden || document.body.getAttribute('data-reading') === 'immersive') return;
 
 			ctx.clearRect(0, 0, width, height);
+			const corridorW = getLeftCorridorWidth();
+			if (corridorW < 56 || particles.length === 0) return;
+
 			const dark = isDark();
 
-			for (const p of particles) {
+			for (let i = 0; i < particles.length; i += 1) {
+				const p = particles[i];
 				p.phase += p.phaseSpeed;
-				p.x += p.vx + Math.sin(p.phase) * 0.22;
+				p.rot += p.rotSpeed;
+				p.x += Math.sin(p.phase) * p.swayAmp;
 				p.y += p.vy;
 
-				if (p.y > height + 10) {
-					p.y = -8;
-					p.x = Math.random() * width;
+				if (p.x < 12) p.x = 12;
+				if (p.x > corridorW - 10) p.x = corridorW - 10;
+
+				if (p.vy > 0 && p.y > height + 14) {
+					p.y = -12;
+					p.x = pickLeftX(corridorW, i);
+				} else if (p.vy < 0 && p.y < -14) {
+					p.y = height + 12;
+					p.x = pickLeftX(corridorW, i);
 				}
-				if (p.x < -10) p.x = width + 8;
-				if (p.x > width + 10) p.x = -8;
 
-				const twinkle = 0.78 + 0.22 * Math.sin(p.phase * 1.6);
-				const a = (p.alpha * twinkle).toFixed(3);
+				const edgeFade = computeEdgeFade(p, corridorW);
+				if (edgeFade <= 0.02) continue;
 
-				let color: string;
+				const wave = 0.5 + 0.5 * Math.sin(p.phase * 1.4);
+				const twinkleAlpha = season === 'newyear' ? 0.55 + 0.45 * wave : 0.78 + 0.22 * wave;
+				const alpha = p.alpha * twinkleAlpha * edgeFade;
+
 				if (season === 'christmas') {
-					color = dark
-						? `rgba(${p.tint > 0.5 ? '210, 228, 250' : '236, 243, 255'}, ${(Number(a) * 0.72).toFixed(3)})`
-						: `rgba(${p.tint > 0.45 ? '146, 178, 222' : '176, 200, 232'}, ${a})`;
+					drawSnowflake(p, alpha, dark);
 				} else {
-					color = dark
-						? `rgba(${p.tint > 0.5 ? '234, 206, 140' : '244, 228, 186'}, ${(Number(a) * 0.72).toFixed(3)})`
-						: `rgba(${p.tint > 0.45 ? '194, 154, 78' : '212, 180, 112'}, ${a})`;
-				}
-
-				if (p.kind === 'crystal') {
-					drawCrystal(p.x, p.y, p.r, color);
-				} else {
-					ctx.beginPath();
-					ctx.fillStyle = color;
-					ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-					ctx.fill();
+					drawStarlight(p, alpha, 0.85 + 0.22 * wave, dark);
 				}
 			}
 
