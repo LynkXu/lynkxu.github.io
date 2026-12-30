@@ -2830,6 +2830,126 @@
     {
       "shelf_type": "complete",
       "visibility": 0,
+      "post_id": 660965957454894500,
+      "item": {
+        "type": "TVSeason",
+        "title": "Tantara (Show Business)",
+        "description": "1970年代光鲜亮丽的韩国演艺圈，出身平凡的一群好友要把握机会，将坚毅决心化为舞台荣耀，闯出自己的一片天。",
+        "localized_title": [
+          {
+            "lang": "ko",
+            "text": "천천히 강렬하게"
+          },
+          {
+            "lang": "en",
+            "text": "Show Business"
+          },
+          {
+            "lang": "en",
+            "text": "Slowly, Intensely"
+          },
+          {
+            "lang": "zh-cn",
+            "text": "梦响年代"
+          },
+          {
+            "lang": "zh-cn",
+            "text": "缓慢而强烈"
+          },
+          {
+            "lang": "zh-cn",
+            "text": "慢慢地，强烈地"
+          },
+          {
+            "lang": "en",
+            "text": "Tantara"
+          },
+          {
+            "lang": "zh-cn",
+            "text": "娱乐行业"
+          },
+          {
+            "lang": "zh-cn",
+            "text": "慢慢的强烈的"
+          },
+          {
+            "lang": "zh-cn",
+            "text": "从缓慢到激烈"
+          },
+          {
+            "lang": "en",
+            "text": "The Era When Dreams Resonated"
+          }
+        ],
+        "localized_description": [
+          {
+            "lang": "zh-cn",
+            "text": "1970年代光鲜亮丽的韩国演艺圈，出身平凡的一群好友要把握机会，将坚毅决心化为舞台荣耀，闯出自己的一片天。"
+          }
+        ],
+        "cover_image_url": "https://neodb.social/m/item/doubanmovie/2026/12/13/bfd1e1ec-ee32-4ba4-8ea0-82c4f3a9bf40.webp",
+        "rating": 8.9,
+        "rating_count": 7,
+        "rating_distribution": [
+          0,
+          0,
+          0,
+          29,
+          71
+        ],
+        "tags": null,
+        "brief": "1970年代光鲜亮丽的韩国演艺圈，出身平凡的一群好友要把握机会，将坚毅决心化为舞台荣耀，闯出自己的一片天。",
+        "id": "https://neodb.social/tv/season/0JU5EvITyqJ62JrDYmfPLf",
+        "uuid": "0JU5EvITyqJ62JrDYmfPLf",
+        "url": "/tv/season/0JU5EvITyqJ62JrDYmfPLf",
+        "api_url": "/api/tv/season/0JU5EvITyqJ62JrDYmfPLf",
+        "category": "tv",
+        "parent_uuid": "1j1AEwIQwoxUeyVxZ7mOUY",
+        "display_title": "Tantara (Show Business)",
+        "external_resources": [
+          {
+            "url": "https://www.themoviedb.org/tv/256726/season/1"
+          },
+          {
+            "url": "https://movie.douban.com/subject/36924132/"
+          }
+        ],
+        "credits": [
+          {
+            "role": "actor",
+            "name": "更多...",
+            "character_name": "",
+            "person_url": null
+          },
+          {
+            "role": "director",
+            "name": "Lee Yoon-jung",
+            "character_name": "",
+            "person_url": "/api/people/35uzCVtXBYYJjzQg0X5Tlx"
+          },
+          {
+            "role": "playwright",
+            "name": "卢熙京",
+            "character_name": "",
+            "person_url": "/api/people/5pjWAFQHtVJOmHZCXIYU04"
+          }
+        ]
+      },
+      "owner": {
+        "username": "LynkXu",
+        "url": "/users/LynkXu/",
+        "display_name": "LynkXu",
+        "avatar": "https://neodb.social/m/profile_images/2026/2/19/RMmk0MqUzlENoR2EZ335WOjQixo.jpeg"
+      },
+      "created_time": "2026-12-30T05:02:44.303Z",
+      "comment_text": null,
+      "rating_grade": 8,
+      "tags": [],
+      "publication_year": "2026"
+    },
+    {
+      "shelf_type": "complete",
+      "visibility": 0,
       "post_id": 660543287440398100,
       "item": {
         "type": "TVSeason",
