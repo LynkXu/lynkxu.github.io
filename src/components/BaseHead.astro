@@ -54,7 +54,7 @@ const umamiScriptSrc = import.meta.env.PUBLIC_UMAMI_SCRIPT_URL ?? 'https://cloud
 <link rel='icon' type='image/png' href='/favicon-64.png' sizes='64x64' />
 <link rel='apple-touch-icon' href='/apple-touch-icon.png' sizes='180x180' />
 
-<!-- Seasonal Easter Egg: auto-activates by Asia/Shanghai date window (Dec 24-26 Christmas, Dec 27-Jan 3 New Year) -->
+<!-- Seasonal Easter Egg: auto-activates by Asia/Shanghai date window (Dec 24-26 Christmas, Dec 27-Jan 3 New Year, Jan 31/Lunar Eve-Day 15 Spring Festival) -->
 <script is:inline>
 	(function () {
 		try {
@@ -63,15 +63,20 @@ const umamiScriptSrc = import.meta.env.PUBLIC_UMAMI_SCRIPT_URL ?? 'https://cloud
 			var season = null;
 			if (override === 'christmas' || override === 'newyear') {
 				season = override;
+			} else if (override === 'spring' || override === 'cny' || override === 'lunar') {
+				season = 'spring';
 			} else if (override !== 'off' && override !== 'none' && override !== 'false') {
 				var parts = new Intl.DateTimeFormat('en-CA', {
 					timeZone: 'Asia/Shanghai',
+					year: 'numeric',
 					month: '2-digit',
 					day: '2-digit',
 				}).formatToParts(new Date());
+				var y = 0;
 				var m = 0;
 				var d = 0;
 				for (var i = 0; i < parts.length; i += 1) {
+					if (parts[i].type === 'year') y = Number(parts[i].value);
 					if (parts[i].type === 'month') m = Number(parts[i].value);
 					if (parts[i].type === 'day') d = Number(parts[i].value);
 				}
@@ -79,11 +84,31 @@ const umamiScriptSrc = import.meta.env.PUBLIC_UMAMI_SCRIPT_URL ?? 'https://cloud
 					season = 'christmas';
 				} else if ((m === 12 && d >= 27) || (m === 1 && d >= 1 && d <= 3)) {
 					season = 'newyear';
+				} else {
+					var springDays = {
+						2025: [1, 29], 2026: [2, 17], 2027: [2, 6], 2028: [1, 26],
+						2029: [2, 13], 2030: [2, 3], 2031: [1, 23], 2032: [2, 11],
+						2033: [1, 31], 2034: [2, 19], 2035: [2, 8],
+					};
+					var cny = springDays[y];
+					if (cny) {
+						var cur = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+						var target = Math.floor(Date.UTC(y, cny[0] - 1, cny[1]) / 86400000);
+						var jan31 = Math.floor(Date.UTC(y, 0, 31) / 86400000);
+						var start = Math.min(jan31, target - 1);
+						if (cur >= start && cur <= target + 14) {
+							season = 'spring';
+						}
+					}
 				}
 			}
 			if (season) {
 				document.documentElement.setAttribute('data-festive', season);
-				var href = season === 'christmas' ? '/favicon-christmas.svg' : '/favicon-newyear.svg';
+				var href = season === 'christmas'
+					? '/favicon-christmas.svg'
+					: season === 'spring'
+						? '/favicon-spring.svg'
+						: '/favicon-newyear.svg';
 				var svgIcon = document.querySelector('link[rel="icon"][type="image/svg+xml"]');
 				if (svgIcon) svgIcon.setAttribute('href', href);
 				var pngIcon = document.querySelector('link[rel="icon"][type="image/png"]');

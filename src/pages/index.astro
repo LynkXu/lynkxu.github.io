@@ -181,6 +181,22 @@ const coverSourceLine = [coverSourceName ? `来自 ${coverSourceName}` : '', cov
 		background: var(--cd-panel);
 	}
 
+	:global(:root[data-festive="spring"]) .cd-hero::after {
+		content: "";
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		height: 2px;
+		pointer-events: none;
+		background: linear-gradient(
+			90deg,
+			color-mix(in oklab, var(--cd-festive-spring) 78%, transparent),
+			color-mix(in oklab, var(--cd-festive-spring-gold) 72%, transparent)
+		);
+		opacity: 0.72;
+	}
+
 	.cd-hero__image {
 		display: block;
 		width: 100%;

@@ -2,11 +2,40 @@
 // Left-margin asymmetric seasonal atmospheric layer ("左缀景、右净读"):
 // - Christmas: crisp rotating 6-ray crystalline snowflakes drifting gently in the left whitespace.
 // - New Year: handled delicately on the sidebar heatmap & festive marks (no left-margin floating stars).
+// - Spring Festival (Lunar New Year): a refined pair of silk-hung miniature lanterns gently swaying
+//   from the top-left eave margin, glowing softly in dark mode ("悬灯夜话").
 // Keeps the sidebar text, right margin, and central reading column completely spotless.
 // Zero DOM/CPU overhead outside the date window, under prefers-reduced-motion, or in immersive mode.
 ---
 
 <canvas id="cd-seasonal-canvas" class="cd-seasonal-canvas" aria-hidden="true"></canvas>
+
+<div class="cd-spring-lanterns" aria-hidden="true">
+	<div class="cd-spring-lantern cd-spring-lantern--main">
+		<span class="cd-spring-lantern__cord"></span>
+		<span class="cd-spring-lantern__aura"></span>
+		<img
+			src="/festive/spring-lantern.webp"
+			alt=""
+			width="190"
+			height="301"
+			decoding="async"
+			class="cd-spring-lantern__img"
+		/>
+	</div>
+	<div class="cd-spring-lantern cd-spring-lantern--sub">
+		<span class="cd-spring-lantern__cord"></span>
+		<span class="cd-spring-lantern__aura"></span>
+		<img
+			src="/festive/spring-lantern-sub.webp"
+			alt=""
+			width="150"
+			height="329"
+			decoding="async"
+			class="cd-spring-lantern__img"
+		/>
+	</div>
+</div>
 
 <style>
 	.cd-seasonal-canvas {
@@ -23,13 +52,162 @@
 		display: block;
 	}
 
-	:global(body[data-reading="immersive"]) .cd-seasonal-canvas {
+	:global(body[data-reading="immersive"]) .cd-seasonal-canvas,
+	:global(body[data-reading="immersive"]) .cd-spring-lanterns {
 		display: none !important;
+	}
+
+	/* Spring Festival eave lanterns: tucked cleanly in the left margin corridor on desktop */
+	.cd-spring-lanterns {
+		position: fixed;
+		top: 0;
+		left: max(18px, calc((100vw - 1100px) / 2 - 42px));
+		display: none;
+		align-items: flex-start;
+		gap: 14px;
+		pointer-events: none;
+		z-index: 5;
+		user-select: none;
+	}
+
+	:global(:root[data-festive="spring"]) .cd-spring-lanterns {
+		display: flex;
+	}
+
+	/* On wide topic pages (.portal-surface--wide), brand is left-aligned so keep extra margin clearance */
+	:global(:root[data-festive="spring"]:has(.portal-surface--wide)) .cd-spring-lanterns {
+		left: calc((100vw - 1080px) / 2 - 116px);
+	}
+
+	@media (max-width: 1320px) {
+		:global(:root[data-festive="spring"]:has(.portal-surface--wide)) .cd-spring-lanterns {
+			display: none;
+		}
+	}
+
+	@media (max-width: 1119px) {
+		.cd-spring-lanterns {
+			display: none !important;
+		}
+	}
+
+	.cd-spring-lantern {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		transform-origin: 50% 0%;
+	}
+
+	.cd-spring-lantern--main {
+		animation: cd-lantern-sway-main 6.4s ease-in-out infinite;
+	}
+
+	.cd-spring-lantern--sub {
+		animation: cd-lantern-sway-sub 7.3s ease-in-out infinite;
+	}
+
+	.cd-spring-lantern__cord {
+		display: block;
+		width: 1px;
+		background: linear-gradient(
+			180deg,
+			color-mix(in oklab, var(--cd-festive-spring-gold) 45%, transparent),
+			color-mix(in oklab, var(--cd-festive-spring-gold) 88%, transparent)
+		);
+	}
+
+	.cd-spring-lantern--main .cd-spring-lantern__cord {
+		height: 50px;
+	}
+
+	.cd-spring-lantern--sub .cd-spring-lantern__cord {
+		height: 20px;
+	}
+
+	.cd-spring-lantern__aura {
+		position: absolute;
+		border-radius: 50%;
+		pointer-events: none;
+		background: radial-gradient(circle, var(--cd-festive-spring-glow) 0%, transparent 70%);
+		opacity: 0.45;
+	}
+
+	:global(:root[data-theme="dark"]) .cd-spring-lantern__aura {
+		opacity: 1;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		:global(:root:not([data-theme])) .cd-spring-lantern__aura {
+			opacity: 1;
+		}
+	}
+
+	.cd-spring-lantern--main .cd-spring-lantern__aura {
+		top: 44px;
+		width: 76px;
+		height: 76px;
+	}
+
+	.cd-spring-lantern--sub .cd-spring-lantern__aura {
+		top: 22px;
+		width: 54px;
+		height: 54px;
+	}
+
+	.cd-spring-lantern__img {
+		position: relative;
+		z-index: 1;
+		display: block;
+		height: auto;
+		margin-top: -3px;
+		filter: drop-shadow(0 5px 9px rgba(42, 18, 12, 0.14));
+	}
+
+	.cd-spring-lantern--main .cd-spring-lantern__img {
+		width: 52px;
+	}
+
+	.cd-spring-lantern--sub .cd-spring-lantern__img {
+		width: 32px;
+	}
+
+	:global(:root[data-theme="dark"]) .cd-spring-lantern__img {
+		filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 10px var(--cd-festive-spring-glow));
+	}
+
+	@media (prefers-color-scheme: dark) {
+		:global(:root:not([data-theme])) .cd-spring-lantern__img {
+			filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 10px var(--cd-festive-spring-glow));
+		}
+	}
+
+	@keyframes cd-lantern-sway-main {
+		0%, 100% {
+			transform: rotate(-1.9deg);
+		}
+		50% {
+			transform: rotate(1.9deg);
+		}
+	}
+
+	@keyframes cd-lantern-sway-sub {
+		0%, 100% {
+			transform: rotate(1.7deg);
+		}
+		50% {
+			transform: rotate(-1.7deg);
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
 		.cd-seasonal-canvas {
 			display: none !important;
+		}
+
+		.cd-spring-lantern--main,
+		.cd-spring-lantern--sub {
+			animation: none;
 		}
 	}
 </style>
@@ -88,7 +266,9 @@
 				const cy = rect.top + rect.height / 2;
 				const colors = season === 'christmas'
 					? ['var(--cd-festive-christmas)', 'var(--cd-accent, var(--r-link))']
-					: ['var(--cd-festive-newyear)', 'var(--cd-accent, var(--r-link))'];
+					: season === 'spring'
+						? ['var(--cd-festive-spring)', 'var(--cd-festive-spring-gold)']
+						: ['var(--cd-festive-newyear)', 'var(--cd-accent, var(--r-link))'];
 				const angles = [-145, -105, -65, -25, 25];
 
 				angles.forEach((deg, idx) => {

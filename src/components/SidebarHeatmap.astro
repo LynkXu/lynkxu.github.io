@@ -74,7 +74,7 @@ for (let offset = 2; offset >= 0; offset -= 1) {
 			count,
 			level,
 			isToday: key === todayKey,
-			holiday: getHeatmapHolidayKind(monthDay),
+			holiday: getHeatmapHolidayKind(monthDay, y),
 			col,
 			row,
 		});
@@ -105,14 +105,20 @@ const positionedMonths = months.map((block) => {
 const totalWidth = Math.max(0, cursorX - monthGap);
 const totalHeight = labelHeight + gridHeight + 2;
 
-// Anchor the New Year micro-fireworks gently above the year-end / New Year month column
-const newYearAnchorBlock =
+// Anchor the festive micro-fireworks gently above the holiday month (New Year or Spring Festival)
+const festiveAnchorBlock =
 	positionedMonths.find((block) =>
-		block.cells.some((c) => c.holiday === 'newyear' || c.holiday === 'newyear-eve'),
+		block.cells.some(
+			(c) =>
+				c.holiday === 'spring' ||
+				c.holiday === 'spring-eve' ||
+				c.holiday === 'newyear' ||
+				c.holiday === 'newyear-eve',
+		),
 	) || positionedMonths[positionedMonths.length - 1];
 
-const fwMainX = newYearAnchorBlock
-	? Math.min(totalWidth - 14, newYearAnchorBlock.x + newYearAnchorBlock.width - 14)
+const fwMainX = festiveAnchorBlock
+	? Math.min(totalWidth - 14, festiveAnchorBlock.x + festiveAnchorBlock.width - 14)
 	: totalWidth - 16;
 const fwMainY = -12;
 const fwSubX = Math.max(24, fwMainX - 28);
@@ -305,8 +311,9 @@ const subSparks = [
 		fill: var(--cd-bg);
 	}
 
-	/* New Year: frameless heatmap + gentle pixel micro-fireworks above the year-end month */
-	:global(:root[data-festive="newyear"]) .cd-heatmap__fireworks {
+	/* New Year & Spring Festival: frameless heatmap + gentle pixel micro-fireworks */
+	:global(:root[data-festive="newyear"]) .cd-heatmap__fireworks,
+	:global(:root[data-festive="spring"]) .cd-heatmap__fireworks {
 		display: block;
 	}
 
@@ -328,6 +335,20 @@ const subSparks = [
 
 	.cd-heatmap__fw-spark--accent {
 		fill: var(--cd-accent);
+	}
+
+	/* Spring Festival swaps micro-firework palette to vermilion red + antique gold */
+	:global(:root[data-festive="spring"]) .cd-heatmap__fw-trail {
+		stroke: var(--cd-festive-spring);
+	}
+
+	:global(:root[data-festive="spring"]) .cd-heatmap__fw-spark {
+		fill: var(--cd-festive-spring);
+	}
+
+	:global(:root[data-festive="spring"]) .cd-heatmap__fw-spark--accent,
+	:global(:root[data-festive="spring"]) .cd-heatmap__fw-spark--sub {
+		fill: var(--cd-festive-spring-gold);
 	}
 
 	.cd-heatmap__fw-spark--sub {
@@ -395,8 +416,40 @@ const subSparks = [
 		fill: var(--cd-bg);
 	}
 
+	:global(:root[data-festive="spring"]) .cd-heatmap__cell[data-holiday="spring"],
+	:global(:root[data-festive="spring"]) .cd-heatmap__cell[data-holiday="spring-eve"] {
+		stroke: var(--cd-festive-spring);
+		stroke-width: 1.2px;
+		cursor: pointer;
+	}
+
+	:global(:root[data-festive="spring"]) .cd-heatmap__cell--l0[data-holiday="spring-eve"] {
+		fill: var(--cd-festive-spring-soft);
+	}
+
+	:global(:root[data-festive="spring"]) .cd-heatmap__cell--l0[data-holiday="spring"] {
+		fill: var(--cd-festive-spring);
+		stroke: var(--cd-festive-spring-gold);
+	}
+
+	:global(:root[data-festive="spring"]) .cd-heatmap__holiday-dot[data-holiday="spring-eve"] {
+		display: block;
+		fill: var(--cd-festive-spring);
+	}
+
+	:global(:root[data-festive="spring"]) .cd-heatmap__holiday-dot[data-holiday="spring"] {
+		display: block;
+		fill: var(--cd-festive-spring-soft);
+	}
+
+	:global(:root[data-festive="spring"]) .cd-heatmap__holiday-dot--l2[data-holiday="spring-eve"],
+	:global(:root[data-festive="spring"]) .cd-heatmap__holiday-dot--l3[data-holiday="spring-eve"] {
+		fill: var(--cd-bg);
+	}
+
 	@media (prefers-reduced-motion: reduce) {
-		:global(:root[data-festive="newyear"]) .cd-heatmap__fireworks {
+		:global(:root[data-festive="newyear"]) .cd-heatmap__fireworks,
+		:global(:root[data-festive="spring"]) .cd-heatmap__fireworks {
 			display: none;
 		}
 	}
@@ -434,14 +487,16 @@ const subSparks = [
 				cell.dataset.festiveTitled = 'true';
 			}
 
-			// Clicking the New Year / Eve cell pops a matching micro-spark burst above the cell
-			if (season === 'newyear' && !reduceMotion && cell.dataset.sparkBound !== 'true') {
+			// Clicking the New Year or Spring Festival cell pops a matching micro-spark burst
+			if ((season === 'newyear' || season === 'spring') && !reduceMotion && cell.dataset.sparkBound !== 'true') {
 				cell.dataset.sparkBound = 'true';
 				cell.addEventListener('click', () => {
 					const rect = cell.getBoundingClientRect();
 					const cx = rect.left + rect.width / 2;
 					const cy = rect.top + rect.height / 2;
-					const colors = ['var(--cd-festive-newyear)', 'var(--cd-accent, var(--r-link))'];
+					const colors = season === 'spring'
+						? ['var(--cd-festive-spring)', 'var(--cd-festive-spring-gold)']
+						: ['var(--cd-festive-newyear)', 'var(--cd-accent, var(--r-link))'];
 					const angles = [-150, -110, -70, -30, 15, 165];
 
 					angles.forEach((deg, idx) => {

@@ -22,6 +22,10 @@ body.reading-surface:has(.portal-surface--wide) {
   --cd-festive-christmas-soft: oklch(0.94 0.024 22);
   --cd-festive-newyear: oklch(0.56 0.095 78);
   --cd-festive-newyear-soft: oklch(0.95 0.025 82);
+  --cd-festive-spring: oklch(0.49 0.145 24);
+  --cd-festive-spring-soft: oklch(0.95 0.022 24);
+  --cd-festive-spring-gold: oklch(0.58 0.095 78);
+  --cd-festive-spring-glow: oklch(0.62 0.13 38 / 0.16);
 }
 
 :root[data-theme='dark']:has(.portal-surface--wide),
@@ -36,6 +40,10 @@ html[data-theme='dark']:has(.portal-surface--wide),
   --cd-festive-christmas-soft: oklch(0.28 0.042 22);
   --cd-festive-newyear: oklch(0.77 0.095 82);
   --cd-festive-newyear-soft: oklch(0.29 0.042 82);
+  --cd-festive-spring: oklch(0.69 0.135 24);
+  --cd-festive-spring-soft: oklch(0.28 0.045 24);
+  --cd-festive-spring-gold: oklch(0.78 0.095 82);
+  --cd-festive-spring-glow: oklch(0.72 0.14 45 / 0.34);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -50,6 +58,10 @@ html[data-theme='dark']:has(.portal-surface--wide),
     --cd-festive-christmas-soft: oklch(0.28 0.042 22);
     --cd-festive-newyear: oklch(0.77 0.095 82);
     --cd-festive-newyear-soft: oklch(0.29 0.042 82);
+    --cd-festive-spring: oklch(0.69 0.135 24);
+    --cd-festive-spring-soft: oklch(0.28 0.045 24);
+    --cd-festive-spring-gold: oklch(0.78 0.095 82);
+    --cd-festive-spring-glow: oklch(0.72 0.14 45 / 0.34);
   }
 }
 
@@ -85,6 +97,10 @@ body.reading-surface:has(.portal-surface.cd-surface:not(.portal-surface--wide)) 
   --cd-festive-christmas-soft: oklch(0.94 0.024 22);
   --cd-festive-newyear: oklch(0.56 0.095 78);
   --cd-festive-newyear-soft: oklch(0.95 0.025 82);
+  --cd-festive-spring: oklch(0.49 0.145 24);
+  --cd-festive-spring-soft: oklch(0.95 0.022 24);
+  --cd-festive-spring-gold: oklch(0.58 0.095 78);
+  --cd-festive-spring-glow: oklch(0.62 0.13 38 / 0.16);
   --cd-font-kai: var(--r-font-ui);
   --cd-pad-x: 48px;
 
@@ -140,6 +156,10 @@ html[data-theme='dark']:has(.portal-surface.cd-surface:not(.portal-surface--wide
   --cd-festive-christmas-soft: oklch(0.28 0.042 22);
   --cd-festive-newyear: oklch(0.77 0.095 82);
   --cd-festive-newyear-soft: oklch(0.29 0.042 82);
+  --cd-festive-spring: oklch(0.69 0.135 24);
+  --cd-festive-spring-soft: oklch(0.28 0.045 24);
+  --cd-festive-spring-gold: oklch(0.78 0.095 82);
+  --cd-festive-spring-glow: oklch(0.72 0.14 45 / 0.34);
 
   --r-bg: var(--cd-bg);
   --r-ink-strong: oklch(0.94 0.005 255);
@@ -191,6 +211,10 @@ html[data-theme='dark']:has(.portal-surface.cd-surface:not(.portal-surface--wide
     --cd-festive-christmas-soft: oklch(0.28 0.042 22);
     --cd-festive-newyear: oklch(0.77 0.095 82);
     --cd-festive-newyear-soft: oklch(0.29 0.042 82);
+    --cd-festive-spring: oklch(0.69 0.135 24);
+    --cd-festive-spring-soft: oklch(0.28 0.045 24);
+    --cd-festive-spring-gold: oklch(0.78 0.095 82);
+    --cd-festive-spring-glow: oklch(0.72 0.14 45 / 0.34);
 
     --r-bg: var(--cd-bg);
     --r-ink-strong: oklch(0.94 0.005 255);
@@ -219,10 +243,14 @@ html[data-theme='dark']:has(.portal-surface.cd-surface:not(.portal-surface--wide
   }
 }
 
-/* Signature tea-wash text selection */
+/* Signature tea-wash text selection (warm vermilion tint during Spring Festival) */
 .portal-surface.cd-surface ::selection {
   background: var(--r-selection-bg);
   color: var(--r-ink-strong, var(--cd-text));
+}
+
+:root[data-festive='spring'] .portal-surface.cd-surface ::selection {
+  background: color-mix(in oklab, var(--cd-festive-spring-soft) 85%, var(--cd-bg));
 }
 
 /* Strip portal-surface outer box on core pages so .cd-shell owns the 1100px 3-col grid */

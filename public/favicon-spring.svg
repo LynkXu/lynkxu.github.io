@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="35%" cy="25%" r="80%">
+      <stop offset="0%" stop-color="#28181B" />
+      <stop offset="100%" stop-color="#140D10" />
+    </radialGradient>
+    <linearGradient id="ring" x1="12" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E26B5B" />
+      <stop offset="55%" stop-color="#D4A955" />
+      <stop offset="100%" stop-color="#B63E31" />
+    </linearGradient>
+    <radialGradient id="lantern" cx="45%" cy="40%" r="65%">
+      <stop offset="0%" stop-color="#F2856D" />
+      <stop offset="60%" stop-color="#C94234" />
+      <stop offset="100%" stop-color="#9B2D22" />
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="32" fill="url(#bg)" />
+  <circle cx="32" cy="32" r="30.1" stroke="url(#ring)" stroke-width="1.6" opacity="0.9" />
+  <g transform="translate(10.6, 11.6) scale(0.64)">
+    <path d="M17 10H24.6L16.3 46.4H30.2L28.5 54H7L17 10Z" fill="#FFFFFF" />
+    <path d="M48.5 10H56.5L39.5 32L56.5 54H48.5L31.5 32L48.5 10Z" fill="#FFFFFF" />
+  </g>
+  <g transform="translate(48.5, 16)">
+    <line x1="0" y1="-8.5" x2="0" y2="-5.5" stroke="#DFB562" stroke-width="1.4" stroke-linecap="round" />
+    <rect x="-3" y="-6" width="6" height="1.8" rx="0.7" fill="#DFB562" />
+    <ellipse cx="0" cy="0" rx="5.8" ry="5.2" fill="url(#lantern)" />
+    <ellipse cx="0" cy="0" rx="2.6" ry="5" stroke="#F0CC7D" stroke-width="0.75" opacity="0.65" />
+    <rect x="-2.6" y="4.5" width="5.2" height="1.6" rx="0.6" fill="#DFB562" />
+    <line x1="0" y1="6.1" x2="0" y2="9.5" stroke="#E06353" stroke-width="1.3" stroke-linecap="round" />
+  </g>
+</svg>
