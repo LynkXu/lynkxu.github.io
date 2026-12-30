@@ -104,6 +104,39 @@ const positionedMonths = months.map((block) => {
 });
 const totalWidth = Math.max(0, cursorX - monthGap);
 const totalHeight = labelHeight + gridHeight + 2;
+
+// Anchor the New Year micro-fireworks gently above the year-end / New Year month column
+const newYearAnchorBlock =
+	positionedMonths.find((block) =>
+		block.cells.some((c) => c.holiday === 'newyear' || c.holiday === 'newyear-eve'),
+	) || positionedMonths[positionedMonths.length - 1];
+
+const fwMainX = newYearAnchorBlock
+	? Math.min(totalWidth - 14, newYearAnchorBlock.x + newYearAnchorBlock.width - 14)
+	: totalWidth - 16;
+const fwMainY = -12;
+const fwSubX = Math.max(24, fwMainX - 28);
+const fwSubY = -6;
+
+const mainSparks = [
+	{ dx: 0, dy: -11, accent: false },
+	{ dx: 8, dy: -8, accent: false },
+	{ dx: 11.5, dy: 0, accent: true },
+	{ dx: 8, dy: 7.5, accent: false },
+	{ dx: 0, dy: 9.5, accent: false },
+	{ dx: -8, dy: 7.5, accent: true },
+	{ dx: -11.5, dy: 0, accent: false },
+	{ dx: -8, dy: -8, accent: false },
+];
+
+const subSparks = [
+	{ dx: 0, dy: -6.5 },
+	{ dx: 5.5, dy: -3.5 },
+	{ dx: 5.5, dy: 3.5 },
+	{ dx: 0, dy: 6.5 },
+	{ dx: -5.5, dy: 3.5 },
+	{ dx: -5.5, dy: -3.5 },
+];
 ---
 
 <div class="cd-heatmap" aria-label="近三个月更新热力图">
@@ -115,6 +148,41 @@ const totalHeight = labelHeight + gridHeight + 2;
 		role="img"
 		aria-label="近三个月文章与碎语更新记录"
 	>
+		<!-- Concept A: Frameless pixel micro-fireworks rising gently above the New Year month -->
+		<g class="cd-heatmap__fireworks" aria-hidden="true">
+			<line
+				class="cd-heatmap__fw-trail"
+				x1={fwMainX}
+				y1={fwMainY + 17}
+				x2={fwMainX}
+				y2={fwMainY + 10}
+			/>
+			<g transform={`translate(${fwMainX}, ${fwMainY})`}>
+				{mainSparks.map((s) => (
+					<rect
+						class={`cd-heatmap__fw-spark${s.accent ? ' cd-heatmap__fw-spark--accent' : ''}`}
+						x="-1.2"
+						y="-1.2"
+						width="2.4"
+						height="2.4"
+						rx="0.6"
+						style={`--fw-dx: ${s.dx}px; --fw-dy: ${s.dy}px;`}
+					/>
+				))}
+			</g>
+			<g transform={`translate(${fwSubX}, ${fwSubY})`}>
+				{subSparks.map((s) => (
+					<circle
+						class="cd-heatmap__fw-spark cd-heatmap__fw-spark--sub"
+						cx="0"
+						cy="0"
+						r="1.05"
+						style={`--fw-dx: ${s.dx}px; --fw-dy: ${s.dy}px;`}
+					/>
+				))}
+			</g>
+		</g>
+
 		{positionedMonths.map((block) => (
 			<g transform={`translate(${block.x}, 0)`}>
 				<text
@@ -168,7 +236,7 @@ const totalHeight = labelHeight + gridHeight + 2;
 		margin-top: 0;
 		padding-top: 0;
 		max-width: 100%;
-		overflow: hidden;
+		overflow: visible;
 	}
 
 	.cd-heatmap__svg {
@@ -212,7 +280,8 @@ const totalHeight = labelHeight + gridHeight + 2;
 		stroke-width: 1px;
 	}
 
-	.cd-heatmap__holiday-dot {
+	.cd-heatmap__holiday-dot,
+	.cd-heatmap__fireworks {
 		display: none;
 	}
 
@@ -236,10 +305,76 @@ const totalHeight = labelHeight + gridHeight + 2;
 		fill: var(--cd-bg);
 	}
 
+	/* New Year: frameless heatmap + gentle pixel micro-fireworks above the year-end month */
+	:global(:root[data-festive="newyear"]) .cd-heatmap__fireworks {
+		display: block;
+	}
+
+	.cd-heatmap__fw-trail {
+		stroke: var(--cd-festive-newyear);
+		stroke-width: 1.15;
+		stroke-linecap: round;
+		opacity: 0;
+		animation: cd-hm-fw-rise 4.2s ease-out infinite;
+	}
+
+	.cd-heatmap__fw-spark {
+		fill: var(--cd-festive-newyear);
+		opacity: 0;
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: cd-hm-fw-burst 4.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+	}
+
+	.cd-heatmap__fw-spark--accent {
+		fill: var(--cd-accent);
+	}
+
+	.cd-heatmap__fw-spark--sub {
+		animation-delay: 1.65s;
+	}
+
+	@keyframes cd-hm-fw-rise {
+		0%, 8% {
+			transform: translateY(0);
+			opacity: 0;
+		}
+		15% {
+			opacity: 0.85;
+		}
+		30% {
+			transform: translateY(-16px);
+			opacity: 0.9;
+		}
+		33%, 100% {
+			transform: translateY(-17px);
+			opacity: 0;
+		}
+	}
+
+	@keyframes cd-hm-fw-burst {
+		0%, 29% {
+			transform: translate(0, 0) scale(0.35);
+			opacity: 0;
+		}
+		34% {
+			opacity: 0.95;
+		}
+		64% {
+			transform: translate(var(--fw-dx), var(--fw-dy)) scale(1);
+			opacity: 0.8;
+		}
+		78%, 100% {
+			transform: translate(calc(var(--fw-dx) * 1.18), calc(var(--fw-dy) * 1.18 + 3px)) scale(0.4);
+			opacity: 0;
+		}
+	}
+
 	:global(:root[data-festive="newyear"]) .cd-heatmap__cell[data-holiday="newyear"],
 	:global(:root[data-festive="newyear"]) .cd-heatmap__cell[data-holiday="newyear-eve"] {
 		stroke: var(--cd-festive-newyear);
 		stroke-width: 1.2px;
+		cursor: pointer;
 	}
 
 	:global(:root[data-festive="newyear"]) .cd-heatmap__cell--l0[data-holiday="newyear"],
@@ -258,6 +393,12 @@ const totalHeight = labelHeight + gridHeight + 2;
 	:global(:root[data-festive="newyear"]) .cd-heatmap__holiday-dot--l2[data-holiday="newyear-eve"],
 	:global(:root[data-festive="newyear"]) .cd-heatmap__holiday-dot--l3[data-holiday="newyear-eve"] {
 		fill: var(--cd-bg);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		:global(:root[data-festive="newyear"]) .cd-heatmap__fireworks {
+			display: none;
+		}
 	}
 
 	@media (max-width: 900px) {
@@ -279,6 +420,8 @@ const totalHeight = labelHeight + gridHeight + 2;
 		const season = document.documentElement.getAttribute('data-festive') as FestiveSeason;
 		if (!season) return;
 
+		const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 		document.querySelectorAll<SVGRectElement>('.cd-heatmap__cell[data-holiday]').forEach((cell) => {
 			if (cell.dataset.festiveTitled === 'true') return;
 			const holiday = cell.dataset.holiday as HeatmapHolidayKind;
@@ -289,6 +432,32 @@ const totalHeight = labelHeight + gridHeight + 2;
 			if (titleEl && label && !titleEl.textContent?.includes(label)) {
 				titleEl.textContent = `${titleEl.textContent} · ${label}`;
 				cell.dataset.festiveTitled = 'true';
+			}
+
+			// Clicking the New Year / Eve cell pops a matching micro-spark burst above the cell
+			if (season === 'newyear' && !reduceMotion && cell.dataset.sparkBound !== 'true') {
+				cell.dataset.sparkBound = 'true';
+				cell.addEventListener('click', () => {
+					const rect = cell.getBoundingClientRect();
+					const cx = rect.left + rect.width / 2;
+					const cy = rect.top + rect.height / 2;
+					const colors = ['var(--cd-festive-newyear)', 'var(--cd-accent, var(--r-link))'];
+					const angles = [-150, -110, -70, -30, 15, 165];
+
+					angles.forEach((deg, idx) => {
+						const dot = document.createElement('span');
+						dot.className = 'cd-festive-spark';
+						const rad = (deg * Math.PI) / 180;
+						const dist = 14 + (idx % 2) * 7;
+						dot.style.left = `${cx}px`;
+						dot.style.top = `${cy}px`;
+						dot.style.setProperty('--spark-x', `${(Math.cos(rad) * dist).toFixed(1)}px`);
+						dot.style.setProperty('--spark-y', `${(Math.sin(rad) * dist).toFixed(1)}px`);
+						dot.style.background = colors[idx % colors.length];
+						document.body.appendChild(dot);
+						window.setTimeout(() => dot.remove(), 620);
+					});
+				});
 			}
 		});
 	}
