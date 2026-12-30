@@ -1,7 +1,7 @@
 {
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "isFallback": true,
-  "fallbackReason": "Non-landscape or low-res image (4077x3219, aspect=1.27)",
+  "fallbackReason": "Non-landscape or low-res image (4148x3319, aspect=1.25)",
   "image": "/home-cover/fallback.webp",
   "position": "center 45%",
   "description": "晨雾笼罩的层叠青山",
