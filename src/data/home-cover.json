@@ -1,12 +1,14 @@
 {
-  "date": "2026-12-31",
-  "isFallback": true,
-  "fallbackReason": "Non-landscape or low-res image (4148x3319, aspect=1.25)",
-  "image": "/home-cover/fallback.webp",
-  "position": "center 45%",
-  "description": "晨雾笼罩的层叠青山",
-  "author": "Inggrid Koe",
-  "license": "Unsplash License",
-  "sourceName": "Unsplash",
-  "sourceUrl": "https://unsplash.com/photos/misty-mountains-inggrid-koe"
+  "date": "2027-01-01",
+  "isFallback": false,
+  "image": "/home-cover/daily.webp",
+  "width": 1400,
+  "height": 806,
+  "position": "center 48%",
+  "filename": "Porto Covo January 2014-10a.jpg",
+  "description": "Surf and foam in a stormy sea during calm weather. Porto Covo, Portugal",
+  "author": "Alvesgaspar",
+  "license": "CC BY-SA 3.0",
+  "sourceName": "Wikimedia POTD",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Porto_Covo_January_2014-10a.jpg"
 }
