@@ -213,6 +213,342 @@
     {
       "shelf_type": "complete",
       "visibility": 0,
+      "post_id": 661640141210240300,
+      "item": {
+        "type": "Movie",
+        "title": "Dune: Part Three",
+        "description": "Nearly two decades after he seized control of the Imperium, Paul Atreides is now a ruthless Emperor, and must face the consequences of his reign as old allies return, terrifying new threats emerge, and betrayal lurks in every shadow. Haunted by visions of Imperial collapse and the reappearance of his long-lost love, Paul is drawn into a sweeping conspiracy, with Chani at the heart of its unfolding mystery. As enemies close in, Paul must confront the true cost of power and the fate of those he loves the most.",
+        "localized_title": [
+          {
+            "lang": "ko",
+            "text": "듄: 파트 3"
+          },
+          {
+            "lang": "ja",
+            "text": "デューン 砂の惑星PART3"
+          },
+          {
+            "lang": "pt",
+            "text": "Duna: Parte Três"
+          },
+          {
+            "lang": "fr",
+            "text": "Dune : Troisième partie"
+          },
+          {
+            "lang": "es",
+            "text": "Dune: Parte tres"
+          },
+          {
+            "lang": "zh-hk",
+            "text": "沙丘瀚戰：第三章"
+          },
+          {
+            "lang": "zh-tw",
+            "text": "沙丘：第三部"
+          },
+          {
+            "lang": "zh-cn",
+            "text": "沙丘3"
+          },
+          {
+            "lang": "en",
+            "text": "Dune: Part Three"
+          },
+          {
+            "lang": "pt-br",
+            "text": "Duna: Parte 3"
+          },
+          {
+            "lang": "fr",
+            "text": "Dune : Troisième Partie"
+          }
+        ],
+        "localized_description": [
+          {
+            "lang": "pt",
+            "text": "Na qualidade de Imperador, Paul Atreides debate-se com as consequências da sua ascensão ao poder, enquanto conspirações políticas e uma guerra santa que se estende por toda a galáxia ameaçam o futuro que só ele consegue prever."
+          },
+          {
+            "lang": "fr",
+            "text": "Troisième et dernier volet de la trilogie Dune de Villeneuve. Adapté du roman Le Messie de Dune de Frank Herbert."
+          },
+          {
+            "lang": "es",
+            "text": "Paul Atreides, ahora Emperador Muad'Dib, se desenvuelve en su inmenso poder mientras lucha contra enemigos políticos y una conspiración dentro de su círculo. Mientras la Casa Atreides se enfrenta al colapso, surge el verdadero peligro para la amante de Paul, Chani, y su heredero nonato."
+          },
+          {
+            "lang": "zh-cn",
+            "text": "保罗·厄崔迪成为宇宙皇帝后，虽拥有预知未来的能力，却无法阻止以他之名发动的圣战席卷星系。在权力、信仰与个人命运的夹缝中，他逐渐走向无法回头的抉择与代价。"
+          },
+          {
+            "lang": "en",
+            "text": "Nearly two decades after he seized control of the Imperium, Paul Atreides is now a ruthless Emperor, and must face the consequences of his reign as old allies return, terrifying new threats emerge, and betrayal lurks in every shadow. Haunted by visions of Imperial collapse and the reappearance of his long-lost love, Paul is drawn into a sweeping conspiracy, with Chani at the heart of its unfolding mystery. As enemies close in, Paul must confront the true cost of power and the fate of those he loves the most."
+          },
+          {
+            "lang": "en",
+            "text": "As Emperor of the known universe, Paul possesses more power than a single man was ever meant to wield. Worshipped as a religious icon by the fanatical Fremen, Paul faces the enmity of the political houses he displaced when he assumed the throne—and a conspiracy conducted within his own sphere of influence. And even as House Atreides begins to crumble around him from the machinations of his enemies, the true threat to Paul comes to his lover, Chani, and the unborn heir to his family's dynasty."
+          },
+          {
+            "lang": "zh-tw",
+            "text": "故事延續上一集結局，描述保羅亞崔迪奪取帝國統治權的近二十年之後。如今已成為冷酷皇帝的保羅，在昔日盟友重現、可怕的新威脅接踵而至，而背叛的陰影更潛伏在每個角落之際，保羅必須面對他極權統治所帶來的後果。帝國崩塌的幻象與不幸身亡的愛人重現的交織景象不斷地困擾著保羅，將他捲入一場縝密又宏大的陰謀之中，而荃妮正是這重重謎團中的核心人物。隨著叛亂暗流湧動、強敵步步緊逼，保羅必須面對終極權力的真正代價，以及他摯愛之人的命運。"
+          }
+        ],
+        "cover_image_url": "https://neodb.social/m/item/tmdb_movie/2026/10/21/d1a61d49-690c-4d7c-9ee7-b1a2cd96c5ab.jpg",
+        "rating": 7,
+        "rating_count": 105,
+        "rating_distribution": [
+          0,
+          4,
+          26,
+          62,
+          8
+        ],
+        "tags": null,
+        "brief": "Nearly two decades after he seized control of the Imperium, Paul Atreides is now a ruthless Emperor, and must face the consequences of his reign as old allies return, terrifying new threats emerge, and betrayal lurks in every shadow. Haunted by visions of Imperial collapse and the reappearance of his long-lost love, Paul is drawn into a sweeping conspiracy, with Chani at the heart of its unfolding mystery. As enemies close in, Paul must confront the true cost of power and the fate of those he loves the most.",
+        "id": "https://neodb.social/movie/40s6m9G95FL9qOas70jW7j",
+        "uuid": "40s6m9G95FL9qOas70jW7j",
+        "url": "/movie/40s6m9G95FL9qOas70jW7j",
+        "api_url": "/api/movie/40s6m9G95FL9qOas70jW7j",
+        "category": "movie",
+        "parent_uuid": null,
+        "display_title": "Dune: Part Three",
+        "external_resources": [
+          {
+            "url": "https://bgm.tv/subject/494701"
+          },
+          {
+            "url": "https://www.themoviedb.org/movie/1170608"
+          },
+          {
+            "url": "https://bridge.neodb.net/catalog/movie/imdbId-tt31378509"
+          },
+          {
+            "url": "https://www.wikidata.org/wiki/Q124714245"
+          },
+          {
+            "url": "https://movie.douban.com/subject/36787273/"
+          },
+          {
+            "url": "https://www.imdb.com/title/tt31378509/"
+          },
+          {
+            "url": "https://moviebuff.social/movies/details/2341/"
+          },
+          {
+            "url": "https://thetvdb.com/dereferrer/movie/356047"
+          }
+        ],
+        "credits": [
+          {
+            "role": "actor",
+            "name": "Timothée Chalamet",
+            "character_name": "",
+            "person_url": "/api/people/3nAcytjpAOnYZ9h3OTZIrM"
+          },
+          {
+            "role": "actor",
+            "name": "Zendaya",
+            "character_name": "",
+            "person_url": "/api/people/3NeRaRDOPD18JgQPgTNSZL"
+          },
+          {
+            "role": "actor",
+            "name": "Jason Momoa",
+            "character_name": "",
+            "person_url": "/api/people/1xMan91dKibssuhlR822IY"
+          },
+          {
+            "role": "actor",
+            "name": "Florence Pugh",
+            "character_name": "",
+            "person_url": "/api/people/1xvsYGlWqlnMiJB0RjplYv"
+          },
+          {
+            "role": "actor",
+            "name": "Rebecca Ferguson",
+            "character_name": "",
+            "person_url": "/api/people/0Hr0ky9QpUKacs82uAL86F"
+          },
+          {
+            "role": "actor",
+            "name": "Isaach de Bankolé",
+            "character_name": "",
+            "person_url": "/api/people/2ITufy5fM2zr14HF5jbeCh"
+          },
+          {
+            "role": "actor",
+            "name": "Charlotte Rampling",
+            "character_name": "",
+            "person_url": "/api/people/7AhIrRzsnb1i3MfjDcrVMD"
+          },
+          {
+            "role": "actor",
+            "name": "Anya Taylor-Joy",
+            "character_name": "",
+            "person_url": "/api/people/0mVSpTK0KEeWkdb6VGr7TV"
+          },
+          {
+            "role": "actor",
+            "name": "Robert Pattinson",
+            "character_name": "",
+            "person_url": "/api/people/6pKeo5DfAXzODSc2lTKToO"
+          },
+          {
+            "role": "actor",
+            "name": "Javier Bardem",
+            "character_name": "",
+            "person_url": "/api/people/2eONaLHfirIyvF5Ntc6VC4"
+          },
+          {
+            "role": "actor",
+            "name": "Nakoa-Wolf Momoa",
+            "character_name": "",
+            "person_url": null
+          },
+          {
+            "role": "actor",
+            "name": "Ida Brooke",
+            "character_name": "",
+            "person_url": null
+          },
+          {
+            "role": "actor",
+            "name": "Josh Brolin",
+            "character_name": "",
+            "person_url": null
+          },
+          {
+            "role": "actor",
+            "name": "Léa Seydoux",
+            "character_name": "",
+            "person_url": null
+          },
+          {
+            "role": "director",
+            "name": "Denis Villeneuve",
+            "character_name": "",
+            "person_url": "/api/people/3U5I8fv8CISlfEqmBX85MP"
+          },
+          {
+            "role": "playwright",
+            "name": "Denis Villeneuve",
+            "character_name": "",
+            "person_url": "/api/people/3U5I8fv8CISlfEqmBX85MP"
+          },
+          {
+            "role": "playwright",
+            "name": "Brian K. Vaughan",
+            "character_name": "",
+            "person_url": "/api/people/5CGfGpnxi1FMUN2m9jb9WY"
+          },
+          {
+            "role": "producer",
+            "name": "Tanya Lapointe",
+            "character_name": "",
+            "person_url": "/api/people/0AR1s7cdWbYIITA1WPq6fu"
+          },
+          {
+            "role": "producer",
+            "name": "John Harrison",
+            "character_name": "",
+            "person_url": "/api/people/3tbsv4JraU4jevAQnF6Zq5"
+          },
+          {
+            "role": "producer",
+            "name": "Thomas Tull",
+            "character_name": "",
+            "person_url": "/api/people/5juXt2BiIVJw0VQpcebszz"
+          },
+          {
+            "role": "producer",
+            "name": "Denis Villeneuve",
+            "character_name": "",
+            "person_url": "/api/people/3U5I8fv8CISlfEqmBX85MP"
+          },
+          {
+            "role": "producer",
+            "name": "Mary Parent",
+            "character_name": "",
+            "person_url": "/api/people/6nYQwDIEQbZ00PAZHwmGkR"
+          },
+          {
+            "role": "producer",
+            "name": "Richard P. Rubinstein",
+            "character_name": "",
+            "person_url": "/api/people/2b9dZi0qJQtXddi8Ea6ld5"
+          },
+          {
+            "role": "producer",
+            "name": "Cale Boyter",
+            "character_name": "",
+            "person_url": "/api/people/1LnicrMhtkK9kx4aZojOas"
+          },
+          {
+            "role": "producer",
+            "name": "Brian Herbert",
+            "character_name": "",
+            "person_url": "/api/people/4q7TJ1yQKH5eRxi0AAoMpp"
+          },
+          {
+            "role": "producer",
+            "name": "Byron Merritt",
+            "character_name": "",
+            "person_url": "/api/people/0V6WNTlVSueP5iIi0dG5sP"
+          },
+          {
+            "role": "producer",
+            "name": "Kim Herbert",
+            "character_name": "",
+            "person_url": "/api/people/0Tlw2Q46GTsu9Shki4M1Z4"
+          },
+          {
+            "role": "producer",
+            "name": "Joshua Grode",
+            "character_name": "",
+            "person_url": "/api/people/4GIFsCOkVgsVbN1lN0ElSw"
+          },
+          {
+            "role": "producer",
+            "name": "Herb Gains",
+            "character_name": "",
+            "person_url": "/api/people/6Xki8RTI4gbYD8ngBKiW7x"
+          },
+          {
+            "role": "producer",
+            "name": "Kevin J. Anderson",
+            "character_name": "",
+            "person_url": "/api/people/6P4MQ57C9VjyLWW6SkzSVR"
+          },
+          {
+            "role": "producer",
+            "name": "Jessica Derhammer",
+            "character_name": "",
+            "person_url": "/api/people/2U8CpYoOMYsRIiHZYS86iH"
+          },
+          {
+            "role": "producer",
+            "name": "Joseph M. Caracciolo Jr.",
+            "character_name": "",
+            "person_url": "/api/people/5lC1ozoCa0fqAkyQVeWxFJ"
+          }
+        ]
+      },
+      "owner": {
+        "username": "LynkXu",
+        "url": "/users/LynkXu/",
+        "display_name": "LynkXu",
+        "avatar": "https://neodb.social/m/profile_images/2026/2/19/RMmk0MqUzlENoR2EZ335WOjQixo.jpeg"
+      },
+      "created_time": "2027-01-01T01:41:42.206Z",
+      "comment_text": null,
+      "rating_grade": 7,
+      "tags": [],
+      "publication_year": "2026"
+    },
+    {
+      "shelf_type": "complete",
+      "visibility": 0,
       "post_id": 648004729548498700,
       "item": {
         "type": "Movie",
