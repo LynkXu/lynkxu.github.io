@@ -117,7 +117,7 @@ const coverSourceLine = [coverSourceName ? `来自 ${coverSourceName}` : '', cov
 					<h3 class="cd-list-item__title">{post.data.title}</h3>
 					{excerpt && <p class="cd-list-item__excerpt">{excerpt}</p>}
 					<div class="cd-list-item__meta">
-						<time datetime={post.data.pubDate.toISOString()}>发布于：{dateStr}</time>
+						<time datetime={post.data.pubDate.toISOString()}>{dateStr}</time>
 						{tags.length > 0 && (
 							<>
 								<span class="cd-list-item__sep" aria-hidden="true">·</span>
