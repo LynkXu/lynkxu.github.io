@@ -1,10 +1,15 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import sharp from 'sharp';
+import { pathToFileURL } from 'node:url';
+import {
+	REMOTE_IMAGE_DIMENSIONS_PATH,
+	normalizeDimensions,
+	readImageDimensions,
+} from '../src/lib/image-dimensions.mjs';
 
 const CONTENT_DIRS = [path.resolve('src/content/blog'), path.resolve('src/content/page')];
-const CACHE_PATH = path.resolve('src/data/image-dimensions.json');
+const ASTRO_DATA_STORE_PATH = path.resolve('.astro/data-store.json');
 const FETCH_TIMEOUT_MS = 15000;
 const CONCURRENCY = 4;
 
@@ -55,7 +60,7 @@ export function extractRemoteImageUrls(content) {
 export function findUncachedUrls(urls, cache, refresh = false) {
 	return Array.from(urls)
 		.sort()
-		.filter((url) => refresh || !(cache?.[url]?.width > 0 && cache?.[url]?.height > 0));
+		.filter((url) => refresh || !normalizeDimensions(cache?.[url]?.width, cache?.[url]?.height));
 }
 
 function getStagedMarkdownFiles() {
@@ -84,7 +89,7 @@ function readStagedFileContent(repoRelPath) {
 
 async function loadCache() {
 	try {
-		const raw = await fs.readFile(CACHE_PATH, 'utf8');
+		const raw = await fs.readFile(REMOTE_IMAGE_DIMENSIONS_PATH, 'utf8');
 		const parsed = JSON.parse(raw);
 		return parsed && typeof parsed === 'object' ? parsed : {};
 	} catch {
@@ -105,13 +110,8 @@ async function probeRemoteDimensions(url) {
 			},
 		});
 		if (!res.ok) return null;
-		const arrayBuf = await res.arrayBuffer();
-		const meta = await sharp(Buffer.from(arrayBuf)).metadata();
-		if (!meta.width || !meta.height) return null;
-		const rotated = typeof meta.orientation === 'number' && meta.orientation >= 5;
-		return rotated
-			? { width: meta.height, height: meta.width }
-			: { width: meta.width, height: meta.height };
+		const buffer = Buffer.from(await res.arrayBuffer());
+		return readImageDimensions(buffer);
 	} catch {
 		return null;
 	} finally {
@@ -134,15 +134,17 @@ async function runWithConcurrency(items, limit, worker) {
 
 async function collectUrls({ staged }) {
 	const urls = new Set();
+	const addFromContent = (content) => {
+		for (const url of extractRemoteImageUrls(content)) {
+			urls.add(url);
+		}
+	};
 
 	if (staged) {
 		const stagedFiles = getStagedMarkdownFiles();
 		for (const file of stagedFiles) {
 			const content = readStagedFileContent(file);
-			if (content == null) continue;
-			for (const url of extractRemoteImageUrls(content)) {
-				urls.add(url);
-			}
+			if (content != null) addFromContent(content);
 		}
 		return { urls, scannedFiles: stagedFiles.length };
 	}
@@ -152,10 +154,7 @@ async function collectUrls({ staged }) {
 		const files = await walkMarkdownFiles(dir);
 		scannedFiles += files.length;
 		for (const file of files) {
-			const content = await fs.readFile(file, 'utf8');
-			for (const url of extractRemoteImageUrls(content)) {
-				urls.add(url);
-			}
+			addFromContent(await fs.readFile(file, 'utf8'));
 		}
 	}
 	return { urls, scannedFiles };
@@ -167,9 +166,7 @@ async function main() {
 	const quietNoop = process.argv.includes('--quiet-noop');
 
 	const { urls, scannedFiles } = await collectUrls({ staged });
-	if (staged && scannedFiles === 0) {
-		return;
-	}
+	if (staged && scannedFiles === 0) return;
 
 	const cache = await loadCache();
 	const pending = findUncachedUrls(urls, cache, refresh);
@@ -203,9 +200,9 @@ async function main() {
 		const sortedCache = Object.fromEntries(
 			Object.entries(cache).sort(([a], [b]) => a.localeCompare(b)),
 		);
-		await fs.mkdir(path.dirname(CACHE_PATH), { recursive: true });
-		await fs.writeFile(CACHE_PATH, `${JSON.stringify(sortedCache, null, 2)}\n`, 'utf8');
-		await fs.rm(path.resolve('.astro/data-store.json'), { force: true }).catch(() => {});
+		await fs.mkdir(path.dirname(REMOTE_IMAGE_DIMENSIONS_PATH), { recursive: true });
+		await fs.writeFile(REMOTE_IMAGE_DIMENSIONS_PATH, `${JSON.stringify(sortedCache, null, 2)}\n`, 'utf8');
+		await fs.rm(ASTRO_DATA_STORE_PATH, { force: true }).catch(() => {});
 	}
 
 	console.log(
@@ -213,7 +210,10 @@ async function main() {
 	);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const isEntrypoint =
+	typeof process.argv[1] === 'string' && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+
+if (isEntrypoint) {
 	main().catch((err) => {
 		console.error(err);
 		process.exit(1);

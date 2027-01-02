@@ -1,10 +1,26 @@
 import assert from 'node:assert/strict';
 import { accessSync, constants, readFileSync } from 'node:fs';
 import test from 'node:test';
+import { extractDisplayDimensions, normalizeDimensions } from '../src/lib/image-dimensions.mjs';
 import rehypeLocalImages from '../src/plugins/rehype-local-images.mjs';
 import { extractRemoteImageUrls, findUncachedUrls } from '../scripts/fetch-image-dimensions.mjs';
 
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+
+test('image-dimensions helpers validate positive dimensions and honor EXIF rotation', () => {
+	assert.deepEqual(normalizeDimensions('1200', 800), { width: 1200, height: 800 });
+	assert.equal(normalizeDimensions(0, 800), null);
+	assert.equal(normalizeDimensions(null, undefined), null);
+
+	assert.deepEqual(extractDisplayDimensions({ width: 4032, height: 3024, orientation: 1 }), {
+		width: 4032,
+		height: 3024,
+	});
+	assert.deepEqual(extractDisplayDimensions({ width: 4032, height: 3024, orientation: 6 }), {
+		width: 3024,
+		height: 4032,
+	});
+});
 
 test('rehype-local-images wraps markdown images with paper frames and injects cached remote dimensions', async () => {
 	const tree = {
@@ -77,7 +93,7 @@ test('rehype-local-images wraps markdown images with paper frames and injects ca
 	assert.equal(tree.children[2].children[0].tagName, 'img');
 });
 
-test('rehype-local-images wraps raw HTML images, preserves img-grid, and lifts align-right onto the frame', async () => {
+test('rehype-local-images wraps raw HTML images, preserves img-grid, and lifts align-right onto the frame cleanly', async () => {
 	const tree = {
 		type: 'root',
 		children: [
@@ -99,9 +115,9 @@ test('rehype-local-images wraps raw HTML images, preserves img-grid, and lifts a
 		},
 	})(tree);
 
-	assert.match(
+	assert.equal(
 		tree.children[0].value,
-		/^<span class="r-img-frame align-right" data-img-state="loading" style="--img-w: 224px; aspect-ratio: 224 \/ 224;"><img src="\/avatar-224\.webp"  alt="头像" width="224" height="224" loading="lazy" decoding="async" \/><\/span>$/,
+		'<span class="r-img-frame align-right" data-img-state="loading" style="--img-w: 224px; aspect-ratio: 224 / 224;"><img src="/avatar-224.webp" alt="头像" width="224" height="224" loading="lazy" decoding="async" /></span>',
 	);
 	assert.doesNotMatch(tree.children[0].value, /<img[^>]*align-right/);
 
@@ -135,19 +151,22 @@ test('extractRemoteImageUrls collects both markdown and HTML remote images while
 	]);
 });
 
-test('article cover frame and reading shell implement zero-flash loading state and reduced-motion support', () => {
+test('article cover frame, bootstrap component, and markdown theme implement borderless loaded state and reduced-motion support', () => {
 	const head = read('src/components/BaseHead.astro');
 	const blogPost = read('src/layouts/BlogPost.astro');
 	const shell = read('src/layouts/ReadingShell.astro');
-	const readingCss = read('src/styles/reading-surface.css');
+	const bootstrap = read('src/components/ImageFrameBootstrap.astro');
+	const markdownCss = read('src/styles/markdown-theme.css');
 
 	assert.match(head, /js-img-frame/);
 	assert.match(blogPost, /r-article__cover-frame"\s+data-img-state="loading"/);
-	assert.match(shell, /querySelectorAll\('\[data-img-state="loading"\]'\)/);
-	assert.match(readingCss, /data-img-state='loaded'/);
-	assert.match(readingCss, /data-img-state='instant'/);
-	assert.match(readingCss, /data-img-state='error'/);
-	assert.match(readingCss, /prefers-reduced-motion:\s*reduce/);
+	assert.match(shell, /import ImageFrameBootstrap from '\.\.\/components\/ImageFrameBootstrap\.astro'/);
+	assert.match(shell, /<ImageFrameBootstrap \/>/);
+	assert.match(bootstrap, /querySelectorAll\('\[data-img-state="loading"\]'\)/);
+	assert.match(markdownCss, /data-img-state='loaded'/);
+	assert.match(markdownCss, /data-img-state='instant'/);
+	assert.match(markdownCss, /data-img-state='error'/);
+	assert.match(markdownCss, /prefers-reduced-motion:\s*reduce/);
 });
 
 test('findUncachedUrls skips already-cached remote images unless refresh is requested', () => {

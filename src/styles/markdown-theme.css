@@ -479,10 +479,6 @@
     margin: 0 auto;
   }
 
-  body.reading-surface .r-prose.md-theme figure > .r-img-frame {
-    margin-block: 0;
-  }
-
   body.reading-surface .r-prose.md-theme .img-grid figure {
     margin: 0 !important;
   }
@@ -490,60 +486,6 @@
   body.reading-surface .r-prose.md-theme .img-grid img {
     margin: 0 !important;
     border-radius: var(--paper-card-radius);
-  }
-
-  body.reading-surface .r-prose.md-theme .r-img-frame {
-    position: relative;
-    display: block;
-    width: min(100%, var(--img-w, 100%));
-    max-width: 100%;
-    overflow: hidden;
-    box-sizing: border-box;
-    border: 0;
-    border-radius: var(--paper-card-radius);
-    background: transparent;
-  }
-
-  body.reading-surface .r-prose.md-theme .r-img-frame:not(:where(.img-grid *, figure *, p *, .align-left, .align-right, .r-img-frame--inline)) {
-    margin-block: var(--md-block-gap);
-    margin-inline: auto;
-  }
-
-  body.reading-surface .r-prose.md-theme :is(p, figure) > .r-img-frame {
-    margin-inline: auto;
-    margin-block: 0;
-  }
-
-  body.reading-surface .r-prose.md-theme .r-img-frame--inline {
-    display: inline-block;
-    vertical-align: middle;
-    margin: 0;
-  }
-
-  body.reading-surface .r-prose.md-theme .img-grid .r-img-frame {
-    width: 100%;
-    margin: 0 !important;
-    aspect-ratio: 4 / 3 !important;
-  }
-
-  body.reading-surface .r-prose.md-theme .r-img-frame > a.no-link {
-    display: block;
-    width: 100%;
-    height: 100%;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: 0 !important;
-    background: transparent !important;
-    text-decoration: none !important;
-  }
-
-  body.reading-surface .r-prose.md-theme .r-img-frame img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    margin: 0 !important;
-    border-radius: 0 !important;
-    object-fit: cover;
   }
 
   body.reading-surface .r-prose.md-theme figcaption {
@@ -604,5 +546,200 @@
       white-space: pre-wrap !important;
       overflow-wrap: anywhere;
     }
+  }
+}
+
+/* ── Modern Editorial Image Frame, Zero-CLS Geometry & Placeholder States ── */
+/* Kept unlayered so unlayered base img rules (e.g. `.r-prose img { height: auto }`)
+   can never collapse or distort framed images before/during load. */
+body.reading-surface :is(.r-img-frame, .r-article__cover-frame) {
+  --r-img-placeholder-bg: color-mix(in oklab, var(--cd-border, var(--r-rule)) 38%, var(--cd-panel, var(--r-code-bg)));
+  --r-img-placeholder-mark: color-mix(in oklab, var(--cd-faint, var(--r-ink-faint)) 36%, transparent);
+}
+
+:root[data-theme='dark'] body.reading-surface :is(.r-img-frame, .r-article__cover-frame) {
+  --r-img-placeholder-bg: color-mix(in oklab, var(--cd-border, var(--r-rule)) 32%, var(--cd-panel, var(--r-code-bg)));
+  --r-img-placeholder-mark: color-mix(in oklab, var(--cd-faint, var(--r-ink-faint)) 40%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) body.reading-surface :is(.r-img-frame, .r-article__cover-frame) {
+    --r-img-placeholder-bg: color-mix(in oklab, var(--cd-border, var(--r-rule)) 32%, var(--cd-panel, var(--r-code-bg)));
+    --r-img-placeholder-mark: color-mix(in oklab, var(--cd-faint, var(--r-ink-faint)) 40%, transparent);
+  }
+}
+
+body.reading-surface .r-prose.md-theme .r-img-frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: min(100%, var(--img-w, 100%));
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--paper-card-radius);
+  background: transparent;
+}
+
+body.reading-surface .r-prose.md-theme .r-img-frame:not(:where(.img-grid *, figure *, p *, .align-left, .align-right, .r-img-frame--inline)) {
+  margin-block: var(--md-block-gap);
+  margin-inline: auto;
+}
+
+body.reading-surface .r-prose.md-theme :is(p, figure) > .r-img-frame {
+  margin-inline: auto;
+  margin-block: 0;
+}
+
+body.reading-surface .r-prose.md-theme .r-img-frame--inline {
+  display: inline-block;
+  width: var(--img-w, auto);
+  vertical-align: middle;
+  margin: 0;
+}
+
+body.reading-surface .r-prose.md-theme .r-img-frame.align-left,
+body.reading-surface .r-prose.md-theme .r-img-frame.align-right {
+  max-width: min(300px, var(--img-w, 300px));
+}
+
+@media (max-width: 640px) {
+  body.reading-surface .r-prose.md-theme .r-img-frame.align-left,
+  body.reading-surface .r-prose.md-theme .r-img-frame.align-right {
+    max-width: min(100%, var(--img-w, 100%));
+  }
+}
+
+body.reading-surface .r-prose.md-theme .img-grid .r-img-frame {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 !important;
+  aspect-ratio: 4 / 3 !important;
+}
+
+/* Decouple image element from flow inside aspect-ratio-locked frames so layout shift is impossible */
+body.reading-surface .r-prose.md-theme .r-img-frame > a.no-link {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  text-decoration: none !important;
+}
+
+body.reading-surface .r-prose.md-theme .r-img-frame img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  object-fit: cover;
+}
+
+html:not(.js-img-frame) body.reading-surface .r-prose.md-theme .r-img-frame--fallback > a.no-link,
+html:not(.js-img-frame) body.reading-surface .r-prose.md-theme .r-img-frame--fallback img {
+  position: static;
+  height: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+html.js-img-frame body.reading-surface .r-prose.md-theme .r-img-frame:is([data-img-state='loading'], [data-img-state='error']),
+html.js-img-frame body.reading-surface .r-article__cover-frame:is([data-img-state='loading'], [data-img-state='error']) {
+  background: var(--r-img-placeholder-bg, color-mix(in oklab, var(--cd-border, var(--r-rule)) 38%, var(--cd-panel, var(--r-code-bg))));
+}
+
+html.js-img-frame body.reading-surface .r-prose.md-theme .r-img-frame:is([data-img-state='loaded'], [data-img-state='instant']) {
+  background: transparent;
+}
+
+html.js-img-frame body.reading-surface .r-prose.md-theme .r-img-frame[data-img-state='loaded'] {
+  transition: background-color 240ms ease 180ms;
+}
+
+html.js-img-frame body.reading-surface .r-prose.md-theme .r-img-frame[data-img-state='instant'] {
+  transition: none;
+}
+
+html.js-img-frame body.reading-surface .r-prose.md-theme .r-img-frame--fallback:is([data-img-state='loading'], [data-img-state='error']) {
+  aspect-ratio: 16 / 10;
+}
+
+html.js-img-frame :is(.r-img-frame, .r-article__cover-frame)[data-img-state='loading'] img {
+  opacity: 0;
+}
+
+html.js-img-frame :is(.r-img-frame, .r-article__cover-frame)[data-img-state='loaded'] img {
+  opacity: 1;
+  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.js-img-frame :is(.r-img-frame, .r-article__cover-frame)[data-img-state='instant'] img {
+  opacity: 1;
+  transition: none;
+}
+
+/* Editorial optical viewfinder corner registration ticks (pure CSS, no generic icon) */
+html.js-img-frame :is(.r-img-frame, .r-article__cover-frame)[data-img-state='loading']::before {
+  --tick-len: 10px;
+  --tick-inset: 14px;
+  --tick-color: var(--r-img-placeholder-mark, color-mix(in oklab, var(--cd-faint, var(--r-ink-faint)) 36%, transparent));
+  content: '';
+  position: absolute;
+  inset: var(--tick-inset);
+  pointer-events: none;
+  background:
+    linear-gradient(var(--tick-color), var(--tick-color)) top left / var(--tick-len) 1px no-repeat,
+    linear-gradient(var(--tick-color), var(--tick-color)) top left / 1px var(--tick-len) no-repeat,
+    linear-gradient(var(--tick-color), var(--tick-color)) top right / var(--tick-len) 1px no-repeat,
+    linear-gradient(var(--tick-color), var(--tick-color)) top right / 1px var(--tick-len) no-repeat,
+    linear-gradient(var(--tick-color), var(--tick-color)) bottom left / var(--tick-len) 1px no-repeat,
+    linear-gradient(var(--tick-color), var(--tick-color)) bottom left / 1px var(--tick-len) no-repeat,
+    linear-gradient(var(--tick-color), var(--tick-color)) bottom right / var(--tick-len) 1px no-repeat,
+    linear-gradient(var(--tick-color), var(--tick-color)) bottom right / 1px var(--tick-len) no-repeat;
+}
+
+html.js-img-frame body.reading-surface .r-prose.md-theme .img-grid .r-img-frame[data-img-state='loading']::before {
+  --tick-len: 8px;
+  --tick-inset: 11px;
+}
+
+html.js-img-frame :is(.r-img-frame, .r-article__cover-frame)[data-img-state='error'] img {
+  opacity: 0;
+  pointer-events: none;
+}
+
+html.js-img-frame :is(.r-img-frame, .r-article__cover-frame)[data-img-state='error'] > a.no-link {
+  pointer-events: none;
+  cursor: default;
+}
+
+html.js-img-frame :is(.r-img-frame, .r-article__cover-frame)[data-img-state='error']::after {
+  content: attr(data-img-error-label);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-sm) var(--space-md);
+  text-align: center;
+  font-family: var(--r-font-ui);
+  font-size: var(--r-text-xs, 0.78rem);
+  line-height: 1.5;
+  color: var(--cd-faint, var(--r-ink-faint));
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.js-img-frame :is(.r-img-frame, .r-article__cover-frame)[data-img-state='loaded'] img,
+  html.js-img-frame body.reading-surface .r-prose.md-theme .r-img-frame[data-img-state='loaded'] {
+    transition: none;
   }
 }

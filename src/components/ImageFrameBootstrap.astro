@@ -1,0 +1,80 @@
+---
+/**
+ * Synchronous zero-flash bootstrap for `.r-img-frame` and `.r-article__cover-frame`.
+ * Runs immediately after reading content is parsed so already-cached images switch
+ * directly to `instant` before first paint, while network-loading images fade in
+ * smoothly after decode and broken images show a quiet paper fallback.
+ */
+---
+
+<script is:inline>
+	(function () {
+		var frames = document.querySelectorAll('[data-img-state="loading"]');
+		if (!frames.length) return;
+
+		function applyNaturalRatio(frame, img) {
+			if (!frame.classList.contains('r-img-frame--fallback')) return;
+			if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+				frame.style.setProperty('--img-w', img.naturalWidth + 'px');
+				frame.style.aspectRatio = img.naturalWidth + ' / ' + img.naturalHeight;
+				frame.classList.remove('r-img-frame--fallback');
+			}
+		}
+
+		function markReady(frame, img, instant) {
+			applyNaturalRatio(frame, img);
+			frame.setAttribute('data-img-state', instant ? 'instant' : 'loaded');
+		}
+
+		function markError(frame, img) {
+			var alt = (img.getAttribute('alt') || '').trim();
+			frame.setAttribute('data-img-error-label', alt ? '图片暂未加载 · ' + alt : '图片暂未加载');
+			frame.setAttribute('data-img-state', 'error');
+		}
+
+		function bindFrame(frame) {
+			var img = frame.querySelector('img');
+			if (!img) {
+				frame.setAttribute('data-img-state', 'instant');
+				return;
+			}
+
+			if (img.complete) {
+				if (img.naturalWidth > 0) {
+					markReady(frame, img, true);
+					return;
+				}
+				if (img.loading !== 'lazy') {
+					markError(frame, img);
+					return;
+				}
+			}
+
+			var settled = false;
+			function handleLoad() {
+				if (settled) return;
+				settled = true;
+				if (typeof img.decode === 'function') {
+					img.decode().catch(function () {}).finally(function () {
+						markReady(frame, img, false);
+					});
+				} else {
+					markReady(frame, img, false);
+				}
+			}
+
+			function handleError() {
+				if (settled) return;
+				settled = true;
+				markError(frame, img);
+			}
+
+			img.addEventListener('load', handleLoad, { once: true });
+			img.addEventListener('error', handleError, { once: true });
+		}
+
+		for (var i = 0; i < frames.length; i += 1) {
+			bindFrame(frames[i]);
+		}
+	})();
+</script>
