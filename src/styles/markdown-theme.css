@@ -499,10 +499,9 @@
     max-width: 100%;
     overflow: hidden;
     box-sizing: border-box;
+    border: 0;
     border-radius: var(--paper-card-radius);
-    border: 1px solid color-mix(in oklab, var(--cd-border, var(--r-rule)) 82%, transparent);
-    background: var(--cd-panel, var(--r-code-bg));
-    transition: border-color 260ms ease, background-color 220ms ease 180ms;
+    background: transparent;
   }
 
   body.reading-surface .r-prose.md-theme .r-img-frame:not(:where(.img-grid *, figure *, p *, .align-left, .align-right, .r-img-frame--inline)) {
