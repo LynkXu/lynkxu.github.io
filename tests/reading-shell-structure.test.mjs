@@ -85,7 +85,7 @@ test('reading pages use self-hosted chunked LXGW Neo ZhiSong face', () => {
 	assert.ok(statSync(fontCss).size > 0, 'The LXGW Neo ZhiSong stylesheet must not be empty');
 	assert.doesNotMatch(head, /family=Noto\+Serif\+SC/);
 	assert.match(head, /href=['"]\/fonts\/lxgw-neo-zhisong\/result\.css['"]/);
-	assert.match(styles, /--r-font-body:\s*"LXGW Neo ZhiSong"/);
+	assert.match(styles, /--r-font-body:\s*"LXGW Neo ZhiSong Screen"/);
 	assert.doesNotMatch(styles, /Source Han Serif CN Web/);
 });
 

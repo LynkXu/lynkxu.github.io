@@ -9,6 +9,7 @@ import { defineConfig, sharpImageService } from 'astro/config';
 import rehypeCodeBlocks from './src/plugins/rehype-code-blocks.mjs';
 import rehypeLinkCard from './src/plugins/rehype-link-card.mjs';
 import rehypeLocalImages from './src/plugins/rehype-local-images.mjs';
+import rehypeSlashWbr from './src/plugins/rehype-slash-wbr.mjs';
 import rehypeTables from './src/plugins/rehype-tables.mjs';
 
 // Convert `<slug>.html/index.html` directories into standalone `<slug>.html` files
@@ -73,7 +74,7 @@ export default defineConfig({
 	},
 
 	markdown: {
-		rehypePlugins: [rehypeLinkCard, rehypeLocalImages, rehypeCodeBlocks, rehypeTables],
+		rehypePlugins: [rehypeLinkCard, rehypeLocalImages, rehypeCodeBlocks, rehypeTables, rehypeSlashWbr],
 		shikiConfig: {
 			themes: {
 				light: 'github-light',

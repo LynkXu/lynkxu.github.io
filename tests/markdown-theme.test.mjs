@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import rehypeSlashWbr from '../src/plugins/rehype-slash-wbr.mjs';
 import rehypeTables from '../src/plugins/rehype-tables.mjs';
 
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
@@ -26,6 +27,33 @@ test('rehype-tables wraps bare tables once and leaves already-wrapped tables unt
 	assert.equal(tree.children[0].children[0].tagName, 'table');
 	assert.equal(tree.children[1].tagName, 'div');
 	assert.equal(tree.children[1].children[0].tagName, 'table');
+});
+
+test('rehype-slash-wbr inserts break opportunities after slashes in prose but skips code and links', () => {
+	const tree = {
+		type: 'root',
+		children: [
+			{
+				type: 'element',
+				tagName: 'p',
+				properties: {},
+				children: [{ type: 'text', value: '穿梭于 CSDN/博客园/SegmentFault/GitHub 之间' }],
+			},
+			{
+				type: 'element',
+				tagName: 'code',
+				properties: {},
+				children: [{ type: 'text', value: 'a/b/c' }],
+			},
+		],
+	};
+
+	rehypeSlashWbr()(tree);
+
+	const wbrCount = tree.children[0].children.filter((node) => node.tagName === 'wbr').length;
+	assert.equal(wbrCount, 3);
+	assert.equal(tree.children[1].children.length, 1);
+	assert.equal(tree.children[1].children[0].value, 'a/b/c');
 });
 
 test('BlogPost excludes GFM footnote-label heading from TOC', () => {

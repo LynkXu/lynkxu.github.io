@@ -233,9 +233,9 @@ body.reading-surface {
   --r-space-xl: 2.75rem;
   --r-space-2xl: 4rem;
   --r-header-block-space: clamp(0.65rem, 2vw, 0.75rem);
-  /* Self-hosted chunked LXGW Neo ZhiSong provides unified CJK & Latin serif rhythm. */
-  --r-font-body: "LXGW Neo ZhiSong", "Songti SC", "Source Han Serif SC", "Noto Serif SC", "SimSun", serif;
-  --r-font-brand: "Caveat", "LXGW Neo ZhiSong", "Songti SC", cursive;
+  /* Self-hosted chunked LXGW Neo ZhiSong Screen provides crisp screen-weighted CJK & Latin serif rhythm. */
+  --r-font-body: "LXGW Neo ZhiSong Screen", "LXGW Neo ZhiSong", "Songti SC", "Source Han Serif SC", "Noto Serif SC", "SimSun", serif;
+  --r-font-brand: "Caveat", "LXGW Neo ZhiSong Screen", "LXGW Neo ZhiSong", "Songti SC", cursive;
   --r-font-ui: "Onest", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
   --r-font-code: "Lilex", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --r-text: 1.125rem;
