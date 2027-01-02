@@ -1,12 +1,14 @@
 {
-  "date": "2027-01-02",
-  "isFallback": true,
-  "fallbackReason": "Non-landscape or low-res image (3179x4396, aspect=0.72)",
-  "image": "/home-cover/fallback.webp",
-  "position": "center 45%",
-  "description": "晨雾笼罩的层叠青山",
-  "author": "Inggrid Koe",
-  "license": "Unsplash License",
-  "sourceName": "Unsplash",
-  "sourceUrl": "https://unsplash.com/photos/misty-mountains-inggrid-koe"
+  "date": "2027-01-03",
+  "isFallback": false,
+  "image": "/home-cover/daily.webp",
+  "width": 1400,
+  "height": 935,
+  "position": "center 48%",
+  "filename": "Babia Góra, zamieć śnieżna, 20230304 0704 3190.jpg",
+  "description": "Crepuscular rays and a ground blizzard on the slope of Babia Góra in the early morning",
+  "author": "Jakub Hałun",
+  "license": "CC BY-SA 4.0",
+  "sourceName": "Wikimedia POTD",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Babia_G%C3%B3ra,_zamie%C4%87_%C5%9Bnie%C5%BCna,_20230304_0704_3190.jpg"
 }
