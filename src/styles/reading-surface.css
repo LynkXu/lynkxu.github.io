@@ -72,24 +72,24 @@ html[data-theme='dark']:has(.portal-surface--wide),
 }
 
 /* --------------------------------------------------------------------------
-   2. Core Blog Pages: LynkXu Pure-Paper & Tea-Ink Palette
+   2. Core Blog Pages: LynkXu Soft-Paper & Tea-Ink Palette
    -------------------------------------------------------------------------- */
 html:has(.portal-surface.cd-surface:not(.portal-surface--wide)),
 body.reading-surface:has(.portal-surface.cd-surface:not(.portal-surface--wide)) {
-  --cd-bg: #ffffff;
+  --cd-bg: oklch(0.988 0.002 90);
   --cd-text: oklch(0.195 0.01 255);
   --cd-muted: oklch(0.35 0.008 255);
   --cd-faint: oklch(0.46 0.007 255);
-  --cd-border: oklch(0.885 0.004 255);
+  --cd-border: oklch(0.888 0.003 90);
   --cd-accent: oklch(0.39 0.088 152);
   --cd-hover-title: oklch(0.35 0.092 152);
-  --cd-panel: oklch(0.962 0.003 245);
-  --cd-code-bg: oklch(0.974 0.002 245);
-  --cd-code-border: oklch(0.89 0.004 255);
+  --cd-panel: oklch(0.962 0.0025 90);
+  --cd-code-bg: oklch(0.972 0.002 90);
+  --cd-code-border: oklch(0.892 0.003 90);
   --cd-code-text: oklch(0.25 0.01 255);
   --cd-excerpt: oklch(0.34 0.008 255);
-  --cd-badge-bg: oklch(0.968 0.003 245);
-  --cd-heatmap-0: oklch(0.922 0.004 245);
+  --cd-badge-bg: oklch(0.966 0.002 90);
+  --cd-heatmap-0: oklch(0.924 0.003 90);
   --cd-heatmap-1: oklch(0.81 0.048 152);
   --cd-heatmap-2: oklch(0.61 0.078 152);
   --cd-heatmap-3: oklch(0.41 0.088 152);
@@ -104,7 +104,7 @@ body.reading-surface:has(.portal-surface.cd-surface:not(.portal-surface--wide)) 
   --cd-font-kai: var(--r-font-ui);
   --cd-pad-x: 48px;
 
-  /* Map existing --r-* tokens to LynkXu tea-ink palette */
+  /* Map existing --r-* tokens to LynkXu soft-paper & tea-ink palette */
   --r-bg: var(--cd-bg);
   --r-ink-strong: oklch(0.155 0.01 255);
   --r-ink: var(--cd-text);

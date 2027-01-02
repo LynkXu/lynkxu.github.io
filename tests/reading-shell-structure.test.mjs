@@ -67,7 +67,7 @@ test('the shared reading measure keeps Chinese copy comfortably narrow', () => {
 	assert.match(styles, /--site-reading-width:\s*60ch;/);
 });
 
-test('reading pages use a compact self-hosted Noto Serif SC face', () => {
+test('reading pages use self-hosted chunked LXGW Neo ZhiSong face', () => {
 	const head = readFileSync(
 		new URL('../src/components/BaseHead.astro', import.meta.url),
 		'utf8',
@@ -76,23 +76,26 @@ test('reading pages use a compact self-hosted Noto Serif SC face', () => {
 		new URL('../src/styles/tailwind.css', import.meta.url),
 		'utf8',
 	);
-	const font = new URL(
-		'../public/fonts/NotoSerifSC-VF-subset.woff2',
+	const fontCss = new URL(
+		'../public/fonts/lxgw-neo-zhisong/result.css',
 		import.meta.url,
 	);
 
-	assert.equal(existsSync(font), true, 'The self-hosted Noto Serif SC subset is missing');
-	assert.ok(statSync(font).size < 3_000_000, 'The Chinese reading font must stay below 3 MB');
+	assert.equal(existsSync(fontCss), true, 'The self-hosted LXGW Neo ZhiSong stylesheet is missing');
+	assert.ok(statSync(fontCss).size > 0, 'The LXGW Neo ZhiSong stylesheet must not be empty');
 	assert.doesNotMatch(head, /family=Noto\+Serif\+SC/);
-	assert.match(styles, /font-family:\s*"Noto Serif SC Web";/);
-	assert.match(styles, /src:\s*url\("\/fonts\/NotoSerifSC-VF-subset\.woff2"\)/);
-	assert.match(styles, /--r-font-body:\s*"Literata",\s*"Noto Serif SC Web"/);
+	assert.match(head, /href=['"]\/fonts\/lxgw-neo-zhisong\/result\.css['"]/);
+	assert.match(styles, /--r-font-body:\s*"LXGW Neo ZhiSong"/);
 	assert.doesNotMatch(styles, /Source Han Serif CN Web/);
 });
 
-test('article copy preserves the original Noto Serif SC reading weight', () => {
+test('article copy preserves the reading weight token and defaults to immersive mode', () => {
 	const styles = readFileSync(
 		new URL('../src/styles/tailwind.css', import.meta.url),
+		'utf8',
+	);
+	const blogPost = readFileSync(
+		new URL('../src/layouts/BlogPost.astro', import.meta.url),
 		'utf8',
 	);
 
@@ -100,4 +103,5 @@ test('article copy preserves the original Noto Serif SC reading weight', () => {
 		styles,
 		/\.r-prose,[\s\S]*?font-weight:\s*var\(--weight-reading,\s*400\)\s*!important;/,
 	);
+	assert.match(blogPost, /defaultImmersive=\{true\}/);
 });

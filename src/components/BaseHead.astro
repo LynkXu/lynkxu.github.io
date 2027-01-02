@@ -31,9 +31,9 @@ const umamiScriptSrc = import.meta.env.PUBLIC_UMAMI_SCRIPT_URL ?? 'https://cloud
 <meta charset='utf-8' />
 <meta name='viewport' content='width=device-width,initial-scale=1' />
 
-<!-- All fonts are self-hosted (see @font-face in tailwind.css). Preload compact Latin body + UI faces; CJK & code faces load via @font-face on demand without starving LCP images. -->
-<link rel='preload' href='/fonts/Literata-latin-VF.woff2' as='font' type='font/woff2' crossorigin />
+<!-- All fonts are self-hosted. Preload compact UI Latin face; chunked CJK body font (LXGW Neo ZhiSong) loads on demand via unicode-range without starving LCP images. -->
 <link rel='preload' href='/fonts/Onest-latin-VF.woff2' as='font' type='font/woff2' crossorigin />
+<link rel='stylesheet' href='/fonts/lxgw-neo-zhisong/result.css' />
 
 <!-- Theme (avoid flash by setting early) -->
 <script is:inline>

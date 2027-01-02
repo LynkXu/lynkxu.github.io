@@ -56,10 +56,10 @@ test('favicon is a compact 64px PNG', async () => {
 });
 
 test('critical font preloads stay lightweight and exclude monolithic CJK or code faces', () => {
-	const head = read('src/components/BaseHead.astro');
-	assert.match(head, /href=['"]\/fonts\/Literata-latin-VF\.woff2['"]/);
+	const head = readFileSync(new URL('../src/components/BaseHead.astro', import.meta.url), 'utf8');
 	assert.match(head, /href=['"]\/fonts\/Onest-latin-VF\.woff2['"]/);
-	assert.doesNotMatch(head, /preload[^>]*NotoSerifSC/);
+	assert.match(head, /href=['"]\/fonts\/lxgw-neo-zhisong\/result\.css['"]/);
+	assert.doesNotMatch(head, /preload[^>]*lxgw-neo-zhisong/);
 	assert.doesNotMatch(head, /preload[^>]*Lilex/);
 	assert.doesNotMatch(head, /preload[^>]*Caveat/);
 });

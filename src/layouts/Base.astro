@@ -10,6 +10,7 @@ interface Props {
 	fullWidth?: boolean;
 	className?: string;
 	readingSurface?: boolean;
+	defaultReading?: 'immersive';
 }
 
 const {
@@ -19,6 +20,7 @@ const {
 	fullWidth = false,
 	className = '',
 	readingSurface = true,
+	defaultReading,
 } = Astro.props;
 
 const bodyClass = [
@@ -33,7 +35,7 @@ const bodyClass = [
 		<BaseHead title={title} description={description} image={image} />
 		<slot name='head' />
 	</head>
-	<body class={bodyClass}>
+	<body class={bodyClass} data-reading={defaultReading}>
 		<div class={className}>
 			<slot />
 		</div>
