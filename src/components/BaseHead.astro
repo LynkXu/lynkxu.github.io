@@ -38,6 +38,7 @@ const umamiScriptSrc = import.meta.env.PUBLIC_UMAMI_SCRIPT_URL ?? 'https://cloud
 <!-- Theme (avoid flash by setting early) -->
 <script is:inline>
 	(function () {
+		document.documentElement.classList.add('js-img-frame');
 		try {
 			var stored = localStorage.getItem('theme');
 			var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;

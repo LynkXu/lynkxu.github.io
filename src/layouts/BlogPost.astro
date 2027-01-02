@@ -130,7 +130,7 @@ const shouldRenderTOC = showTOC && tocHeadings.length > 0;
 
 			{cover && (
 				<figure class="r-article__cover">
-					<div class="r-article__cover-frame">
+					<div class="r-article__cover-frame" data-img-state="loading">
 						<img
 							src={cover}
 							alt={coverCaption || title}

@@ -527,6 +527,73 @@ const copyClass = 'reading-shell__copy m-0 shrink-0 text-right text-[0.72rem] te
 			</div>
 		</div>
 	)}
+
+	<script is:inline>
+		(function () {
+			var frames = document.querySelectorAll('[data-img-state="loading"]');
+			if (!frames.length) return;
+
+			function applyNaturalRatio(frame, img) {
+				if (!frame.classList.contains('r-img-frame--fallback')) return;
+				if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+					frame.style.setProperty('--img-w', img.naturalWidth + 'px');
+					frame.style.aspectRatio = img.naturalWidth + ' / ' + img.naturalHeight;
+					frame.classList.remove('r-img-frame--fallback');
+				}
+			}
+
+			function markReady(frame, img, instant) {
+				applyNaturalRatio(frame, img);
+				frame.setAttribute('data-img-state', instant ? 'instant' : 'loaded');
+			}
+
+			function markError(frame, img) {
+				var alt = (img.getAttribute('alt') || '').trim();
+				frame.setAttribute('data-img-error-label', alt ? '图片暂未加载 · ' + alt : '图片暂未加载');
+				frame.setAttribute('data-img-state', 'error');
+			}
+
+			for (var i = 0; i < frames.length; i += 1) {
+				(function (frame) {
+					var img = frame.querySelector('img');
+					if (!img) {
+						frame.setAttribute('data-img-state', 'instant');
+						return;
+					}
+
+					if (img.complete) {
+						if (img.naturalWidth > 0) {
+							markReady(frame, img, true);
+						} else {
+							markError(frame, img);
+						}
+						return;
+					}
+
+					var settled = false;
+					var onLoad = function () {
+						if (settled) return;
+						settled = true;
+						if (typeof img.decode === 'function') {
+							img.decode().catch(function () {}).finally(function () {
+								markReady(frame, img, false);
+							});
+						} else {
+							markReady(frame, img, false);
+						}
+					};
+					var onError = function () {
+						if (settled) return;
+						settled = true;
+						markError(frame, img);
+					};
+
+					img.addEventListener('load', onLoad, { once: true });
+					img.addEventListener('error', onError, { once: true });
+				})(frames[i]);
+			}
+		})();
+	</script>
 </Base>
 
 {!wide && (

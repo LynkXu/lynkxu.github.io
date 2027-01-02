@@ -1,0 +1,36 @@
+#!/bin/sh
+set -eu
+
+# Fast path: skip immediately unless a blog/page Markdown file is staged.
+staged_docs="$(
+  git diff --cached --name-only --diff-filter=ACMR -- src/content/blog src/content/page \
+    | grep -E '\.(md|mdx)$' || true
+)"
+
+if [ -z "$staged_docs" ]; then
+  exit 0
+fi
+
+# Ensure Node is discoverable in GUI Git clients (mise, volta, homebrew).
+if ! command -v node >/dev/null 2>&1; then
+  export PATH="$HOME/.local/share/mise/shims:$HOME/.volta/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+fi
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "[pre-commit] node not found; skipping remote image dimension sync." >&2
+  exit 0
+fi
+
+# Only probes remote images that are not yet present in src/data/image-dimensions.json.
+if ! node scripts/fetch-image-dimensions.mjs --staged --quiet-noop; then
+  echo "[pre-commit] warning: remote image dimension sync failed; continuing commit." >&2
+  exit 0
+fi
+
+if [ -f src/data/image-dimensions.json ]; then
+  if ! git diff --quiet -- src/data/image-dimensions.json \
+    || [ -n "$(git ls-files --others --exclude-standard -- src/data/image-dimensions.json)" ]; then
+    git add src/data/image-dimensions.json
+    echo "[pre-commit] staged updated src/data/image-dimensions.json"
+  fi
+fi

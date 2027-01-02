@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "prepare": "git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
     "dev": "astro dev",
     "build": "npm run check:travel-boundaries && astro build",
     "preview": "astro preview",
@@ -17,6 +18,7 @@
     "sync:neodb": "node scripts/fetch-neodb.js",
     "sync:home-cover": "node scripts/fetch-home-cover.mjs",
     "sync:link-cards": "node scripts/fetch-link-cards.mjs",
+    "sync:image-dimensions": "node scripts/fetch-image-dimensions.mjs",
     "query:race-weather": "node scripts/race-weather.mjs",
     "stamp:pubdate": "node scripts/stamp-pubdate.mjs",
     "copy-lightgallery": "node scripts/copy-lightgallery.js"

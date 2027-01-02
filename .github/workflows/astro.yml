@@ -22,6 +22,8 @@ on:
       - "src/data/mastodon-published.json"
       # Boundary cache is generated during build and committed back with GITHUB_TOKEN.
       - "public/travel-boundaries/**"
+      # Remote image dimension cache is synced during build when missing and committed back.
+      - "src/data/image-dimensions.json"
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
@@ -98,6 +100,20 @@ jobs:
             exit 0
           fi
           git commit -m "chore: cache travel boundary geojson"
+          git push origin HEAD:${{ github.ref_name }}
+      - name: Sync remote image dimensions cache
+        run: npm run sync:image-dimensions
+        working-directory: ${{ env.BUILD_PATH }}
+      - name: Commit new image dimensions cache
+        working-directory: ${{ env.BUILD_PATH }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add src/data/image-dimensions.json
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git commit -m "chore: cache remote image dimensions"
           git push origin HEAD:${{ github.ref_name }}
       - name: Stamp publish time for newly published blog posts
         if: github.event_name == 'push'

@@ -474,10 +474,15 @@ html[data-theme='dark']:has(.portal-surface.cd-surface:not(.portal-surface--wide
   }
 
   /* Structural blocks share a unified vertical rhythm */
-  body.reading-surface .portal-surface.cd-surface .r-prose.md-theme :is(pre, .code-wrapper, .table-wrapper, figure:not(:where(.img-grid *)), .img-grid, details, .link-card),
+  body.reading-surface .portal-surface.cd-surface .r-prose.md-theme :is(pre, .code-wrapper, .table-wrapper, figure:not(:where(.img-grid *)), .img-grid, .r-img-frame:not(:where(.img-grid *, figure *, p *, .align-left, .align-right, .r-img-frame--inline)), details, .link-card),
   body.reading-surface .portal-surface.cd-surface .r-prose.md-theme p:where(:has(> img:only-child)),
-  body.reading-surface .portal-surface.cd-surface .r-prose.md-theme p:where(:has(> a.no-link:only-child > img:only-child)) {
+  body.reading-surface .portal-surface.cd-surface .r-prose.md-theme p:where(:has(> a.no-link:only-child > img:only-child)),
+  body.reading-surface .portal-surface.cd-surface .r-prose.md-theme p:where(:has(> .r-img-frame:only-child)) {
     margin-block: var(--md-block-gap) !important;
+  }
+
+  body.reading-surface .portal-surface.cd-surface .r-prose.md-theme :is(p, figure) > .r-img-frame {
+    margin-block: 0 !important;
   }
 
   body.reading-surface .portal-surface.cd-surface .r-prose.md-theme hr {
@@ -498,9 +503,10 @@ html[data-theme='dark']:has(.portal-surface.cd-surface:not(.portal-surface--wide
     margin-top: 0.6rem !important;
   }
 
-  body.reading-surface .portal-surface.cd-surface .r-prose.md-theme :is(h1, h2, h3, h4, h5, h6) + :is(pre, .code-wrapper, .table-wrapper, table, figure, .img-grid, blockquote, details, .link-card),
+  body.reading-surface .portal-surface.cd-surface .r-prose.md-theme :is(h1, h2, h3, h4, h5, h6) + :is(pre, .code-wrapper, .table-wrapper, table, figure, .img-grid, .r-img-frame:not(.align-left):not(.align-right), blockquote, details, .link-card),
   body.reading-surface .portal-surface.cd-surface .r-prose.md-theme :is(h1, h2, h3, h4, h5, h6) + p:where(:has(> img:only-child)),
-  body.reading-surface .portal-surface.cd-surface .r-prose.md-theme :is(h1, h2, h3, h4, h5, h6) + p:where(:has(> a.no-link:only-child > img:only-child)) {
+  body.reading-surface .portal-surface.cd-surface .r-prose.md-theme :is(h1, h2, h3, h4, h5, h6) + p:where(:has(> a.no-link:only-child > img:only-child)),
+  body.reading-surface .portal-surface.cd-surface .r-prose.md-theme :is(h1, h2, h3, h4, h5, h6) + p:where(:has(> .r-img-frame:only-child)) {
     margin-top: 0.55rem !important;
   }
 
@@ -626,8 +632,102 @@ body.reading-surface .portal-surface.cd-surface .r-prose.md-theme tbody tr:nth-c
   background: color-mix(in oklab, var(--cd-panel) 45%, var(--cd-code-bg));
 }
 
-body.reading-surface .portal-surface.cd-surface .r-prose.md-theme img:not(.link-card img) {
+body.reading-surface .portal-surface.cd-surface .r-prose.md-theme img:not(.link-card img):not(.r-img-frame img),
+body.reading-surface .portal-surface.cd-surface .r-prose.md-theme .r-img-frame {
   border-radius: 6px;
+}
+
+/* --------------------------------------------------------------------------
+   5. Quiet Paper Placeholder Frame & Image Fade-In (Prose + Article Cover)
+   -------------------------------------------------------------------------- */
+body.reading-surface .r-prose.md-theme .r-img-frame[data-img-state='loaded'],
+body.reading-surface .r-prose.md-theme .r-img-frame[data-img-state='instant'] {
+  border-color: color-mix(in oklab, var(--cd-border, var(--r-rule)) 48%, transparent);
+  background: transparent;
+}
+
+html.js-img-frame body.reading-surface .r-prose.md-theme .r-img-frame--fallback[data-img-state='loading'],
+html.js-img-frame body.reading-surface .r-prose.md-theme .r-img-frame--fallback[data-img-state='error'] {
+  aspect-ratio: 16 / 10;
+}
+
+html:not(.js-img-frame) body.reading-surface .r-prose.md-theme .r-img-frame--fallback img {
+  height: auto;
+  object-fit: contain;
+}
+
+html.js-img-frame :is(.r-img-frame, .r-article__cover-frame)[data-img-state='loading'] img {
+  opacity: 0;
+}
+
+html.js-img-frame :is(.r-img-frame, .r-article__cover-frame)[data-img-state='loaded'] img {
+  opacity: 1;
+  transition: opacity 260ms ease-out;
+}
+
+html.js-img-frame :is(.r-img-frame, .r-article__cover-frame)[data-img-state='instant'] img {
+  opacity: 1;
+  transition: none;
+}
+
+/* Minimalist static paper frame mark during slow loads (appears after 160ms, no continuous shimmer) */
+html.js-img-frame :is(.r-img-frame, .r-article__cover-frame)[data-img-state='loading']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+  background-color: color-mix(in oklab, var(--cd-faint, var(--r-ink-faint)) 44%, transparent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Ccircle cx='8.5' cy='9.5' r='1.35'/%3E%3Cpath d='M21 15.5 16.2 11 7.5 20'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Ccircle cx='8.5' cy='9.5' r='1.35'/%3E%3Cpath d='M21 15.5 16.2 11 7.5 20'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: 0;
+  animation: r-img-placeholder-reveal 220ms ease 160ms forwards;
+}
+
+@keyframes r-img-placeholder-reveal {
+  to {
+    opacity: 1;
+  }
+}
+
+html.js-img-frame :is(.r-img-frame, .r-article__cover-frame)[data-img-state='error'] img {
+  opacity: 0;
+  pointer-events: none;
+}
+
+html.js-img-frame :is(.r-img-frame, .r-article__cover-frame)[data-img-state='error'] > a.no-link {
+  pointer-events: none;
+  cursor: default;
+}
+
+html.js-img-frame :is(.r-img-frame, .r-article__cover-frame)[data-img-state='error']::after {
+  content: attr(data-img-error-label);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-sm) var(--space-md);
+  text-align: center;
+  font-family: var(--r-font-ui);
+  font-size: var(--r-text-xs, 0.78rem);
+  line-height: 1.5;
+  color: var(--cd-faint, var(--r-ink-faint));
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.js-img-frame :is(.r-img-frame, .r-article__cover-frame)[data-img-state='loaded'] img,
+  body.reading-surface .r-prose.md-theme .r-img-frame {
+    transition: none;
+  }
+
+  html.js-img-frame :is(.r-img-frame, .r-article__cover-frame)[data-img-state='loading']::before {
+    animation: none;
+    opacity: 1;
+  }
 }
 
 /* Comments surface harmonization */
