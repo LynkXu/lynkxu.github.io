@@ -3,7 +3,7 @@ slug: 2027-01-02-token-anxiety
 title: Token 损失焦虑
 tags:
   - AI
-pubDate: 2027-01-02
+pubDate: 2027-01-02T16:12:00+08:00
 ---
 
 ![](https://pub-56db91fa293f49758c902b0be45d4cda.r2.dev/2027/01/3568283e177042fb99c39f95982d7e9b.png)
