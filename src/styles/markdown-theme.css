@@ -553,19 +553,46 @@
 /* Kept unlayered so unlayered base img rules (e.g. `.r-prose img { height: auto }`)
    can never collapse or distort framed images before/during load. */
 body.reading-surface :is(.r-img-frame, .r-article__cover-frame) {
-  --r-img-placeholder-bg: color-mix(in oklab, var(--cd-border, var(--r-rule)) 38%, var(--cd-panel, var(--r-code-bg)));
-  --r-img-placeholder-mark: color-mix(in oklab, var(--cd-faint, var(--r-ink-faint)) 36%, transparent);
+  --r-img-placeholder-surface: linear-gradient(
+    145deg,
+    color-mix(in oklab, var(--cd-panel, var(--r-code-bg)) 76%, var(--cd-bg, var(--r-bg))) 0%,
+    color-mix(in oklab, var(--cd-accent, var(--r-link)) 4.5%, var(--cd-panel, var(--r-code-bg))) 100%
+  );
+  --r-img-placeholder-ring: color-mix(in oklab, var(--cd-border, var(--r-rule)) 58%, transparent);
+  --r-img-placeholder-mark: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--cd-accent, var(--r-link)) 32%, var(--cd-faint, var(--r-ink-faint))) 48%,
+    transparent
+  );
 }
 
 :root[data-theme='dark'] body.reading-surface :is(.r-img-frame, .r-article__cover-frame) {
-  --r-img-placeholder-bg: color-mix(in oklab, var(--cd-border, var(--r-rule)) 32%, var(--cd-panel, var(--r-code-bg)));
-  --r-img-placeholder-mark: color-mix(in oklab, var(--cd-faint, var(--r-ink-faint)) 40%, transparent);
+  --r-img-placeholder-surface: linear-gradient(
+    145deg,
+    color-mix(in oklab, var(--cd-panel, var(--r-card-bg)) 64%, var(--cd-bg, var(--r-bg))) 0%,
+    color-mix(in oklab, var(--cd-accent, var(--r-link)) 6%, var(--cd-panel, var(--r-card-bg))) 100%
+  );
+  --r-img-placeholder-ring: color-mix(in oklab, var(--cd-border, var(--r-rule)) 52%, transparent);
+  --r-img-placeholder-mark: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--cd-accent, var(--r-link)) 36%, var(--cd-faint, var(--r-ink-faint))) 50%,
+    transparent
+  );
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) body.reading-surface :is(.r-img-frame, .r-article__cover-frame) {
-    --r-img-placeholder-bg: color-mix(in oklab, var(--cd-border, var(--r-rule)) 32%, var(--cd-panel, var(--r-code-bg)));
-    --r-img-placeholder-mark: color-mix(in oklab, var(--cd-faint, var(--r-ink-faint)) 40%, transparent);
+    --r-img-placeholder-surface: linear-gradient(
+      145deg,
+      color-mix(in oklab, var(--cd-panel, var(--r-card-bg)) 64%, var(--cd-bg, var(--r-bg))) 0%,
+      color-mix(in oklab, var(--cd-accent, var(--r-link)) 6%, var(--cd-panel, var(--r-card-bg))) 100%
+    );
+    --r-img-placeholder-ring: color-mix(in oklab, var(--cd-border, var(--r-rule)) 52%, transparent);
+    --r-img-placeholder-mark: color-mix(
+      in oklab,
+      color-mix(in oklab, var(--cd-accent, var(--r-link)) 36%, var(--cd-faint, var(--r-ink-faint))) 50%,
+      transparent
+    );
   }
 }
 
@@ -653,15 +680,20 @@ html:not(.js-img-frame) body.reading-surface .r-prose.md-theme .r-img-frame--fal
 
 html.js-img-frame body.reading-surface .r-prose.md-theme .r-img-frame:is([data-img-state='loading'], [data-img-state='error']),
 html.js-img-frame body.reading-surface .r-article__cover-frame:is([data-img-state='loading'], [data-img-state='error']) {
-  background: var(--r-img-placeholder-bg, color-mix(in oklab, var(--cd-border, var(--r-rule)) 38%, var(--cd-panel, var(--r-code-bg))));
+  background: var(--r-img-placeholder-surface, var(--cd-panel, var(--r-code-bg)));
+}
+
+html.js-img-frame body.reading-surface .r-prose.md-theme .r-img-frame:is([data-img-state='loading'], [data-img-state='error']) {
+  box-shadow: inset 0 0 0 1px var(--r-img-placeholder-ring, color-mix(in oklab, var(--cd-border, var(--r-rule)) 58%, transparent));
 }
 
 html.js-img-frame body.reading-surface .r-prose.md-theme .r-img-frame:is([data-img-state='loaded'], [data-img-state='instant']) {
   background: transparent;
+  box-shadow: none;
 }
 
 html.js-img-frame body.reading-surface .r-prose.md-theme .r-img-frame[data-img-state='loaded'] {
-  transition: background-color 240ms ease 180ms;
+  transition: background-color 240ms ease 180ms, box-shadow 240ms ease 180ms;
 }
 
 html.js-img-frame body.reading-surface .r-prose.md-theme .r-img-frame[data-img-state='instant'] {
